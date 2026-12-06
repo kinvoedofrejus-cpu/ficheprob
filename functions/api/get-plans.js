@@ -1,4 +1,4 @@
-import { json, getEffectivePlans, getTierLimits, getTierLimitsByDays, getTiersEnabled, TIER_DURATIONS, getLoginGates, TIER_FEATURES, TIER_LABELS } from './_shared.js';
+import { json, getReadyEnabled, getEffectivePlans, getTierLimits, getTierLimitsByDays, getTiersEnabled, TIER_DURATIONS, getLoginGates, TIER_FEATURES, TIER_LABELS } from './_shared.js';
 
 /* Endpoint public (pas d'auth) — renvoie les 4 formules d'abonnement avec
    leur prix courant (éventuellement modifié par l'admin via
@@ -12,7 +12,8 @@ export async function onRequestGet(context) {
     const tierLimitsByDays = await getTierLimitsByDays(env.FPB_DB);
     const loginGates = await getLoginGates(env.FPB_DB);
     const tiersEnabled = await getTiersEnabled(env.FPB_DB);
-    return json({ ok: true, tiersEnabled, plans, tierLimits, tierLimitsByDays, tierDurations: TIER_DURATIONS, loginGates, tierFeatures: TIER_FEATURES, tierLabels: TIER_LABELS });
+    const readyEnabled = await getReadyEnabled(env.FPB_DB);
+    return json({ ok: true, tiersEnabled, readyEnabled, plans, tierLimits, tierLimitsByDays, tierDurations: TIER_DURATIONS, loginGates, tierFeatures: TIER_FEATURES, tierLabels: TIER_LABELS });
   } catch (err) {
     return json({ error: 'Erreur : ' + err.message }, 500);
   }

@@ -32,14 +32,18 @@ export const PLANS = [
   { days: 30,  label: '30 jours Standard',  quota: 270,  amount: 750,  tier: 'standard' },
   { days: 90,  label: '90 jours Standard',  quota: 750,  amount: 1500, tier: 'standard' },
   { days: 300, label: '300 jours Standard', quota: 2500, amount: 4500, tier: 'standard' },
-  { days: 30,  label: '30 jours Premium',  quota: 270,  amount: 1000, tier: 'premium' },
-  { days: 90,  label: '90 jours Premium',  quota: 750,  amount: 2000, tier: 'premium' },
-  { days: 300, label: '300 jours Premium', quota: 2500, amount: 6000, tier: 'premium' }
+  /* Types de compte (décembre 2026) : « Premium gratuit » (niveau gratuit) et Premium payant en 3 durées : 1 mois (30 j), 3 mois (90 j)
+     et 9 mois (270 j). Base et Standard (index 8-13) ne sont plus proposés ; les comptes qui les avaient deviennent Premium. */
+  { days: 30,  label: 'Premium 1 mois',  quota: 270,  amount: 1000, tier: 'premium' },
+  { days: 90,  label: 'Premium 3 mois',  quota: 750,  amount: 2000, tier: 'premium' },
+  { days: 270, label: 'Premium 9 mois', quota: 2500, amount: 6000, tier: 'premium' }
 ];
 const KNOWN_PLAN_TIERS = ['manuel', 'assiste', 'base', 'standard', 'premium'];
 export function planIndexFor(days, tier) {
   const t = KNOWN_PLAN_TIERS.includes(tier) ? tier : 'manuel';
-  return PLANS.findIndex(p => p.days === Number(days) && p.tier === t);
+  let d = Number(days);
+  if(t === 'premium' && d === 300) d = 270;     // ancien écran en cache : « 300 jours » = « 9 mois » (270 jours)
+  return PLANS.findIndex(p => p.days === d && p.tier === t);
 }
 
 export const CODE_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -167,9 +171,39 @@ export async function verifyFedaPaySignatureDebug(secret, rawBody, headerSig) {
    UTILISATEURS (table "users")
    ========================================================================= */
 
+/* ---------- Accès spécifiques par utilisateur (décembre 2026) ----------
+   L'admin peut attribuer à un ou plusieurs utilisateurs un nombre d'accès précis pour certaines fonctionnalités (illimité, désactivé,
+   ou N), avec une date de fin facultative. Stocké dans users.access (JSON : { f:{fonctionnalité:nombre}, until:ms|null, note }).
+   Il l'emporte sur le type de compte (tierLimitFor) ; il survit aux changements d'abonnement (upsertUser ne le touche pas). */
+let accessColumnReady = false;
+export async function ensureUserAccessColumn(db) {
+  if (accessColumnReady) return;
+  try { await db.prepare('ALTER TABLE users ADD COLUMN access TEXT').run(); } catch (e) { /* colonne déjà présente */ }
+  accessColumnReady = true;
+}
+export function parseAccess(raw) {
+  if (!raw) return null;
+  try {
+    const o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!o || typeof o !== 'object' || !o.f || typeof o.f !== 'object') return null;
+    const f = {};
+    Object.keys(o.f).forEach(k => { const n = Number(o.f[k]); if (Number.isInteger(n) && n >= -1) f[k] = n; });
+    if (!Object.keys(f).length) return null;
+    return { f, until: Number.isFinite(Number(o.until)) && Number(o.until) > 0 ? Number(o.until) : null, note: String(o.note || '').slice(0, 200) };
+  } catch (e) { return null; }
+}
+/* Nombre d'accès attribué à CE compte pour cette fonctionnalité (undefined = pas de réglage spécifique ou expiré). */
+export function userAccessLimit(user, feature) {
+  const a = user && user.access;
+  if (!a || !a.f) return undefined;
+  if (a.until && a.until < Date.now()) return undefined;
+  return Number.isInteger(a.f[feature]) ? a.f[feature] : undefined;
+}
+
 function rowToUser(row) {
   if (!row) return null;
   return {
+    access: parseAccess(row.access),
     phone: row.phone,
     nom: row.nom,
     prenom: row.prenom || '',
@@ -1144,11 +1178,13 @@ export function suggestionFromRow(r) {
    Les compteurs sont stockés dans download_usage (kind 'tier:<fonctionnalité>', ref = clé de période).
    ========================================================================= */
 export const GRATUIT_PLAN_INDEX = 98;
-export const GRATUIT_PLAN_LABEL = 'Gratuit';
+export const GRATUIT_PLAN_LABEL = 'Premium gratuit';
 /* « ambassadeur » n'est pas un niveau à acheter : c'est le réglage des COMPTES AMBASSADEURS (plan 99), modifiable par l'admin comme les
    autres colonnes (par défaut : tout illimité). Il n'a pas de durée (pas de réglage par 30/90/300 jours). */
-export const TIER_IDS = ['gratuit', 'base', 'standard', 'premium', 'ambassadeur'];
-export const TIER_LABELS = { gratuit: 'Gratuit', base: 'Base', standard: 'Standard', premium: 'Premium', ambassadeur: 'Ambassadeur' };
+export const TIER_IDS = ['gratuit', 'premium', 'ambassadeur'];
+export const TIER_LABELS = { gratuit: 'Premium gratuit', premium: 'Premium', ambassadeur: 'Ambassadeur' };
+/* Génération de fiches : seules fonctionnalités à régler (les autres sont ouvertes à tous les comptes, voir ensureTierModelV2). */
+export const FICHE_GEN_FEATURES = ['fiches', 'assiste', 'integration'];
 
 /* key : identifiant stable (stocké en base) ; unit : période de comptage ; label : libellé affiché dans l'admin. */
 export const TIER_FEATURES = [
@@ -1170,25 +1206,23 @@ export const TIER_FEATURES = [
 export const ALWAYS_OPEN_FEATURES = ['demarches'];
 
 export const TIER_LIMITS_DEFAULT = {
-  gratuit:  { fiches: 2,  assiste: 0,  integration: 0, epreuve: 1,  resumesDl: 0, ressourcesDl: 0, planification: 0,  statistiques: 0,  pointExecution: 0,  listeAlpha: 0,  expression: 0,  demarchesDl: 4 },
-  base:     { fiches: -1, assiste: 2,  integration: 4, epreuve: 3,  resumesDl: 0, ressourcesDl: 0, planification: 0,  statistiques: 0,  pointExecution: 0,  listeAlpha: -1, expression: 0,  demarchesDl: 4 },
-  standard: { fiches: -1, assiste: 4,  integration: 8, epreuve: 5,  resumesDl: 3, ressourcesDl: 3, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: 0,  demarchesDl: 4 },
-  premium:  { fiches: -1, assiste: -1, integration: -1, epreuve: -1, resumesDl: 6, ressourcesDl: 6, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: -1, demarchesDl: -1 },
+  /* Toutes les fonctionnalités sont ouvertes à tous les comptes (-1 = illimité), SAUF la génération de fiches (fiches, assiste,
+     integration) que l'admin règle par type de compte. */
+  gratuit:  { fiches: 2,  assiste: 0,  integration: 0, epreuve: -1, resumesDl: -1, ressourcesDl: -1, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: -1, demarchesDl: -1 },
+  premium:  { fiches: -1, assiste: -1, integration: -1, epreuve: -1, resumesDl: -1, ressourcesDl: -1, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: -1, demarchesDl: -1 },
   /* Ambassadeur : tout illimité, SAUF résumés et ressources à 0 = règles habituelles des ambassadeurs (5 téléchargements gratuits par
      ressource, 1 classe de résumés gratuite) ; une valeur > 0 ou -1 y ajoute des téléchargements offerts. */
   ambassadeur: { fiches: -1, assiste: -1, integration: -1, epreuve: -1, resumesDl: 0, ressourcesDl: 0, planification: -1, statistiques: -1, pointExecution: -1, listeAlpha: -1, expression: -1, demarchesDl: -1 }
 };
 
-/* Niveau d'un compte (enregistrement de la table users) : 'gratuit' | 'base' | 'standard' | 'premium'. */
+/* Niveau d'un compte (enregistrement de la table users) : 'gratuit' (Premium gratuit) | 'premium' | 'ambassadeur'. */
 export function tierOfPlanIndex(planIndex) {
   const i = Number(planIndex);
   if (i === GRATUIT_PLAN_INDEX) return 'gratuit';
   if (i === AMBASSADOR_PLAN_INDEX) return 'ambassadeur';
   const p = PLANS[i];
   if (!p) return 'gratuit';
-  if (p.tier === 'manuel') return 'base';
-  if (p.tier === 'assiste') return 'standard';
-  return p.tier; // base | standard | premium
+  return 'premium';   // tout abonnement payant (y compris les anciens Manuel / Assisté / Base / Standard) = Premium
 }
 export function tierOfUser(u) { return u ? tierOfPlanIndex(u.planIndex) : 'gratuit'; }
 
@@ -1198,7 +1232,38 @@ function cleanLimit(v, d) {
   if (n < 0) return -1;
   return Math.min(n, 99999);
 }
+/* Passage au modèle « Premium gratuit / Premium 1, 3, 9 mois » : une seule fois, les réglages d'accès enregistrés sont remis à plat.
+   Toutes les fonctionnalités sont ouvertes (-1) pour Premium gratuit et Premium ; les réglages de génération de fiches (fiches, assiste,
+   integration) déjà saisis sont conservés (et l'ancienne durée de 300 jours devient 270 jours). Les colonnes Base / Standard disparaissent. */
+async function ensureTierModelV2(db) {
+  if (await getSetting(db, 'tier_model_v2', false)) return;
+  const raw = await getSetting(db, 'tier_limits', null);
+  const rawDays = await getSetting(db, 'tier_limits_by_days', null);
+  const lim = {};
+  for (const t of TIER_IDS) {
+    lim[t] = {};
+    for (const f of TIER_FEATURES) {
+      const stored = raw && raw[t] && raw[t][f.key];
+      lim[t][f.key] = (t === 'ambassadeur' || FICHE_GEN_FEATURES.includes(f.key)) ? cleanLimit(stored, TIER_LIMITS_DEFAULT[t][f.key]) : -1;
+    }
+  }
+  const days = {};
+  const src = rawDays && rawDays.premium;
+  [[30, 30], [90, 90], [300, 270]].forEach(([oldD, newD]) => {
+    const block = src && src[oldD];
+    if (!block) return;
+    FICHE_GEN_FEATURES.forEach(k => {
+      const v = block[k];
+      if (v === undefined || v === null || v === '') return;
+      ((days.premium = days.premium || {})[newD] = days.premium[newD] || {})[k] = cleanLimit(v, -1);
+    });
+  });
+  await setSetting(db, 'tier_limits', lim);
+  await setSetting(db, 'tier_limits_by_days', days);
+  await setSetting(db, 'tier_model_v2', true);
+}
 export async function getTierLimits(db) {
+  await ensureTierModelV2(db);
   const raw = await getSetting(db, 'tier_limits', null);
   const out = {};
   for (const t of TIER_IDS) {
@@ -1236,17 +1301,20 @@ export function tierPeriodKey(feature, user) {
 }
 export function tierUsageKind(feature) { return 'tier:' + feature; }
 
-/* ---------- Réglages PAR DURÉE (30 / 90 / 300 jours) ----------
+/* ---------- Réglages PAR DURÉE (30 / 90 / 270 jours = Premium 1 / 3 / 9 mois) ----------
    En plus du réglage de chaque niveau (limits[niveau][fonctionnalité]), l'admin peut préciser un nombre différent pour une durée
    d'abonnement précise : byDays[niveau][durée][fonctionnalité]. Case non renseignée = même nombre que le niveau.
    Le niveau Gratuit n'a pas de durée. Les anciennes formules de 7 jours comptent comme « 30 jours ». */
-/* Interrupteur « autres niveaux » (novembre 2026) : réglé par l'admin. Activé (défaut) = les 4 niveaux (Gratuit, Base, Standard, Premium)
+/* Interrupteur « autres niveaux » (novembre 2026) : réglé par l'admin. Activé (défaut) = les 4 types de compte (Premium gratuit, Premium 1, 3 et 9 mois)
    sont proposés ; désactivé = il n'y a que le mode gratuit, sans le nommer, et plus aucun abonnement ne peut être acheté. Les comptes
    déjà abonnés gardent leur niveau jusqu'à la fin de leur abonnement. */
 export async function getTiersEnabled(db) { return (await getSetting(db, 'tiers_enabled', true)) !== false; }
 export async function setTiersEnabled(db, on) { await setSetting(db, 'tiers_enabled', !!on); }
+/* Interrupteur « Fiche prête » (admin) : désactivé = la fonctionnalité disparaît de l'application et plus aucun achat n'est possible. */
+export async function getReadyEnabled(db) { return (await getSetting(db, 'ready_enabled', true)) !== false; }
+export async function setReadyEnabled(db, on) { await setSetting(db, 'ready_enabled', !!on); }
 
-export const TIER_DURATIONS = [30, 90, 300];
+export const TIER_DURATIONS = [30, 90, 270];     // Premium 1 mois, 3 mois, 9 mois
 export function tierDaysOfPlanIndex(planIndex) {
   const p = PLANS[Number(planIndex)];
   if (!p) return null;
@@ -1255,6 +1323,7 @@ export function tierDaysOfPlanIndex(planIndex) {
 export function tierDaysOfUser(u) { return u ? tierDaysOfPlanIndex(u.planIndex) : null; }
 
 export async function getTierLimitsByDays(db) {
+  await ensureTierModelV2(db);
   const raw = await getSetting(db, 'tier_limits_by_days', null);
   const out = {};
   for (const t of TIER_IDS) {
@@ -1293,6 +1362,8 @@ export async function setTierLimitsByDays(db, byDays) {
    byDays (facultatif) = réglages par durée ; sans lui, seul le réglage du niveau compte. */
 export function tierLimitFor(limits, user, feature, byDays) {
   if (ALWAYS_OPEN_FEATURES.includes(feature)) return -1;
+  const own = userAccessLimit(user, feature);
+  if (own !== undefined) return own;            // accès spécifique attribué à ce compte par l'admin
   const t = tierOfUser(user);
   const d = tierDaysOfUser(user);
   const bd = byDays && byDays[t] && d && byDays[t][d] ? byDays[t][d][feature] : undefined;

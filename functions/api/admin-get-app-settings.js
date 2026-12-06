@@ -1,4 +1,4 @@
-import { requireAdmin, json, getAppMode, getMinPlanBonus, getPlanAmounts, getDownloadPolicies, getReadyFichePrices, getFreeLimits, getTierLimits, getTierLimitsByDays, getTiersEnabled, TIER_DURATIONS, TIER_FEATURES, TIER_IDS, TIER_LABELS, getPlanQuotas, getLoginGates, LOGIN_GATE_KEYS, PLANS } from './_shared.js';
+import { requireAdmin, json, getReadyEnabled, getAppMode, getMinPlanBonus, getPlanAmounts, getDownloadPolicies, getReadyFichePrices, getFreeLimits, getTierLimits, getTierLimitsByDays, getTiersEnabled, TIER_DURATIONS, TIER_FEATURES, TIER_IDS, TIER_LABELS, getPlanQuotas, getLoginGates, LOGIN_GATE_KEYS, PLANS } from './_shared.js';
 import { verifState } from './_verify.js';
 
 /* Renvoie l'état actuel des réglages pilotés par l'onglet "Abonnements" du
@@ -24,7 +24,8 @@ export async function onRequestPost(context) {
       getLoginGates(db),
       verifState(db, env)
     ]);
-    return json({ ok: true, appMode, minPlanBonus, planAmounts, downloadPolicies, readyFichePrices, freeLimits, tierLimits, tierLimitsByDays, tiersEnabled, tierDurations: TIER_DURATIONS, planQuotas, loginGates, loginGateKeys: LOGIN_GATE_KEYS, planDefs: PLANS.map(p => ({ days: p.days, label: p.label, tier: p.tier, quota: p.quota })), verif: { settings: vst.settings, configured: vst.configured, effective: vst.channels, required: vst.required }, tierFeatures: TIER_FEATURES, tierIds: TIER_IDS, tierLabels: TIER_LABELS });
+    const readyEnabled = await getReadyEnabled(db);
+    return json({ ok: true, readyEnabled, appMode, minPlanBonus, planAmounts, downloadPolicies, readyFichePrices, freeLimits, tierLimits, tierLimitsByDays, tiersEnabled, tierDurations: TIER_DURATIONS, planQuotas, loginGates, loginGateKeys: LOGIN_GATE_KEYS, planDefs: PLANS.map(p => ({ days: p.days, label: p.label, tier: p.tier, quota: p.quota })), verif: { settings: vst.settings, configured: vst.configured, effective: vst.channels, required: vst.required }, tierFeatures: TIER_FEATURES, tierIds: TIER_IDS, tierLabels: TIER_LABELS });
   } catch (err) {
     return json({ error: 'Erreur : ' + err.message }, 500);
   }

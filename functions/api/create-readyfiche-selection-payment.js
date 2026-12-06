@@ -1,4 +1,4 @@
-import { json, upsertTx, hashGuestToken, pickCallbackUrl, FEDAPAY_SECRET_KEY_HARDCODED } from './_shared.js';
+import { json, getReadyEnabled, upsertTx, hashGuestToken, pickCallbackUrl, FEDAPAY_SECRET_KEY_HARDCODED } from './_shared.js';
 import { selPrice, ensureSelTable, SEL_MAX_ITEMS } from './_readyfiche-sel.js';
 
 // Cloudflare Function — /api/create-readyfiche-selection-payment
@@ -14,6 +14,7 @@ export async function onRequestPost(context) {
   const db = env.FPB_DB;
   const secretKey = FEDAPAY_SECRET_KEY_HARDCODED;
   if (!secretKey) return json({ error: 'Clé FedaPay non configurée côté serveur.' }, 500);
+  if (!(await getReadyEnabled(db))) return json({ error: "Les Fiches Prêtes ne sont pas disponibles pour le moment." }, 403);
 
   let body;
   try { body = await request.json(); } catch { return json({ error: 'Requête invalide.' }, 400); }
