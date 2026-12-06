@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ficheprobot-cache-v136';
+const CACHE_NAME = 'ficheprobot-cache-v148';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',
@@ -12,6 +12,14 @@ const FILES_TO_CACHE = [
   './calcul-mental-data.js',
   './ready-docx.js',
   './regrouper-fiches.js',
+  './fiche-vector.js',
+  './fiche-manuscrite.js',
+  './fonts/PlaywriteFRModerne-Regular.ttf',
+  './fonts/FiraSans-Medium.ttf',
+  './fonts/FiraSans-SemiBold.ttf',
+  './fonts/FiraSans-MediumItalic.ttf',
+  './fonts/Montserrat-ExtraBold.ttf',
+  './fonts/CrimsonText-BoldItalic.ttf',
   './planif-data.js',
   './planif-data-cm1.js',
   './planif-data-cm2.js',

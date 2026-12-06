@@ -103,6 +103,7 @@ import * as adminOcrResume from './functions/api/admin-ocr-resume.js';
 import * as adminGrantReadyfiche from './functions/api/admin-grant-readyfiche.js';
 import * as adminSetConfig from './functions/api/admin-set-config.js';
 import * as adminSetTierLimits from './functions/api/admin-set-tier-limits.js';
+import * as adminUserAccess from './functions/api/admin-user-access.js';
 import * as createDemPayment from './functions/api/create-dem-payment.js';
 import * as createEePayment from './functions/api/create-ee-payment.js';
 import * as demAccess from './functions/api/dem-access.js';
@@ -228,6 +229,7 @@ const routes = {
   '/api/admin-grant-readyfiche': adminGrantReadyfiche,
   '/api/admin-set-config': adminSetConfig,
   '/api/admin-set-tier-limits': adminSetTierLimits,
+  '/api/admin-user-access': adminUserAccess,
   '/api/create-dem-payment': createDemPayment,
   '/api/create-ee-payment': createEePayment,
   '/api/dem-access': demAccess,

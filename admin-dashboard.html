@@ -322,9 +322,9 @@ const PLANS = [
   { label: 'Standard · 30 jours',  quota: 270 },
   { label: 'Standard · 90 jours',  quota: 750 },
   { label: 'Standard · 300 jours', quota: 2500 },
-  { label: 'Premium · 30 jours',  quota: 270 },
-  { label: 'Premium · 90 jours',  quota: 750 },
-  { label: 'Premium · 300 jours', quota: 2500 }
+  { label: 'Premium · 1 mois', quota: 270 },
+  { label: 'Premium · 3 mois', quota: 750 },
+  { label: 'Premium · 9 mois', quota: 2500 }
 ];
 
 let token = sessionStorage.getItem('fpb_admin_token') || null;
@@ -2834,6 +2834,15 @@ function renderSubscriptionsPanel(box){
 
 
     <div class="card">
+      <h2 style="margin-top:0;">Fiches Prêtes : afficher ou masquer</h2>
+      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
+        <input type="checkbox" id="readyEnabledChk" ${subSettings && subSettings.readyEnabled === false ? '' : 'checked'} onchange="saveReadyEnabled(this.checked)" style="width:20px; height:20px; margin-top:2px;">
+        <span style="font-size:13px; line-height:1.45;"><b>Fiches Prêtes disponibles dans l'application</b><br><span style="font-size:12px; color:var(--ink-soft);">Décoché : la carte « Fiche Prête » et la ligne « Fiches prêtes » disparaissent de l'application, et plus aucun achat n'est possible. Rien n'est supprimé : tu peux recocher à tout moment.</span></span>
+      </label>
+      <div id="readyEnabledMsg" style="margin-top:10px; font-size:12.5px;"></div>
+    </div>
+
+    <div class="card">
       <h2 style="margin-top:0;">Prix des Fiches Prêtes</h2>
       <p style="font-size:12px; color:var(--ink-soft); margin:0 0 10px;">Prix en FCFA d'une matière de Fiches Prêtes. <b>0 = gratuit</b> (téléchargeable sans paiement). Le prix par défaut s'applique à toutes les matières ; tu peux fixer un prix particulier (ou rendre gratuite) une matière précise en remplissant sa case — case vide = prix par défaut. Les achats déjà effectués restent valables.</p>
       <div class="field"><label>Prix par défaut (FCFA)</label><input type="number" min="0" step="50" id="rfDefaultPrice" value="${rfp.defaultPrice}"></div>
@@ -2861,38 +2870,156 @@ function renderSubscriptionsPanel(box){
     </div>
 
     <div class="card">
-      <h2 style="margin-top:0;">Niveaux de compte : nombre d'accès (par niveau et par durée)</h2>
-      <p style="font-size:12px; color:var(--ink-soft); margin:0 0 6px;">Pour chaque fonctionnalité, indique le nombre d'accès de chaque niveau : <b>-1</b> = illimité, <b>0</b> = non inclus, un nombre = nombre d'accès. « Par jour » : le compteur repart à zéro chaque jour. Les autres : compteur sur toute la durée de l'abonnement (niveau Gratuit : par mois). Le compte propriétaire est toujours illimité. La colonne <b>Ambassadeur</b> règle les comptes ambassadeurs : <b>-1 = illimité</b> (réglage par défaut) ; pour les téléchargements de résumés et de ressources, <b>0 = règles habituelles des ambassadeurs</b> (5 téléchargements gratuits par ressource, 1 classe de résumés gratuite), et un nombre plus grand ajoute des téléchargements offerts. <b>La lecture des démarches est ouverte à tout compte</b> (non réglable) ; seul le <b>téléchargement des démarches</b> est réglé ci-dessous (nombre de démarches PDF différentes, -1 = toutes). Sous chaque fonctionnalité, la grille « Par durée de l'abonnement » (30 / 90 / 300 jours) permet un nombre différent pour chaque durée ; une case vide reprend le nombre du niveau.</p>
+      <h2 style="margin-top:0;">Niveaux de compte : accès des types de compte (Premium gratuit, Premium 1, 3 et 9 mois)</h2>
+      <p style="font-size:12px; color:var(--ink-soft); margin:0 0 6px;">Les 4 types de compte sont <b>Premium gratuit</b>, <b>Premium 1 mois</b>, <b>Premium 3 mois</b> et <b>Premium 9 mois</b>. Toutes les fonctionnalités sont ouvertes à tous les comptes (<b>-1</b>) ; seule la <b>génération de fiches</b> (les 3 premières lignes) est à régler. Pour chaque fonctionnalité, la colonne <b>Premium gratuit</b> règle le compte gratuit ; la colonne <b>Premium</b> donne le nombre commun aux 3 durées, et la ligne « Par durée » permet de préciser <b>1 mois, 3 mois ou 9 mois</b> (case vide = valeur commune). Nombre d'accès : <b>-1</b> = illimité, <b>0</b> = non inclus, un nombre = nombre d'accès. « Par jour » : le compteur repart à zéro chaque jour. Les autres : compteur sur toute la durée de l'abonnement (niveau Gratuit : par mois). Le compte propriétaire est toujours illimité. La colonne <b>Ambassadeur</b> règle les comptes ambassadeurs : <b>-1 = illimité</b> (réglage par défaut) ; pour les téléchargements de résumés et de ressources, <b>0 = règles habituelles des ambassadeurs</b> (5 téléchargements gratuits par ressource, 1 classe de résumés gratuite), et un nombre plus grand ajoute des téléchargements offerts. <b>La lecture des démarches est ouverte à tout compte</b> (non réglable) ; seul le <b>téléchargement des démarches</b> est réglé ci-dessous (nombre de démarches PDF différentes, -1 = toutes). Sous chaque fonctionnalité, la grille « Par durée de l'abonnement » (30 / 90 / 300 jours) permet un nombre différent pour chaque durée ; une case vide reprend le nombre du niveau.</p>
       <label style="display:flex; gap:10px; align-items:flex-start; background:#F4F4F1; border-radius:10px; padding:12px 14px; margin:0 0 10px; cursor:pointer;">
         <input type="checkbox" id="tiersEnabledChk" ${subSettings && subSettings.tiersEnabled === false ? '' : 'checked'} onchange="saveTiersEnabled(this.checked)" style="width:auto; margin-top:3px;">
-        <span style="font-size:13px; line-height:1.45;"><b>Autoriser les autres niveaux (Base, Standard, Premium)</b><br><span style="font-size:12px; color:var(--ink-soft);">Coché : les 4 niveaux sont proposés. Décoché : l'application n'a plus que le mode gratuit, sans le nommer « gratuit » ni afficher de niveaux, et plus aucun abonnement ne peut être acheté (les comptes déjà abonnés gardent leur niveau jusqu'à la fin de leur abonnement). Appliqué tout de suite, sans bouton d'enregistrement.</span><span id="tiersEnabledMsg" style="display:block; margin-top:4px; font-size:12px;"></span></span>
+        <span style="font-size:13px; line-height:1.45;"><b>Autoriser les comptes Premium payants (1, 3 et 9 mois)</b><br><span style="font-size:12px; color:var(--ink-soft);">Coché : les 4 types de compte sont proposés. Décoché : l'application n'a plus que le mode gratuit, sans le nommer « gratuit » ni afficher de niveaux, et plus aucun abonnement ne peut être acheté (les comptes déjà abonnés gardent leur niveau jusqu'à la fin de leur abonnement). Appliqué tout de suite, sans bouton d'enregistrement.</span><span id="tiersEnabledMsg" style="display:block; margin-top:4px; font-size:12px;"></span></span>
       </label>
       ${tierLimitsHtml()}
-      <button onclick="saveTierLimits()" style="width:100%; margin-top:6px;">💾 Enregistrer les accès des niveaux</button>
+      <button onclick="saveTierLimits()" style="width:100%; margin-top:6px;">💾 Enregistrer les accès des types de compte</button>
       <div id="tierLimitsMsg" style="margin-top:12px; font-size:12.5px;"></div>
     </div>
 
     ${formulesHtml()}
     ${loginGatesCardHtml()}
     ${verifCardHtml()}
+    ${userAccessCardHtml()}
   `;
   organizeSettings(box);
+  uaLoadList();
   gfFillMatieres();
 }
 
 
+/* ---------- Accès par utilisateur : attribuer un accès précis à un ou plusieurs utilisateurs ---------- */
+const uaSel = new Map();          // numéro -> libellé (utilisateurs choisis)
+function uaFeatures(){ return (subSettings && subSettings.tierFeatures) || []; }
+function userAccessCardHtml(){
+  const rows = uaFeatures().map(f => `
+    <div style="display:grid; grid-template-columns:1fr 118px 62px; gap:6px; align-items:center; margin-bottom:6px;">
+      <span style="font-size:12.5px;">${rfEsc(f.label || f.key)}</span>
+      <select id="uaMode-${f.key}" onchange="document.getElementById('uaN-${f.key}').disabled = this.value !== 'n'" style="padding:8px; border:1.5px solid var(--line); border-radius:8px; font-size:12px;">
+        <option value="">— inchangé —</option><option value="unl">Illimité</option><option value="zero">Désactivé</option><option value="n">Nombre…</option><option value="tier">Comme son type de compte</option>
+      </select>
+      <input type="number" min="1" id="uaN-${f.key}" disabled placeholder="N" style="padding:8px; border:1.5px solid var(--line); border-radius:8px; font-size:12.5px; width:100%;">
+    </div>`).join('');
+  return `<div class="card">
+    <h2 style="margin-top:0;">Accès par utilisateur</h2>
+    <p style="font-size:12.5px; color:var(--ink-soft); margin:0 0 12px;">Donne un accès précis à un ou plusieurs utilisateurs de ton choix. Il <b>remplace</b> celui de leur type de compte pour les fonctionnalités que tu règles (les autres restent comme avant) et peut avoir une date de fin.</p>
+
+    <h3 style="font-size:13px; margin:0 0 6px;">1. Choisir les utilisateurs</h3>
+    <div class="usearch"><input id="uaSearch" type="search" placeholder="Rechercher un nom, un numéro…" oninput="uaSearchRun()"></div>
+    <div id="uaResults" style="margin-bottom:8px;"></div>
+    <textarea id="uaPhones" rows="2" placeholder="Ou colle des numéros (un par ligne, ou séparés par des virgules)" oninput="uaRenderSel()" style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid var(--line); border-radius:10px; font-size:13px; font-family:inherit;"></textarea>
+    <div id="uaSelected" style="margin:8px 0 14px;"></div>
+
+    <h3 style="font-size:13px; margin:0 0 6px;">2. Accès à attribuer</h3>
+    ${rows || '<p style="font-size:12px; color:var(--ink-soft);">Liste des fonctionnalités indisponible.</p>'}
+    <label style="display:block; font-size:12px; margin:10px 0 4px;">Jusqu'au (facultatif — sans date, l'accès dure jusqu'à ce que tu le retires)</label>
+    <input type="date" id="uaUntil" style="padding:9px; border:1.5px solid var(--line); border-radius:8px; font-size:13px;">
+    <input type="text" id="uaNote" placeholder="Note pour toi (facultatif)" style="width:100%; box-sizing:border-box; margin-top:8px; padding:10px; border:1.5px solid var(--line); border-radius:10px; font-size:13px;">
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button onclick="uaApply()">Attribuer cet accès</button>
+      <button class="secondary" onclick="uaClear()">Retirer tous les accès spécifiques des utilisateurs choisis</button>
+    </div>
+    <div id="uaMsg" style="margin-top:10px; font-size:12.5px;"></div>
+
+    <h3 style="font-size:13px; margin:18px 0 6px;">Accès déjà attribués</h3>
+    <div id="uaList"><div class="empty">Chargement…</div></div>
+  </div>`;
+}
+async function uaEnsureUsers(){
+  if(!cache.users){ try{ const d = await apiPost('admin-list-users', {}); cache.users = d.users; }catch(e){ toast(e.message, 'err'); cache.users = []; } }
+}
+async function uaSearchRun(){
+  const q = (document.getElementById('uaSearch').value || '').trim().toLowerCase();
+  const box = document.getElementById('uaResults');
+  if(q.length < 2){ box.innerHTML = ''; return; }
+  await uaEnsureUsers();
+  const hits = (cache.users || []).filter(u => [u.nom, u.prenom, u.phone, u.email].join(' ').toLowerCase().includes(q)).slice(0, 25);
+  box.innerHTML = hits.length ? `<div style="display:flex; gap:8px; margin-bottom:6px;"><button class="secondary" style="padding:6px 10px; font-size:12px;" onclick="uaAddAll(${JSON.stringify(hits.map(u => u.phone)).replace(/"/g, '&quot;')})">+ Ajouter ${hits.length} résultat${hits.length > 1 ? 's' : ''}</button></div>`
+    + hits.map(u => `<div style="display:flex; align-items:center; gap:8px; padding:7px 4px; border-bottom:1px solid var(--line); font-size:12.5px;">
+        <div style="flex:1; min-width:0;"><b>${rfEsc((u.prenom || '') + ' ' + (u.nom || ''))}</b><br><span style="color:var(--ink-soft);">${rfEsc(u.phone)} · ${rfEsc(u.planLabel || '')}</span></div>
+        <button class="secondary" style="padding:6px 10px; font-size:12px;" onclick="uaToggle('${rfEsc(u.phone)}')">${uaSel.has(u.phone) ? '✓ Choisi' : '+ Ajouter'}</button></div>`).join('')
+    : '<div class="empty">Aucun utilisateur trouvé.</div>';
+}
+function uaLabelOf(phone){ const u = (cache.users || []).find(x => x.phone === phone); return u ? ((u.prenom || '') + ' ' + (u.nom || '')).trim() + ' · ' + phone : phone; }
+function uaToggle(phone){ if(uaSel.has(phone)) uaSel.delete(phone); else uaSel.set(phone, uaLabelOf(phone)); uaRenderSel(); uaSearchRun(); }
+function uaAddAll(phones){ phones.forEach(p => uaSel.set(p, uaLabelOf(p))); uaRenderSel(); uaSearchRun(); }
+function uaPastedPhones(){ return (document.getElementById('uaPhones').value || '').split(/[\s,;]+/).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 8); }
+function uaAllPhones(){ return Array.from(new Set(Array.from(uaSel.keys()).concat(uaPastedPhones()))); }
+function uaRenderSel(){
+  const box = document.getElementById('uaSelected'); if(!box) return;
+  const chips = Array.from(uaSel.entries()).map(([p, l]) => `<span class="chip" style="margin:0 6px 6px 0; display:inline-flex; gap:6px; align-items:center;">${rfEsc(l)} <b style="cursor:pointer;" onclick="uaToggle('${rfEsc(p)}')">✕</b></span>`).join('');
+  const pasted = uaPastedPhones().length;
+  box.innerHTML = `<div style="font-size:12px; color:var(--ink-soft); margin-bottom:4px;"><b>${uaAllPhones().length}</b> utilisateur(s) choisi(s)${pasted ? ' (dont ' + pasted + ' numéro(s) collé(s))' : ''}</div>${chips}`;
+}
+function uaCollect(){
+  const features = {};
+  uaFeatures().forEach(f => {
+    const m = document.getElementById('uaMode-' + f.key).value;
+    if(m === 'unl') features[f.key] = -1;
+    else if(m === 'zero') features[f.key] = 0;
+    else if(m === 'tier') features[f.key] = null;
+    else if(m === 'n'){ const n = parseInt(document.getElementById('uaN-' + f.key).value, 10); if(!(n >= 1)) throw new Error('Indique un nombre (1 ou plus) pour « ' + (f.label || f.key) + ' ».'); features[f.key] = n; }
+  });
+  return features;
+}
+async function uaApply(){
+  const msg = document.getElementById('uaMsg'); msg.style.color = 'var(--ink)';
+  try{
+    const phones = uaAllPhones(); if(!phones.length) throw new Error('Choisis au moins un utilisateur.');
+    const features = uaCollect(); if(!Object.keys(features).length) throw new Error('Choisis au moins un accès à attribuer (ou « Comme son type de compte » pour en retirer un).');
+    const body = { action:'set', phones, features, note: document.getElementById('uaNote').value.trim() };
+    const d = document.getElementById('uaUntil').value;
+    if(d){ const t = new Date(d + 'T23:59:59').getTime(); if(!(t > Date.now())) throw new Error('La date de fin doit être dans le futur.'); body.until = t; }
+    const r = await apiPost('admin-user-access', body);
+    msg.style.color = 'var(--ok)';
+    msg.textContent = r.updated + ' utilisateur(s) mis à jour ✓' + (r.notFound && r.notFound.length ? ' — numéros introuvables : ' + r.notFound.join(', ') : '');
+    uaLoadList();
+  }catch(e){ msg.style.color = 'var(--danger)'; msg.textContent = e.message; }
+}
+async function uaClear(){
+  const msg = document.getElementById('uaMsg');
+  const phones = uaAllPhones();
+  if(!phones.length){ msg.style.color = 'var(--danger)'; msg.textContent = 'Choisis au moins un utilisateur.'; return; }
+  if(!confirm('Retirer tous les accès spécifiques de ' + phones.length + ' utilisateur(s) ?')) return;
+  try{ const r = await apiPost('admin-user-access', { action:'clear', phones }); msg.style.color = 'var(--ok)'; msg.textContent = 'Accès spécifiques retirés ✓'; uaLoadList(); }
+  catch(e){ msg.style.color = 'var(--danger)'; msg.textContent = e.message; }
+}
+async function uaRemoveOne(phone){
+  if(!confirm('Retirer les accès spécifiques de ' + phone + ' ?')) return;
+  try{ await apiPost('admin-user-access', { action:'clear', phones:[phone] }); uaLoadList(); }catch(e){ toast(e.message, 'err'); }
+}
+async function uaLoadList(){
+  const box = document.getElementById('uaList'); if(!box) return;
+  try{
+    const r = await apiPost('admin-user-access', { action:'list' });
+    const names = {}; uaFeatures().forEach(f => { names[f.key] = f.label || f.key; });
+    box.innerHTML = r.items.length ? r.items.map(it => {
+      const feats = Object.keys(it.access.f).map(k => `${rfEsc(names[k] || k)} : <b>${it.access.f[k] < 0 ? 'illimité' : it.access.f[k] === 0 ? 'désactivé' : it.access.f[k]}</b>`).join(' · ');
+      const until = it.access.until ? 'jusqu\'au ' + new Date(it.access.until).toLocaleDateString('fr-FR') + (it.access.until < Date.now() ? ' (expiré)' : '') : 'sans date de fin';
+      return `<div style="padding:9px 2px; border-bottom:1px solid var(--line); font-size:12.5px; display:flex; gap:8px; align-items:flex-start;">
+        <div style="flex:1; min-width:0;"><b>${rfEsc((it.prenom + ' ' + it.nom).trim() || it.phone)}</b> · ${rfEsc(it.phone)} · <span style="color:var(--ink-soft);">${rfEsc(it.tierLabel)}</span><br>${feats}<br><span style="color:var(--ink-soft);">${until}${it.access.note ? ' · ' + rfEsc(it.access.note) : ''}</span></div>
+        <button class="secondary" style="padding:6px 10px; font-size:12px;" onclick="uaRemoveOne('${rfEsc(it.phone)}')">Retirer</button></div>`;
+    }).join('') : '<div class="empty">Aucun accès spécifique attribué pour le moment.</div>';
+  }catch(e){ box.innerHTML = '<div class="empty">' + rfEsc(e.message) + '</div>'; }
+}
+
 /* ---------- Réglages : sections (puces collantes) ---------- */
 const SET_SECTIONS = [
-  { id:'niveaux',         ic:'🎚️', label:'Niveaux' },
+  { id:'niveaux',         ic:'🎚️', label:'Types de compte' },
   { id:'formules',        ic:'💰', label:'Formules' },
   { id:'acces',           ic:'🔐', label:'Accès & vérification' },
   { id:'telechargements', ic:'⬇️', label:'Téléchargements' },
   { id:'gratuit',         ic:'🆓', label:'Gratuit & bonus' },
-  { id:'pretes',          ic:'📦', label:'Fiches prêtes' }
+  { id:'pretes',          ic:'📦', label:'Fiches prêtes' },
+  { id:'userAccess',      ic:'👤', label:'Accès par utilisateur' }
 ];
 let settingsSec = 'niveaux';
 function organizeSettings(box){
-  const map = [[/Niveaux de compte/, 'niveaux'], [/Formules|Prix des abonnements/, 'formules'], [/Rubriques|Vérification/, 'acces'],
+  const map = [[/Accès par utilisateur/, 'userAccess'], [/Niveaux de compte/, 'niveaux'], [/Formules|Prix des abonnements/, 'formules'], [/Rubriques|Vérification/, 'acces'],
                [/Téléchargements/, 'telechargements'], [/Mode de l'application|Fiches gratuites|Fiches bonus/, 'gratuit'], [/Fiches Prêtes/, 'pretes']];
   box.querySelectorAll(':scope > .card').forEach(c => {
     const h = (c.querySelector('h2') || {}).textContent || '';
@@ -2912,22 +3039,24 @@ function showSettingsSection(id){
 }
 
 /* ---------- Formules : prix + nombre de fiches ---------- */
+/* Durées d'abonnement : 30 j = 1 mois, 90 j = 3 mois, 270 j = 9 mois. */
+function adminMonths(d){ d = Number(d); return d === 30 ? '1 mois' : d === 90 ? '3 mois' : d === 270 ? '9 mois' : d + ' j'; }
 function formulesHtml(){
   const defs = subSettings.planDefs || PLANS.map(p => ({ label:p.label, quota:p.quota, days:'', tier:'' }));
   const q = subSettings.planQuotas || [];
-  const names = { base:'Base', standard:'Standard', premium:'Premium', manuel:'Manuel (ancienne formule)', assiste:'Assisté (ancienne formule)' };
+  const names = { premium:'Premium payant (1, 3 et 9 mois)', base:'Base (ancienne formule)', standard:'Standard (ancienne formule)', manuel:'Manuel (ancienne formule)', assiste:'Assisté (ancienne formule)' };
   const row = i => {
     const d = defs[i];
-    return `<div class="fgrid-row"><div class="fl">${rfEsc(String(d.days))} j</div>
+    return `<div class="fgrid-row"><div class="fl">${d.tier === 'premium' ? rfEsc(adminMonths(d.days)) : rfEsc(String(d.days)) + ' j'}</div>
       <div><span class="fsm">Prix (FCFA)</span><input type="number" min="0" step="50" id="price-${i}" value="${subSettings.planAmounts[i]}"></div>
       <div><span class="fsm">Nombre de fiches</span><input type="number" min="0" step="10" id="quota-${i}" value="${q[i] !== undefined ? q[i] : d.quota}"></div></div>`;
   };
   const block = t => `<div class="tierblock"><div class="tierhead">${names[t]}</div>${defs.map((d, i) => d.tier === t ? row(i) : '').join('')}</div>`;
   return `<div class="card">
     <h2 style="margin-top:0;">Formules : prix et nombre de fiches</h2>
-    <p style="font-size:12px; color:var(--ink-soft); margin:0 0 12px;">Pour chaque niveau payant et chaque durée : le prix facturé via FedaPay et le nombre de fiches offert. Le changement vaut pour les <b>prochains</b> abonnements. Les durées (30, 90 et 300 jours) sont fixes.</p>
-    ${['base', 'standard', 'premium'].map(block).join('')}
-    <details class="legacy"><summary>Anciennes formules (Manuel et Assisté)</summary>${['manuel', 'assiste'].map(block).join('')}</details>
+    <p style="font-size:12px; color:var(--ink-soft); margin:0 0 12px;">Pour chaque durée de Premium (1, 3 et 9 mois) : le prix facturé via FedaPay et le nombre de fiches offert. Le changement vaut pour les <b>prochains</b> abonnements. Les durées (30, 90 et 300 jours) sont fixes.</p>
+    ${['premium'].map(block).join('')}
+    <details class="legacy"><summary>Anciennes formules (Base, Standard, Manuel et Assisté : plus proposées)</summary>${['base', 'standard', 'manuel', 'assiste'].map(block).join('')}</details>
     <button onclick="saveFormules()" style="width:100%; margin-top:12px;">💾 Enregistrer prix et fiches</button>
     <div id="pricesMsg" style="margin-top:12px; font-size:12.5px;"></div>
   </div>`;
@@ -3192,25 +3321,25 @@ async function grantBonusNow(){
 
 function tierLimitsHtml(){
   const feats = (subSettings && subSettings.tierFeatures) || [];
-  const ids = (subSettings && subSettings.tierIds) || ['gratuit','base','standard','premium','ambassadeur'];
-  const names = (subSettings && subSettings.tierLabels) || { gratuit:'Gratuit', base:'Base', standard:'Standard', premium:'Premium', ambassadeur:'Ambassadeur' };
+  const ids = (subSettings && subSettings.tierIds) || ['gratuit','premium','ambassadeur'];
+  const names = (subSettings && subSettings.tierLabels) || { gratuit:'Premium gratuit', premium:'Premium', ambassadeur:'Ambassadeur' };
   const lim = (subSettings && subSettings.tierLimits) || {};
   const byDays = (subSettings && subSettings.tierLimitsByDays) || {};
-  const durs = (subSettings && subSettings.tierDurations) || [30, 90, 300];
+  const durs = (subSettings && subSettings.tierDurations) || [30, 90, 270];
   const paid = ids.filter(t => t !== 'gratuit' && t !== 'ambassadeur');
   return feats.map(f => `
     <div style="padding:10px 0; border-top:1px solid var(--line);">
       <div style="font-weight:600; font-size:13px; margin-bottom:6px;">${rfEsc(f.label)} <span style="font-weight:400; color:var(--ink-soft); font-size:11.5px;">(${f.unit === 'jour' ? 'par jour' : 'sur la durée'})</span></div>
       <div style="display:grid; grid-template-columns:repeat(${ids.length},minmax(0,1fr)); gap:6px;">
         ${ids.map(t => `<div>
-          <div style="font-size:10.5px; color:var(--ink-soft); margin-bottom:2px;">${rfEsc(names[t] || t)}</div>
+          <div style="font-size:10.5px; color:var(--ink-soft); margin-bottom:2px;">${rfEsc(t === 'premium' ? 'Premium (commun)' : (names[t] || t))}</div>
           <input type="number" min="-1" step="1" class="tier-lim" data-tier="${t}" data-feature="${f.key}" value="${lim[t] && lim[t][f.key] !== undefined ? lim[t][f.key] : 0}" style="width:100%; box-sizing:border-box;">
         </div>`).join('')}
       </div>
       <div style="margin-top:8px; padding:8px 10px; background:#F4F4F1; border-radius:8px;">
-        <div style="font-size:10.5px; color:var(--ink-soft); margin-bottom:5px;">Par durée de l'abonnement (case vide = même nombre que le niveau)</div>
+        <div style="font-size:10.5px; color:var(--ink-soft); margin-bottom:5px;">Par durée de Premium : 1 mois, 3 mois, 9 mois (case vide = nombre commun du Premium)</div>
         <div style="display:grid; grid-template-columns:62px repeat(${durs.length},1fr); gap:5px; align-items:center;">
-          <span></span>${durs.map(d => `<span style="font-size:10.5px; color:var(--ink-soft); text-align:center;">${d} j</span>`).join('')}
+          <span></span>${durs.map(d => `<span style="font-size:10.5px; color:var(--ink-soft); text-align:center;">${rfEsc(adminMonths(d))}</span>`).join('')}
           ${paid.map(t => `<span style="font-size:11px; font-weight:600;">${rfEsc(names[t] || t)}</span>${durs.map(d => {
             const v = byDays[t] && byDays[t][d] && byDays[t][d][f.key] !== undefined ? byDays[t][d][f.key] : '';
             const base = lim[t] && lim[t][f.key] !== undefined ? lim[t][f.key] : 0;
@@ -3221,13 +3350,26 @@ function tierLimitsHtml(){
     </div>`).join('');
 }
 
+async function saveReadyEnabled(on){
+  const m = document.getElementById('readyEnabledMsg');
+  try{
+    const r = await apiPost('admin-set-tier-limits', { readyEnabled: !!on });
+    if(subSettings) subSettings.readyEnabled = r.readyEnabled !== false;
+    m.style.color = 'var(--ok)';
+    m.textContent = on ? 'Fiches Prêtes activées ✓ : elles apparaissent de nouveau dans l\'application.' : 'Fiches Prêtes désactivées ✓ : elles n\'apparaissent plus dans l\'application (au prochain chargement chez les utilisateurs).';
+  }catch(e){
+    const c = document.getElementById('readyEnabledChk'); if(c) c.checked = !on;
+    m.style.color = 'var(--danger)'; m.textContent = e.message;
+  }
+}
+
 async function saveTiersEnabled(on){
   const m = document.getElementById('tiersEnabledMsg');
   try{
     const r = await apiPost('admin-set-tier-limits', { tiersEnabled: !!on });
     if(subSettings) subSettings.tiersEnabled = r.tiersEnabled !== false;
     m.style.color = 'var(--ok)';
-    m.textContent = on ? 'Niveaux autorisés ✓ : Gratuit, Base, Standard et Premium sont affichés.' : 'Niveaux désactivés ✓ : seul le mode gratuit reste, sans être nommé.';
+    m.textContent = on ? 'Types de compte autorisés ✓ : Premium gratuit et Premium 1, 3 et 9 mois sont affichés.' : 'Niveaux désactivés ✓ : seul le mode gratuit reste, sans être nommé.';
   }catch(e){
     const c = document.getElementById('tiersEnabledChk'); if(c) c.checked = !on;
     m.style.color = 'var(--danger)'; m.textContent = e.message;
