@@ -171,6 +171,13 @@ function ensureStyle(){
     + '.lc-sx{flex:none;width:34px;border:1.5px solid #CBD5E1;background:#fff;border-radius:8px;padding:5px 0;font-weight:800;font-size:12.5px;cursor:pointer;color:#1E3A8A;touch-action:manipulation}'
     + '.lc-sx.f{background:#D81B1B;border-color:#D81B1B;color:#fff}'
     + '.lc-x{flex:none;border:none;background:none;color:#94A3B8;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px}'
+    + 'details.lc-box summary{cursor:pointer;min-height:28px}details.lc-box summary .lc-tt{display:inline}details.lc-box[open] summary{margin-bottom:8px}'
+    + '.lc-bar{position:sticky;top:var(--hdr-h,0px);z-index:40;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#fff;border:1px solid var(--line,#E3E8EF);border-radius:14px;padding:6px;margin:0 0 12px;box-shadow:0 4px 12px rgba(16,38,63,.1)}'
+    + '.lc-bar div{text-align:center;font-size:11.5px;background:#EEF2FF;border-radius:9px;padding:5px 2px;color:#1E3A8A}.lc-bar div.f{background:#FDECEC;color:#B01515}'
+    + '.lc-bar b{display:block;font:800 18px Poppins,sans-serif}'
+    + '.lc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#E8EEF7;border-radius:12px;padding:4px;margin-bottom:10px}'
+    + '.lc-tabs button{border:none;background:none;border-radius:9px;min-height:38px;font:700 12.5px Poppins,sans-serif;color:var(--ink,#1B2740);cursor:pointer}.lc-tabs button.on{background:var(--blue,#0A6FD8);color:#fff}'
+    + '.lc-el .lc-sx{width:40px;min-height:36px}.lc-el .lc-x{min-width:36px;min-height:36px;font-size:22px}'
     + '.lc-note{font-size:12px;color:var(--ink-soft,#5B6577);margin:6px 0 0;line-height:1.4}'
     + '.lc-go{width:100%;margin:6px 0 0;border:none;background:var(--blue,#0A6FD8);color:#fff;border-radius:12px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;touch-action:manipulation}'
     + '.lc-err{font-size:12.5px;color:#B3261E;background:#FDECEA;border-radius:8px;padding:8px 10px;margin:8px 0 0}'
@@ -201,46 +208,60 @@ function listHtml(){
 }
 function statsHtml(){
   var s = stats(S.eleves);
-  if(!s.t) return '';
-  return '<table class="lc-st"><tr><th></th><th>Garçons</th><th>Filles</th><th>Total</th></tr>'
-    + '<tr><td style="text-align:left">Effectif</td><td>'+s.g+'</td><td style="color:#D81B1B">'+s.f+'</td><td>'+s.t+'</td></tr>'
-    + '<tr><td style="text-align:left">Pourcentage</td><td>'+pct(s.g,s.t)+'</td><td style="color:#D81B1B">'+pct(s.f,s.t)+'</td><td>100 %</td></tr></table>';
+  var c = function(n, v, cl){ return '<div class="'+cl+'"><b>'+v+'</b>'+n+(s.t && cl !== 't' ? ' ('+pct(v,s.t)+')' : '')+'</div>'; };
+  return c('Garçons', s.g, '') + c('Filles', s.f, 'f') + c('Total', s.t, 't');
+}
+var mode = 'one', query = '', draft = '';
+function applySearch(){
+  var q = sortKey(query);
+  Array.prototype.forEach.call(document.querySelectorAll('#lc-list .lc-el'), function(r){
+    r.style.display = !q || sortKey(r.querySelector('.nm').textContent).indexOf(q) >= 0 ? '' : 'none';
+  });
 }
 function refreshList(){
   var a = document.getElementById('lc-list'); if(a) a.innerHTML = listHtml();
   var b = document.getElementById('lc-stats'); if(b) b.innerHTML = statsHtml();
+  applySearch();
+}
+function addHtml(){
+  var tab = function(k, t){ return '<button type="button" class="'+(mode===k?'on':'')+'" aria-pressed="'+(mode===k)+'" onclick="LC.mode(\''+k+'\')">'+t+'</button>'; };
+  var h = '<div class="lc-tabs">' + tab('one','Un par un') + tab('paste','Coller') + tab('file','Importer') + '</div>';
+  if(mode === 'one') return h + '<input id="lc-quick" class="lc-in" placeholder="NOM et Prénoms" aria-label="NOM et Prénoms" onkeydown="if(event.key===\'Enter\'){event.preventDefault();LC.quick();}">'
+    + '<div class="lc-row"><div class="lc-seg"><button type="button" class="'+(quickSexe==='G'?'on':'')+'" onclick="LC.qsex(\'G\')">Garçon</button><button type="button" class="f '+(quickSexe==='F'?'on f':'')+'" onclick="LC.qsex(\'F\')">Fille</button></div>'
+    + '<button type="button" class="pri" style="flex:1" onclick="LC.quick()">Ajouter</button></div><p class="lc-note">Écris le NOM en premier.</p>';
+  if(mode === 'paste') return h + '<textarea id="lc-paste" class="lc-in lc-ta" oninput="LC.draft(this.value)" placeholder="Un élève par ligne.\nAGBO Marie ; F\nDOSSOU Paul ; G">'+esc(draft)+'</textarea>'
+    + '<div class="lc-row"><button type="button" class="pri" style="flex:1" onclick="LC.paste()">Ajouter ces élèves</button></div>';
+  return h + '<label class="lc-btn2">Choisir un fichier (.txt, .csv, .xlsx)<input type="file" accept=".txt,.csv,.tsv,.xlsx,.xls,text/plain,text/csv" style="display:none" onchange="LC.file(this)"></label>';
 }
 
 function renderListeClasse(){
   ensureStyle(); load();
   var vp = document.getElementById('viewport'); if(!vp) return;
   var dl = '<datalist id="lc-cl">' + CLASSES.map(function(c){ return '<option value="'+c+'">'; }).join('') + '</datalist>';
+  var done = ['ecole','circ','groupe','classe'].every(function(k){ return cleanName(S[k]); });
   vp.innerHTML = '<button class="backbtn" onclick="state={view:\'list\'}; render();">← Retour</button>'
     + '<div class="masthead" style="border-bottom:none;margin-bottom:10px"><div><span class="eyebrow">Document de classe</span><h1>Liste <em>de la classe</em></h1></div></div>'
     + '<p class="lc-note" style="margin:0 0 12px">Liste alphabétique des élèves, filles en rouge, avec statistiques et signatures du Directeur et de l’enseignant. À télécharger en PDF.</p>'
-    + '<div class="lc-box"><div class="lc-tt">1. Informations</div>'
+    + '<details class="lc-box"' + (done ? '' : ' open') + '><summary><div class="lc-tt">1. Informations</div>' + (done ? ' <span class="lc-note">' + esc(S.classe + ', ' + S.ecole) + ' (modifier)</span>' : '') + '</summary>'
     +   '<label class="lc-lb" for="lc-ecole">Nom de l’école *</label><input id="lc-ecole" class="lc-in" value="'+esc(S.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="LC.set(\'ecole\',this.value)">'
     +   '<label class="lc-lb" for="lc-circ">Circonscription scolaire *</label><input id="lc-circ" class="lc-in" value="'+esc(S.circ)+'" placeholder="Ex. Adjarra" oninput="LC.set(\'circ\',this.value)">'
     +   '<div class="lc-two"><div><label class="lc-lb" for="lc-groupe">Groupe pédagogique *</label><input id="lc-groupe" class="lc-in" value="'+esc(S.groupe)+'" placeholder="Ex. 3" oninput="LC.set(\'groupe\',this.value)"></div>'
     +   '<div><label class="lc-lb" for="lc-classe">Classe *</label><input id="lc-classe" class="lc-in" list="lc-cl" value="'+esc(S.classe)+'" placeholder="Ex. CM1" oninput="LC.set(\'classe\',this.value)">'+dl+'</div></div>'
     +   '<label class="lc-lb" for="lc-dir">Nom du Directeur / de la Directrice (facultatif)</label><input id="lc-dir" class="lc-in" value="'+esc(S.directeur)+'" oninput="LC.set(\'directeur\',this.value)">'
     +   '<label class="lc-lb" for="lc-ens">Nom de l’enseignant(e) (facultatif)</label><input id="lc-ens" class="lc-in" value="'+esc(S.enseignant)+'" oninput="LC.set(\'enseignant\',this.value)">'
-    + '</div>'
-    + '<div class="lc-box"><div class="lc-tt">2. Élèves</div>'
-    +   '<label class="lc-btn2">Importer un fichier (.txt, .csv, .xlsx)<input type="file" accept=".txt,.csv,.tsv,.xlsx,.xls,text/plain,text/csv" style="display:none" onchange="LC.file(this)"></label>'
-    +   '<textarea id="lc-paste" class="lc-in lc-ta" placeholder="Ou colle ici la liste, un élève par ligne.\nPour une fille, ajoute F à la fin : AGBO Marie ; F\nPour un garçon : DOSSOU Paul ; G"></textarea>'
-    +   '<div class="lc-row"><button type="button" class="pri" style="flex:1" onclick="LC.paste()">Ajouter ces élèves</button></div>'
-    +   '<div class="lc-row"><input id="lc-quick" class="lc-in" style="flex:1;min-width:0" placeholder="NOM et Prénoms" onkeydown="if(event.key===\'Enter\'){event.preventDefault();LC.quick();}">'
-    +     '<div class="lc-seg"><button type="button" class="'+(quickSexe==='G'?'on':'')+'" onclick="LC.qsex(\'G\')">G</button><button type="button" class="f '+(quickSexe==='F'?'on f':'')+'" onclick="LC.qsex(\'F\')">F</button></div>'
-    +     '<button type="button" class="pri" onclick="LC.quick()">+</button></div>'
-    +   '<p class="lc-note">Écris le NOM en premier : le classement alphabétique se fait sur le NOM puis les prénoms. Touche G / F devant un élève pour changer son sexe.</p>'
+    + '</details>'
+    + '<div class="lc-bar" id="lc-stats">'+statsHtml()+'</div>'
+    + '<div class="lc-box"><div class="lc-tt">2. Ajouter des élèves</div>' + addHtml() + '</div>'
+    + '<div class="lc-box"><div class="lc-tt">3. Liste alphabétique</div>'
+    +   '<input class="lc-in" type="search" placeholder="Rechercher un élève" aria-label="Rechercher un élève" value="'+esc(query)+'" oninput="LC.search(this.value)">'
     +   '<div id="lc-list">'+listHtml()+'</div>'
+    +   '<p class="lc-note">Touche G ou F pour changer le sexe.</p>'
     +   '<div class="lc-row"><button type="button" onclick="LC.clear()">Vider la liste</button></div>'
-    +   '<div id="lc-stats">'+statsHtml()+'</div>'
     + '</div>'
     + (errMsg ? '<div class="lc-err">'+esc(errMsg)+'</div>' : '')
     + '<button type="button" class="lc-go" onclick="LC.pdf()">Télécharger la liste en PDF</button>'
     + '<div style="height:16px"></div>';
+  applySearch();
 }
 window.renderListeClasse = renderListeClasse;
 
@@ -399,13 +420,16 @@ async function pdf(){
 }
 
 window.LC = {
+  mode: function(k){ mode = k; renderListeClasse(); },
+  search: function(v){ query = String(v || ''); applySearch(); },
+  draft: function(v){ draft = String(v || ''); },
   set: function(k, v){ S[k] = String(v || ''); save(); },
   file: function(inp){ var f = inp && inp.files && inp.files[0]; if(f) importFile(f); if(inp) inp.value = ''; },
   paste: function(){
     var ta = document.getElementById('lc-paste'); if(!ta) return;
     var arr = parseText(ta.value); errMsg = '';
     if(!arr.length){ errMsg = 'Colle d’abord des noms (un élève par ligne).'; renderListeClasse(); return; }
-    addEleves(arr); renderListeClasse();
+    addEleves(arr); draft = ''; renderListeClasse();
   },
   qsex: function(x){ quickSexe = x; var q = document.getElementById('lc-quick'), v = q ? q.value : ''; renderListeClasse(); var q2 = document.getElementById('lc-quick'); if(q2){ q2.value = v; q2.focus(); } },
   quick: function(){

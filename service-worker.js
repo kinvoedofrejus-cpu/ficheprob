@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ficheprobot-cache-v160';
+const CACHE_NAME = 'ficheprobot-cache-v169';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',
@@ -26,6 +26,7 @@ const FILES_TO_CACHE = [
   './planif-data-ce1.js',
   './manifest.json',
   './icon-192.png',
+  './mr-kinvos.jpg',
   './icon-512.png'
 ];
 

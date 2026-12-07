@@ -597,7 +597,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .tb-user img{ width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
 
   /* ---------- Aide FicheProBot (support automatique) ---------- */
-  .hp-fab{ position:fixed; right:12px; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:520; display:flex; align-items:center; gap:6px; border:none; border-radius:24px; padding:11px 15px 11px 13px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; font:700 13px 'Poppins',sans-serif; box-shadow:0 6px 18px rgba(7,87,176,.40); cursor:pointer; }
+  .hp-fab{ position:fixed; right:12px; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:520; display:flex; align-items:center; gap:8px; border:none; border-radius:28px; padding:13px 18px 13px 14px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; font:700 14.5px 'Poppins',sans-serif; box-shadow:0 6px 18px rgba(7,87,176,.40); cursor:pointer; }
   .hp-fab svg{ width:19px; height:19px; flex:none; }
   .hp-ov{ position:fixed; inset:0; z-index:9000; background:rgba(16,38,63,.55); display:flex; align-items:flex-end; justify-content:center; }
   .hp-sheet{ width:100%; max-width:560px; height:86vh; max-height:86dvh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
@@ -625,10 +625,18 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-send:disabled{ opacity:.5; }
   .hp-av{ flex:none; width:34px; height:34px; border-radius:50%; overflow:hidden; display:block; box-shadow:0 2px 6px rgba(16,38,63,.25); background:#0A72E0; }
   .hp-av svg{ width:100%; height:100%; display:block; }
+  .hp-av{ color:#fff; font:800 13px 'Poppins',sans-serif; align-items:center; justify-content:center; }
   .hp-row{ display:flex; align-items:flex-end; gap:8px; max-width:94%; align-self:flex-start; }
   .hp-row .hp-m.bot{ max-width:none; }
   .hp-head .hp-av{ width:42px; height:42px; border:2px solid rgba(255,255,255,.85); }
-  .hp-fab .hp-av{ width:30px; height:30px; margin:-4px 0 -4px -6px; border:2px solid #fff; box-shadow:none; }
+  .hp-fab .hp-av{ width:40px; height:40px; margin:-6px 0 -6px -8px; border:2px solid #fff; box-shadow:none; }
+  .hp-att{ border:none; background:#EAF2FD; color:#0757B0; width:42px; height:42px; border-radius:50%; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center; }
+  .hp-att svg{ width:21px; height:21px; }
+  .hp-prev{ display:none; padding:8px 14px 0; background:#fff; border-top:1px solid var(--line); align-items:center; gap:10px; font:500 12px 'Inter',sans-serif; color:var(--ink-soft); }
+  .hp-prev.on{ display:flex; }
+  .hp-prev img{ width:54px; height:54px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+  .hp-prev button{ border:none; background:#fde8e8; color:#c0392b; width:26px; height:26px; border-radius:50%; font-size:16px; line-height:1; cursor:pointer; margin-left:auto; }
+  .hp-pic{ display:block; max-width:100%; max-height:190px; border-radius:10px; margin-bottom:6px; }
   .hp-on{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#57E389; margin-right:5px; }
 
   /* ---------- Zone de saisie de la fiche ---------- */
@@ -1068,7 +1076,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
     text-align:center; border-top:1.5px solid #BFDDF8; padding-top:14px; margin-top:30px;
   }
   .cover-footer .cf-company{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12px; color:#0757B0; }
-  .cover-footer .cf-legal{ font-size:10px; color:#4C6180; margin-top:3px; }
+  .cover-footer .cf-legal{ white-space:nowrap; font-size:10px; color:#4C6180; margin-top:3px; }
   .cover-footer .cf-phone{ font-size:10.5px; color:#4C6180; margin-top:3px; font-weight:600; }
 
   /* ===== Écrans larges (vrai ordinateur, OU téléphone en « version
@@ -2090,6 +2098,33 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .chip{ border-radius:999px; font-weight:600; transition:background-color .15s ease, color .15s ease, box-shadow .15s ease; }
 
   /* Champs de saisie */
+  .mp-card{ display:block; width:100%; background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; scroll-margin-top:calc(var(--hdr-h, 0px) + 92px); }
+  .mp-pad{ padding:12px; }
+  .mp-two{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mp-two>*{ min-width:0; }
+  .mp-note{ font-size:12.5px; line-height:1.4; color:var(--ink-soft); margin:4px 0 8px; }
+  .mp-sum{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px; text-align:left; font-family:inherit; color:var(--ink); cursor:pointer; }
+  .mp-sum small{ display:block; font-size:12.5px; color:var(--ink-soft); }
+  .mp-sum i,.mp-link{ font-style:normal; font-weight:700; font-size:13px; color:var(--blue); background:none; border:none; padding:6px 0; cursor:pointer; }
+  .mp-bar{ position:sticky; top:var(--hdr-h, 0px); z-index:40; background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px; margin-bottom:10px; box-shadow:0 4px 12px rgba(16,38,63,.1); }
+  .mp-weeks{ display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .mp-wk{ position:relative; border:none; border-radius:9px; padding:6px 0; background:#EEF3FA; color:var(--ink); font-family:inherit; cursor:pointer; }
+  .mp-wk small{ display:block; font-size:10.5px; opacity:.75; }
+  .mp-wk.on{ background:var(--blue); color:#fff; }
+  .mp-wk em{ position:absolute; top:4px; right:5px; width:7px; height:7px; border-radius:50%; }
+  .mp-wk em.on{ background:#2FBF71; box-shadow:0 0 0 1.5px #fff; }
+  .mp-range{ font-size:12px; text-align:center; padding-top:5px; color:var(--ink-soft); }
+  .mp-gh{ display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:0 12px; border:none; border-left:5px solid var(--mp); border-radius:13px; background:none; font:700 14px 'Poppins',sans-serif; color:var(--ink); text-align:left; cursor:pointer; }
+  .mp-gh span{ flex:1; }
+  .mp-gh i{ font-style:normal; font-size:12px; padding:2px 9px; border-radius:99px; background:#EEF3FA; }
+  .mp-gh i.full{ background:#DDF5E7; color:#136C3E; }
+  .mp-gh s{ text-decoration:none; font-size:20px; color:var(--mp); width:14px; text-align:center; }
+  .mp-fill,.mp-nav{ width:100%; min-height:42px; border:1.5px dashed var(--blue); border-radius:10px; background:#F3F8FF; color:var(--blue); font:600 13px 'Inter',sans-serif; cursor:pointer; margin-bottom:10px; }
+  .mp-nav{ border-style:solid; margin:0; }
+  .mp-nav:disabled{ opacity:.35; cursor:default; }
+  .mp-auto{ background:#F6F9FE; border-radius:10px; padding:10px; margin-bottom:10px; }
+  .mp-wrap{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .mp-text{ resize:none; min-height:56px; line-height:1.4; overflow:hidden; }
   .amb-input, .field input, .field textarea, .field select, .sort-sel, .search-box{ border-radius:var(--radius-s); border:1.5px solid #D5DEEE; background:#fff; transition:border-color .15s ease, box-shadow .15s ease; }
   .amb-input:focus, .field input:focus, .field textarea:focus, .field select:focus{ outline:none; border-color:var(--blue); box-shadow:var(--focus); }
   .search-box:focus-within{ border-color:var(--blue); box-shadow:var(--focus); }
@@ -2120,6 +2155,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   #viewport .home-row .hr-st{ font-weight:500; font-size:11px; line-height:1.3; margin-top:1px; color:var(--hr-fg); opacity:.72; }
   #viewport .home-row .hr-go{ display:none; }
   #viewport .hr--blue  { --hr-bg:#EEF3F9; --hr-bd:#D9E4F1; --hr-ac:#5B84B1; --hr-fg:#27405E; }
+  #viewport .hr--soldex{ --hr-bg:#FFF6CF; --hr-bd:#F2C200; --hr-ac:#FEC703; --hr-fg:#0A1F8F; box-shadow:0 1px 3px rgba(242,194,0,.35); }
   #viewport .hr--violet{ --hr-bg:#F1EFF7; --hr-bd:#E1DDEF; --hr-ac:#8379B0; --hr-fg:#3F3A63; }
   #viewport .hr--sage  { --hr-bg:#EDF5F0; --hr-bd:#D7E8DE; --hr-ac:#5F9C84; --hr-fg:#27493C; }
   #viewport .hr--sand  { --hr-bg:#FAF3E7; --hr-bd:#F0E3CB; --hr-ac:#C99B5A; --hr-fg:#5C4524; }
@@ -2398,6 +2434,24 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .fichecard .matiere{ font-size:12px; }
   .hm-st{ font-size:13px; }
   .topbanner .tag{ font-size:11.5px; }
+
+  /* ===== Cartes : présentation professionnelle ===== */
+  #viewport .home-col{ grid-template-columns:1fr; gap:8px; margin-top:12px; }
+  #viewport .home-col > .home-row:last-child:nth-child(odd){ grid-column:auto; }
+  #viewport .home-row{ min-height:64px; padding:10px 14px; gap:12px; background:#fff; border:1px solid #DCE3EE; border-radius:14px; box-shadow:0 1px 2px rgba(16,38,63,.06); text-align:left; }
+  #viewport .home-row:active{ background:#F3F6FB; transform:scale(.99); }
+  #viewport .home-row:focus-visible, #viewport .home-cta:focus-visible{ outline:3px solid var(--blue); outline-offset:2px; }
+  #viewport .home-row .hr-ic{ order:0; width:42px; height:42px; border-radius:11px; background:var(--hr-bg); color:var(--hr-ac); font-size:19px; }
+  #viewport .home-row .hr-ic svg{ width:21px; height:21px; }
+  #viewport .home-row .hr-tt{ color:#14233B; font-size:14.5px; font-weight:700; }
+  #viewport .home-row .hr-st{ color:#55647C; font-size:12.5px; opacity:1; }
+  #viewport .home-row .hr-go{ display:block; order:3; flex:none; font-size:22px; line-height:1; color:#9AA8BD; }
+  #viewport .home-row.hr--vivid{ background:var(--hr-bg); border-color:#E8600B; }
+  #viewport .home-row.hr--vivid .hr-ic{ background:rgba(255,255,255,.25); color:#fff; }
+  #viewport .home-row.hr--vivid .hr-tt, #viewport .home-row.hr--vivid .hr-st, #viewport .home-row.hr--vivid .hr-go{ color:#fff; }
+  #viewport .home-row.hr--soldex{ background:#FFF9E0; border-color:#F2C200; }
+  #viewport .home-cta, #viewport .stat-card, #viewport .free-card{ border-radius:16px; box-shadow:0 4px 14px rgba(16,38,63,.10); }
+  .hm-item{ border:1px solid #E3E9F2; border-radius:12px; margin-bottom:6px; min-height:56px; }
 </style>
 </head>
 <body>
@@ -6913,7 +6967,13 @@ function topBannerHtml(){
 }
 
 /* Profil depuis l'en-tête (ou connexion si le compte n'est pas encore ouvert) : même chemin que l'onglet « Profil ». */
-function openProfileFromHeader(){ goProfile(); }
+function openProfileFromHeader(){
+  if(state && state.view === 'profile'){ fpbProfLeave(); return; }   // déjà sur le profil : un nouveau clic referme la page
+  goProfile();
+}
+function fpbProfLeave(){
+  fpbLayersClear(() => { if(!fpbNavBack()){ state = { view:'list' }; render(); } });
+}
 
 /* Cloche : annonces et rappels (le message défilant de l'ancien bandeau s'y trouve désormais). */
 function closeAnnouncements(){ const o = document.getElementById('annOverlay'); if(o) o.remove(); }
@@ -7010,7 +7070,7 @@ function footerTextHtml(){
       <div class="brand">FicheProBot <span>© 2026 - Tous droits réservés</span></div>
       <div class="company">
         KINVOS GROUP SARL<br>
-        IFU : 3202276043147 · RCCM : RB/PNO/22 B 3921 du 10/05/2022
+        <span style="white-space:nowrap; font-size:clamp(9px,2.75vw,12px);">IFU : 3202276043147 · RCCM : RB/PNO/22 B 3921 du 10/05/2022</span>
       </div>
       <div class="links" style="margin-top:8px;">
         <a href="mailto:contact@ficheprobot.site">✉ contact@ficheprobot.site</a>
@@ -7042,10 +7102,7 @@ function renderLegal(){
     <div class="panel" style="font-size:13.5px; line-height:1.7;">
       <h2>Éditeur de l'application</h2>
       <p>FicheProBot est édité par <b>KINVOS GROUP SARL</b>, société immatriculée en République du Bénin.</p>
-      <p>
-        IFU : 3202276043147<br>
-        RCCM : RB/PNO/22 B 3921 du 10/05/2022
-      </p>
+      <p style="white-space:nowrap; font-size:clamp(10px,3.1vw,13.5px);">IFU : 3202276043147 · RCCM : RB/PNO/22 B 3921 du 10/05/2022</p>
 
       <h2>Contact</h2>
       <p>Email : <a href="mailto:contact@ficheprobot.site">contact@ficheprobot.site</a><br>Page Facebook : <a href="https://www.facebook.com/profile.php?id=61595035599519" target="_blank" rel="noopener">FicheProBot</a></p>
@@ -7226,12 +7283,17 @@ function render(){
         return;
       }
       if(stack[pos] && stack[pos].key === key){ stack[pos].snap = Object.assign({}, state); return; }
+      try{ fpbLayersAbandon(); }catch(e){}   // un changement d'écran referme les fenêtres encore ouvertes
       if(pos > 0 && stack[pos - 1].key === key){ history.back(); return; }
       stack = stack.slice(0, pos + 1);
       stack.push({ key, snap: Object.assign({}, state) });
       pos++;
       history.pushState({ fpbNav: pos }, '');
     }catch(e){ /* historique indisponible : on ne change rien */ }
+  };
+  window.fpbNavBack = function(){
+    if(pos > 0 && stack[pos - 1]){ state = Object.assign({}, stack[pos - 1].snap); render(); return true; }
+    return false;
   };
   window.addEventListener('popstate', function(e){
     const n = e.state && typeof e.state.fpbNav === 'number' ? e.state.fpbNav : null;
@@ -7241,6 +7303,41 @@ function render(){
     state = Object.assign({}, stack[n].snap);
     _render();
     window.scrollTo(0, 0);
+  });
+})();
+
+/* Couches « Retour » : une fenêtre ouverte par-dessus un écran (assistant, photo agrandie, formulaire « Mes informations »)
+   ajoute une entrée à l'historique ; le bouton Retour du téléphone la ferme d'abord, avant de quitter l'écran. */
+(function(){
+  const layers = []; let pending = null;
+  window.fpbLayerOpen = function(id, closeFn){
+    if(layers.some(l => l.id === id)) return;
+    layers.push({ id, closeFn });
+    try{ history.pushState({ fpbLayer: layers.length }, ''); }catch(e){}
+  };
+  /* Fermeture par l'interface (bouton, clic à côté) : retire l'entrée d'historique, puis exécute after(). */
+  window.fpbLayerDone = function(id, after){
+    const i = layers.findIndex(l => l.id === id);
+    if(i < 0){ if(after) after(); return; }
+    layers.splice(i, 1);
+    let top = false; try{ top = !!(history.state && history.state.fpbLayer); }catch(e){}
+    if(top){ pending = after || null; try{ history.back(); }catch(e){ pending = null; if(after) after(); } }
+    else if(after) after();
+  };
+  window.fpbLayersClear = function(after){
+    if(!layers.length){ if(after) after(); return; }
+    const top = layers[layers.length - 1];
+    try{ top.closeFn(true); }catch(e){}
+    fpbLayerDone(top.id, () => fpbLayersClear(after));
+  };
+  window.fpbLayersAbandon = function(){
+    while(layers.length){ const l = layers.pop(); try{ l.closeFn(true); }catch(e){} }
+  };
+  window.addEventListener('popstate', function(e){
+    const depth = (e.state && e.state.fpbLayer) || 0;
+    while(layers.length > depth){ const l = layers.pop(); try{ l.closeFn(true); }catch(_){} }
+    if(depth > layers.length && !pending){ try{ history.back(); }catch(_){} return; }   // entrée de fenêtre déjà fermée : on l'enjambe
+    if(pending && layers.length === depth){ const f = pending; pending = null; try{ f(); }catch(_){} }
   });
 })();
 
@@ -7611,19 +7708,36 @@ function mpToggleSrc(i){
   if(at >= 0) a.splice(at, 1); else a.push(i);
   mpApply(w, 'fr'); mpSave(); renderMonthlyPlan(true);
 }
+const MP_UI = { FRANCAIS:{ n:'Français', c:'#1D4ED8', s:['fr'] }, MATH:{ n:'Mathématiques', c:'#C2410C', s:['math'] }, EST:{ n:'EST', c:'#15803D', s:['est'] },
+  EA:{ n:'Éducation artistique', c:'#7E22CE', s:['ea'] }, ES:{ n:'Éducation sociale', c:'#0E7490', s:['morale','civisme','histoire','geographie','lm_cult'] }, EPS:{ n:'EPS', c:'#B91C1C', s:['eps'] } };
+let mpOpen = 'FRANCAIS', mpPick = false, mpHeadOpen = null;
 function mpSetSubj(k){ mpSubj = k; renderMonthlyPlan(true); }
-function mpAutoPanel(p){
+function mpToggleGroup(k){
+  mpOpen = mpOpen === k ? '' : k; mpPick = false; renderMonthlyPlan(true);
+  const el = document.getElementById('mp-g-' + k); if(el && mpOpen) el.scrollIntoView({ block:'start' });
+}
+function mpTogglePick(){ mpPick = !mpPick; renderMonthlyPlan(true); }
+function mpToggleHead(open){ mpHeadOpen = open; renderMonthlyPlan(true); }
+function mpCount(p, g, w){ const r = mpRows(g, p); return { n: r.filter(x => String(p.cells[x.id + '|' + w] || '').trim()).length, t: r.length }; }
+function mpGrow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 3) + 'px'; }
+function mpType(t, id, gk){
+  mpSetCell(id, mpWeek, t.value); mpGrow(t);
+  const p = mpLoad(), c = mpCount(p, MP_GROUPS.find(g => g.k === gk), mpWeek), el = document.getElementById('mp-n-' + gk);
+  if(el){ el.textContent = c.n + '/' + c.t; el.classList.toggle('full', c.n === c.t); }
+  const dot = document.getElementById('mp-dot-' + mpWeek);
+  if(dot) dot.classList.toggle('on', MP_GROUPS.some(g => mpCount(p, g, mpWeek).n));
+}
+function mpAutoPanel(p, gk){
   mpEnsureData();
-  const box = inner => `<div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px;">${inner}</div>`;
-  const ttl = '<div style="font-family:\'Poppins\',sans-serif; font-weight:800; font-size:13px; color:var(--blue); margin-bottom:6px;">Remplir d’après le projet de planification</div>';
-  const soft = 'font-size:12.5px; line-height:1.4; color:var(--ink-soft,#555);';
-  if(!p.cours) return box(ttl + `<div style="${soft}">Choisis le cours ci-dessus pour activer le remplissage automatique (disponible pour le CE1, le CE2, le CM1 et le CM2).</div>`);
-  if(!MP_FILES[p.cours]) return box(ttl + `<div style="${soft}">Le remplissage automatique pour le ` + escapeHtml(p.cours) + ' arrive bientôt. En attendant, saisis les cases à la main.</div>');
+  const note = t => `<p class="mp-note">${t}</p>`;
+  if(!p.cours) return note('Choisis d’abord le cours pour le remplissage automatique.');
+  if(!MP_FILES[p.cours]) return note('Le remplissage automatique pour le ' + escapeHtml(p.cours) + ' arrive bientôt. Saisis les cases à la main.');
   const d = mpData();
-  if(!d) return box(ttl + `<div style="${soft}">` + (mpDataFail[p.cours] ? 'Projet de planification indisponible hors connexion. Réessaie avec Internet.' : 'Chargement du projet de planification…') + '</div>');
-  if(!MP_SUBJ.some(x => x.k === mpSubj && (!x.only || [].concat(x.only).indexOf(p.cours) >= 0))) mpSubj = 'fr';
-  const w = mpWeek, sj = MP_SUBJ.find(x => x.k === mpSubj);
-  const subjTabs = MP_SUBJ.filter(x => !x.only || [].concat(x.only).indexOf(p.cours) >= 0).map(x => `<button type="button" class="chip ${mpSubj===x.k?'on':''}" onclick="mpSetSubj('${x.k}')">${x.name}</button>`).join('');
+  if(!d) return note(mpDataFail[p.cours] ? 'Projet de planification indisponible hors connexion. Réessaie avec Internet.' : 'Chargement du projet de planification…');
+  const subs = MP_SUBJ.filter(x => MP_UI[gk].s.indexOf(x.k) >= 0 && (!x.only || [].concat(x.only).indexOf(p.cours) >= 0));
+  if(!subs.some(x => x.k === mpSubj)) mpSubj = subs[0].k;
+  const w = mpWeek, sj = subs.find(x => x.k === mpSubj);
+  const tabs = subs.length > 1 ? `<div class="mp-wrap">${subs.map(x => `<button type="button" class="chip ${mpSubj===x.k?'on':''}" onclick="mpSetSubj('${x.k}')">${x.name}</button>`).join('')}</div>` : '';
   let body = '';
   if(sj.k === 'fr'){
     const chips = d.map((o, i) => `<button type="button" class="chip ${mpSrc(w,'fr').indexOf(i)>=0?'on':''}" onclick="mpToggleSrc(${i})">${escapeHtml(o.t)}</button>`).join('');
@@ -7644,51 +7758,57 @@ function mpAutoPanel(p){
         }).join('');
     }
   }
-  return box(ttl + `<div class="chips" style="margin-bottom:8px;">${subjTabs}</div>` + body);
+  return `<div class="mp-auto">${tabs}${body}</div>`;
 }
 
 function renderMonthlyPlan(keep){
   const y = window.scrollY;
   const p = mpLoad();
-  const filled = w => Object.keys(p.cells).some(k => k.endsWith('|' + w) && String(p.cells[k]).trim());
   const real = mpWeeksOf(p.yr, p.mi), weeks = mpSlots(p.yr, p.mi);
   if(mpWeek >= weeks.length) mpWeek = 0;
-  const tabs = weeks.map((_, i) => `<button type="button" class="chip ${mpWeek===i?'on':''}" onclick="mpSetWeek(${i})">S${i+1}${filled(i) ? ' ✓' : ''}</button>`).join('');
-  const groups = MP_GROUPS.map(g => `
-    <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px;">
-      <div style="font-family:'Poppins',sans-serif; font-weight:800; font-size:13px; color:var(--blue); margin-bottom:6px;">${escapeHtml(g.k)}</div>
-      ${mpRows(g, p).map(r => {
-        const label = r.fl || (r.l.length ? r.l.join(' / ') : g.k);
-        return `<label class="amb-label">${escapeHtml(label)}</label>
-          <textarea class="amb-input" rows="${r.bullets ? 5 : 2}" ${r.bullets ? 'placeholder="Un titre de séquence par ligne (la puce est ajoutée dans le PDF)"' : ''} style="resize:vertical; min-height:56px; line-height:1.35;" oninput="mpSetCell('${r.id}', ${mpWeek}, this.value)">${escapeHtml(p.cells[r.id + '|' + mpWeek] || '')}</textarea>`;
-      }).join('')}
-    </div>`).join('');
+  const filled = w => MP_GROUPS.some(g => mpCount(p, g, w).n);
+  const headOpen = mpHeadOpen === null ? !(p.cours && p.ecole) : mpHeadOpen;
+  const head = headOpen ? `
+    <div class="mp-card mp-pad">
+      <label class="amb-label">École primaire</label>
+      <input class="amb-input" type="text" value="${escapeHtml(p.ecole)}" placeholder="Nom de l'école" onfocus="mpHeadOpen=true" oninput="mpSetHead('ecole', this.value)">
+      <div class="mp-two">
+        <div><label class="amb-label">Mois</label><select class="amb-input" onchange="mpHeadOpen=true; mpSetMonth(this.value)">${MP_MONTH_ORDER.map(i => `<option value="${i}" ${p.mi===i?'selected':''}>${mpMonthLabel(i, mpMonthYear(i))}</option>`).join('')}</select></div>
+        <div><label class="amb-label">Cours</label><select class="amb-input" onchange="mpHeadOpen=true; mpSetHead('cours', this.value); renderMonthlyPlan(true);"><option value="">Choisir</option>${['CI','CP','CE1','CE2','CM1','CM2'].map(c => `<option value="${c}" ${p.cours===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      </div>
+      <p class="mp-note">Ce mois compte ${real.length} semaines. Le tableau garde toujours ${MP_NW} colonnes.</p>
+      <button type="button" class="mp-link" onclick="mpToggleHead(false)">Valider l’en-tête</button>
+    </div>` : `
+    <button type="button" class="mp-card mp-sum" onclick="mpToggleHead(true)">
+      <span><b>${escapeHtml(p.mois)}${p.cours ? ', ' + escapeHtml(p.cours) : ''}</b><small>${escapeHtml(p.ecole || 'École non renseignée')}</small></span><i>Modifier</i>
+    </button>`;
+  const tabs = weeks.map((m, i) => `<button type="button" class="mp-wk ${mpWeek===i?'on':''}" aria-pressed="${mpWeek===i}" onclick="mpSetWeek(${i})"><b>S${i+1}</b><small>${m ? m.getDate() + '/' + (m.getMonth()+1) : 'libre'}</small><em id="mp-dot-${i}" class="${filled(i)?'on':''}"></em></button>`).join('');
+  const groups = MP_GROUPS.map(g => {
+    const ui = MP_UI[g.k], c = mpCount(p, g, mpWeek), open = mpOpen === g.k;
+    const fields = !open ? '' : `<div class="mp-pad">
+      <button type="button" class="mp-fill" aria-expanded="${mpPick}" onclick="mpTogglePick()">${mpPick ? 'Fermer le projet de planification' : 'Remplir avec le projet de planification'}</button>
+      ${mpPick ? mpAutoPanel(p, g.k) : ''}
+      ${mpRows(g, p).map(r => `<label class="amb-label" for="mp-t-${r.id}">${escapeHtml(r.fl || (r.l.length ? r.l.join(' / ') : g.k))}</label>
+        <textarea id="mp-t-${r.id}" class="amb-input mp-text" rows="${r.bullets ? 4 : 2}" ${r.bullets ? 'placeholder="Un titre de séquence par ligne"' : ''} oninput="mpType(this, '${r.id}', '${g.k}')">${escapeHtml(p.cells[r.id + '|' + mpWeek] || '')}</textarea>`).join('')}
+    </div>`;
+    return `<div class="mp-card" id="mp-g-${g.k}" style="--mp:${ui.c}">
+      <button type="button" class="mp-gh" aria-expanded="${open}" onclick="mpToggleGroup('${g.k}')"><span>${ui.n}</span><i id="mp-n-${g.k}" class="${c.n===c.t?'full':''}">${c.n}/${c.t}</i><s>${open ? '−' : '+'}</s></button>${fields}</div>`;
+  }).join('');
   document.getElementById('viewport').innerHTML = `
     <button class="backbtn" onclick="state={view:'list'}; render();">← Retour</button>
-    <div class="masthead" style="border-bottom:none; margin-bottom:10px;">
-      <div><span class="eyebrow">Outil</span><h1>Planification <em>mensuelle</em></h1></div>
-    </div>
-    <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px;">
-      <label class="amb-label">École primaire</label>
-      <input class="amb-input" type="text" value="${escapeHtml(p.ecole)}" placeholder="Nom de l'école" oninput="mpSetHead('ecole', this.value)">
-      <label class="amb-label">Planification du mois</label>
-      <select class="amb-input" onchange="mpSetMonth(this.value)">
-        ${MP_MONTH_ORDER.map(i => `<option value="${i}" ${p.mi===i?'selected':''}>${mpMonthLabel(i, mpMonthYear(i))}</option>`).join('')}
-      </select>
-      <div style="font-size:12px; margin:-4px 0 8px; opacity:.8;">Ce mois compte ${real.length} semaine${real.length>1?'s':''} (lundi → vendredi) ; le tableau garde toujours ${MP_NW} colonnes.</div>
-      <label class="amb-label">Cours</label>
-      <select class="amb-input" onchange="mpSetHead('cours', this.value); renderMonthlyPlan(true);">
-        <option value="">— Choisir —</option>
-        ${['CI','CP','CE1','CE2','CM1','CM2'].map(c => `<option value="${c}" ${p.cours===c?'selected':''}>${c}</option>`).join('')}
-      </select>
-    </div>
-    <div style="font-family:'Poppins',sans-serif; font-weight:700; font-size:13px; color:var(--ink); margin:4px 2px 6px;">${MP_WEEKS[mpWeek]} <span style="font-weight:500; opacity:.7;">${weeks[mpWeek] ? '· ' + mpWeekRange(weeks[mpWeek]) : '· hors du mois (colonne laissée libre)'}</span></div>
-    <div class="chips" style="margin-bottom:10px;">${tabs}</div>
-    ${mpAutoPanel(p)}
+    <div class="masthead" style="border-bottom:none; margin-bottom:10px;"><div><h1>Planification <em>mensuelle</em></h1></div></div>
+    ${head}
+    <div class="mp-bar"><div class="mp-weeks">${tabs}</div>
+      <div class="mp-range">${MP_WEEKS[mpWeek]}${weeks[mpWeek] ? ', du ' + mpWeekRange(weeks[mpWeek]) : ' (hors du mois)'}</div></div>
     ${groups}
+    <div class="mp-two" style="margin:12px 0;">
+      <button type="button" class="mp-nav" ${mpWeek===0?'disabled':''} onclick="mpSetWeek(${mpWeek-1}); window.scrollTo(0,0)">Semaine précédente</button>
+      <button type="button" class="mp-nav" ${mpWeek===MP_NW-1?'disabled':''} onclick="mpSetWeek(${mpWeek+1}); window.scrollTo(0,0)">Semaine suivante</button>
+    </div>
     <button class="cta cta-blue" onclick="downloadMonthlyPlanPdf()">${ROW_ICONS.download}Télécharger en PDF</button>
     <button class="cta" style="background:#fff; color:var(--danger); border:1.5px solid var(--line); box-shadow:none;" onclick="mpClear()">Tout effacer</button>
   `;
+  document.querySelectorAll('.mp-text').forEach(mpGrow);
   window.scrollTo(0, keep ? y : 0);
 }
 
@@ -7872,11 +7992,14 @@ function visitorAccountCardsHtml(){
 const SOLDEX_URL = 'https://soldex.ficheprobot.workers.dev/enseignant/';
 function openSoldex(){ window.open(SOLDEX_URL, '_blank', 'noopener'); }
 /* Carte « My SolDex » du profil : logo de l'application SolDex (fichier soldex-logo.png à la racine ; pastille 🎓 tant qu'il est absent). */
+function soldexLogoHtml(){
+  return `<span class="hr-ic" style="background:#fff;overflow:hidden;padding:0;width:52px;height:52px;border-radius:12px;border:1px solid #F2C200;"><img src="soldex-logo.png" alt="SolDex" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;" onerror="this.replaceWith(document.createTextNode('🎓'))"></span>`;
+}
 function soldexProfileCardHtml(){
-  return `<button type="button" class="home-row hr--violet" onclick="openSoldex()"><span class="hr-ic" style="background:#fff;overflow:hidden;padding:0;width:52px;height:52px;border-radius:12px;"><img src="soldex-logo.png" alt="SolDex" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;" onerror="this.replaceWith(document.createTextNode('🎓'))"></span><span class="hr-tx"><div class="hr-tt">My SolDex</div><div class="hr-st">Ouvrir l'application SolDex</div></span><span class="hr-go">›</span></button>`;
+  return `<button type="button" class="home-row hr--soldex" onclick="openSoldex()">${soldexLogoHtml()}<span class="hr-tx"><div class="hr-tt">My SolDex</div><div class="hr-st">Achat d'articles à crédit</div></span><span class="hr-go">›</span></button>`;
 }
 function soldexCardHtml(){
-  return getSession() ? homeRow('violet', '🎓', 'My SolDex', "Ouvrir l'application SolDex", "openSoldex()") : '';
+  return getSession() ? soldexProfileCardHtml() : '';
 }
 function isFreeAccount(){
   const s = getSession();
@@ -7898,9 +8021,8 @@ function homeMenuItems(){
   const pend = fpbPendingPurchaseCount();
   return [
     ['🏠','Accueil','',"state={view:'list'}; render();"],
-    ['💬','Ficha, ton assistante','Pose ta question, réponse tout de suite',"fpbHelpOpen()"],
     isOwnerAccount() ? ['⚡','Générateur maternelle','Plusieurs thèmes → toutes les fiches',"openMatBatch()"] : null,
-    fichePreteVisible() ? [ROW_ICONS.doc,'Fiches prêtes','Sans compte : choisis, télécharge',"openReadyWithoutAccount()"] : null,
+    isOwnerAccount() ? [ROW_ICONS.doc,'Fiches prêtes','Sans compte : choisis, télécharge',"openReadyWithoutAccount()"] : null,
     [ROW_ICONS.doc,"Fiche d'intégration",'CE1 à CM2',"openIntegration()"],
     [ROW_ICONS.doc,'Planification mensuelle','Télécharger en PDF',"openMonthlyPlan()"],
     [ROW_ICONS.book,'Démarches pédagogiques','Lecture et PDF',"openDemarches()"],
@@ -13024,6 +13146,7 @@ function renderProfile(){
   const expired = !active;
 
   document.getElementById('viewport').innerHTML = `
+    <button class="backbtn" onclick="fpbProfLeave()">← Retour</button>
     <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
       <div>
         <span class="eyebrow">Mon compte</span>
@@ -13097,6 +13220,7 @@ function renderProfile(){
 var fpbProf = null;        // profil serveur en cache
 var fpbProfDraft = null;   // saisies non enregistrées du formulaire (conservées quand on change une photo)
 var fpbProfBusy = false;
+var fpbProfEditing = null;   // null = automatique (ouvert tant que rien n'est rempli, replié ensuite) ; true/false = choix de l'enseignant
 var FPB_CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 var FPB_USER_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c0-4.5 3.7-7.4 8.2-7.4s8.2 2.9 8.2 7.4z"/></svg>';
 
@@ -13164,7 +13288,9 @@ function fpbProfResize(file, kind){
 async function fpbProfLoad(){
   const c = fpbProfCreds(); if(!c) return;
   try{
-    const r = await fetch(`${PAYMENT_API_BASE}/api/profile-get`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(c) });
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const tmo = setTimeout(() => { try{ ctl && ctl.abort(); }catch(e){} }, 20000);
+    let r; try{ r = await fetch(`${PAYMENT_API_BASE}/api/profile-get`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(c), signal: ctl ? ctl.signal : undefined }); } finally { clearTimeout(tmo); }
     const d = await r.json().catch(() => ({}));
     if(!r.ok || !d.ok) throw new Error(fpbProfReason(d));
     fpbProf = d.profile;
@@ -13177,6 +13303,7 @@ async function fpbProfLoad(){
 }
 function fpbProfInit(){
   if(ADMIN_BRIDGE) return;
+  fpbProfEditing = null;
   if(fpbProf && fpbProf.phone !== (getSession() || {}).phone) fpbProf = null;   // autre compte sur cet appareil
   if(fpbProf) fpbProfRender();
   else { const box = document.getElementById('fpbProfBox'); if(box) box.innerHTML = `<div class="panel" style="text-align:center; color:var(--ink-soft); font-size:13px;">Chargement de ton profil…</div>`; }
@@ -13249,16 +13376,26 @@ function fpbProfRenderForm(){
   const p = fpbProf, d = fpbProfDraft || {}, owner = isOwnerAccount();
   const v = (k) => escapeAttr(d[k] !== undefined ? d[k] : (p[k] || ''));
   const s = getSession() || {};
-  const locked = !!p.ambassador;
+  const locked = true;   // nom et prénom fixés à l'inscription (ils figurent sur les fiches)
+  const hasInfo = !!(p.ecole || p.fonction || p.ville || p.bio || p.email || p.whatsapp);
+  const isOpen = fpbProfEditing === null ? !hasInfo : fpbProfEditing;
+  if(!isOpen){
+    el.innerHTML = `<div class="panel">
+      <button type="button" class="newbtn" id="fpbPfOpen" style="width:100%;" onclick="fpbProfOpenForm()">✏️ Mes informations</button>
+      <p class="pf-hint" style="margin:8px 0 0; text-align:center;">École, fonction, ville, e-mail, WhatsApp, présentation : touche pour modifier.</p>
+      <div class="pf-msg" id="fpbProfMsg"></div>
+    </div>`;
+    return;
+  }
   const left = p.nameChangesLeft;
   el.innerHTML = `
     <div class="panel">
-      <h2>Mes informations</h2>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;"><h2 style="margin:0;">Mes informations</h2>${hasInfo ? `<button type="button" class="pf-link" onclick="fpbProfCloseForm()">Fermer</button>` : ''}</div>
       <div class="fieldgrid" style="margin-bottom:12px;">
         ${owner ? '' : `
         <div class="field"><label>Nom</label><input id="fpbPfNom" maxlength="60" value="${escapeAttr(d.nom !== undefined ? d.nom : (s.nom || ''))}" ${locked ? 'disabled' : ''}></div>
         <div class="field"><label>Prénom</label><input id="fpbPfPrenom" maxlength="60" value="${escapeAttr(d.prenom !== undefined ? d.prenom : (s.prenom || ''))}" ${locked ? 'disabled' : ''}></div>
-        <p class="full pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">${locked ? "Le nom d'un compte Ambassadeur est figé." : `Ton nom apparaît sur tes fiches (« Par : ») et en filigrane.${left !== null && left !== undefined ? ` Modifications possibles : ${left} sur 3 par mois.` : ''}`}</p>`}
+        <p class="full pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">Ton nom est celui de ton inscription : il apparaît sur tes fiches (« Par : ») et en filigrane, donc il ne peut pas être modifié ici. Pour le changer, contacte l'équipe FicheProBot sur WhatsApp.</p>`}
         <div class="field full"><label>Numéro de téléphone</label><input value="${escapeAttr(p.phone)}" disabled></div>
         <p class="pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">Le numéro identifie ton compte : pour le changer, contacte l'équipe FicheProBot sur WhatsApp.</p>
         <div class="field"><label>École / établissement</label><input id="fpbPfEcole" maxlength="120" placeholder="Ex : EPP Houéli" value="${v('ecole')}"></div>
@@ -13278,7 +13415,23 @@ function fpbProfBioCount(){
   const t = document.getElementById('fpbPfBio'), c = document.getElementById('fpbPfBioCount');
   if(t && c) c.textContent = `(${t.value.length}/500)`;
 }
-function fpbProfRender(){ fpbProfRenderHero(); fpbProfRenderForm(); fpbProfRenderGallery(); }
+/* Les trois zones du profil doivent exister dans #fpbProfBox : l'écran « Chargement… » ou le message d'erreur les effacent, on les recrée avant de dessiner. */
+function fpbProfEnsureBox(){
+  const box = document.getElementById('fpbProfBox'); if(!box) return false;
+  if(!document.getElementById('fpbProfHero') || !document.getElementById('fpbProfForm') || !document.getElementById('fpbProfGallery'))
+    box.innerHTML = '<div id="fpbProfHero"></div><div id="fpbProfForm"></div><div id="fpbProfGallery"></div>';
+  return true;
+}
+function fpbProfOpenForm(){
+  fpbProfEditing = true; fpbProfRenderForm();
+  fpbLayerOpen('pfedit', () => fpbProfCloseForm(true));
+  const e = document.getElementById('fpbPfEcole'); if(e && e.scrollIntoView) try{ e.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(_){}
+}
+function fpbProfCloseForm(viaBack){
+  fpbProfCapture(); fpbProfEditing = false; fpbProfRenderForm();
+  if(viaBack !== true) fpbLayerDone('pfedit');
+}
+function fpbProfRender(){ if(!fpbProfEnsureBox()) return; fpbProfRenderHero(); fpbProfRenderForm(); fpbProfRenderGallery(); }
 
 /* Garde les saisies du formulaire quand on le redessine (ex. après l'envoi d'une photo). */
 function fpbProfCapture(){
@@ -13293,9 +13446,7 @@ async function fpbProfSave(){
   const c = fpbProfCreds(); if(!c || fpbProfBusy) return;
   fpbProfCapture();
   const d = fpbProfDraft || {};
-  if(d.nom !== undefined && !String(d.nom).trim()){ fpbProfMsg('Le nom est obligatoire.', false); return; }
   const body = Object.assign({}, c, { ecole: d.ecole, fonction: d.fonction, ville: d.ville, bio: d.bio, email: d.email, whatsapp: d.whatsapp });
-  if(d.nom !== undefined){ body.nom = d.nom; body.prenom = d.prenom; }
   const btn = document.getElementById('fpbPfSave');
   fpbProfBusy = true; if(btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
   try{
@@ -13304,7 +13455,9 @@ async function fpbProfSave(){
     if(!r.ok || !j.ok){ fpbProfMsg(fpbProfReason(j), false); return; }
     fpbProf = j.profile; fpbProfDraft = null;
     fpbProfSyncSession();
+    fpbProfEditing = false;
     fpbProfRender();
+    fpbLayerDone('pfedit');
     fpbProfMsg('Profil mis à jour ✓', true);
   }catch(e){
     fpbProfMsg("Impossible de contacter le serveur, réessaie.", false);
@@ -13373,9 +13526,10 @@ async function fpbProfDeletePhoto(kind, idx){
 
 function fpbProfZoom(src){
   const o = document.createElement('div'); o.className = 'pf-lb';
-  o.onclick = () => o.remove();
+  o.onclick = () => { o.remove(); fpbLayerDone('zoom'); };
   const i = document.createElement('img'); i.src = src; i.alt = '';
   o.appendChild(i); document.body.appendChild(o);
+  fpbLayerOpen('zoom', () => o.remove());
 }
 
 /* =========================================================================
@@ -13383,21 +13537,10 @@ function fpbProfZoom(src){
    fréquente) et reçoit la marche à suivre, avec des boutons qui ouvrent directement l'écran concerné.
    Fonction serveur : /api/support-chat (réponses d'après functions/api/_support-kb.js, à compléter à chaque nouveauté).
    ========================================================================= */
-var FPB_HELP_NAME = 'Ficha';   // nom de l'assistante (le même est écrit dans functions/api/support-chat.js)
-/* Avatar de Ficha : illustration vectorielle (foulard bleu et orange aux couleurs de FicheProBot), sans fichier image. */
+var FPB_HELP_NAME = 'Mr KINVOS';   // nom de l'assistant (le même est écrit dans functions/api/support-chat.js)
+/* Avatar de Mr KINVOS : photo (fichier mr-kinvos.jpg à la racine ; pastille « MK » tant qu'il est absent). */
 function fpbHelpAvatar(){
-  return '<span class="hp-av" aria-hidden="true"><svg viewBox="0 0 100 100">'
-    + '<g><rect width="100" height="100" fill="#3E9BF0"/>'
-    + '<path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#FF8A00"/><path d="M40 73 L50 86 L60 73 Q50 78 40 73Z" fill="#fff"/>'
-    + '<rect x="43" y="60" width="14" height="16" rx="6" fill="#8A5636"/>'
-    + '<ellipse cx="50" cy="46" rx="19" ry="22" fill="#A56A47"/>'
-    + '<path d="M29 45 Q27 17 50 16 Q73 17 71 45 Q63 31 50 31 Q37 31 29 45Z" fill="#0757B0"/>'
-    + '<path d="M30 37 Q50 24 70 37" stroke="#FFB547" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
-    + '<ellipse cx="73" cy="24" rx="8" ry="6" fill="#0757B0" transform="rotate(-25 73 24)"/><ellipse cx="73" cy="24" rx="3" ry="2" fill="#FFB547" transform="rotate(-25 73 24)"/>'
-    + '<circle cx="42" cy="47" r="2.4" fill="#2B1A10"/><circle cx="58" cy="47" r="2.4" fill="#2B1A10"/>'
-    + '<path d="M38.5 41.5 Q42 39 45.5 41.5M54.5 41.5 Q58 39 61.5 41.5" stroke="#2B1A10" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
-    + '<circle cx="37" cy="54" r="3.6" fill="#FF7A7A" opacity=".28"/><circle cx="63" cy="54" r="3.6" fill="#FF7A7A" opacity=".28"/>'
-    + '<path d="M42 56 Q50 64 58 56" stroke="#2B1A10" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></svg></span>';
+  return '<span class="hp-av" aria-hidden="true"><img src="mr-kinvos.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode(\'MK\'))"></span>';
 }
 var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
 var fpbHelpBusy = false;
@@ -13409,18 +13552,18 @@ var FPB_HELP_GO = {
   stats:['Statistiques de classe', () => openStatsClasse()], resumes:['Résumés', () => { state = { view:'resumes' }; render(); }], resources:['Ressources', () => openResources()],
   epreuves:['Épreuves', () => openEpreuves()], history:['Historique des fiches', () => { historyTab = 'fiches'; state = { view:'history' }; render(); }],
   purchases:['Mes achats', () => openPurchases()], dlhistory:['Historique des téléchargements', () => openDlHistory()], paper:['Commander les fiches', () => openPaperOrder()],
-  print:['Imprimer résumés + ressources', () => openPrintOrder()], ambassador:['Devenir Ambassadeur', () => openAmbassador()], profile:['Mon profil', () => goProfile()],
+  print:['Imprimer résumés + ressources', () => openPrintOrder()], ambassador:['Devenir Ambassadeur', () => openAmbassador()], soldex:['My SolDex', () => openSoldex()], profile:['Mon profil', () => goProfile()],
   login:['Me connecter', () => { state = { view:'login' }; render(); }], subscribe:['Créer un compte / renouveler', () => { state = { view:'subscribe' }; render(); }],
   suggestion:['Suggestions et signalements', () => openSuggestion()], whatsapp:["Écrire à l'équipe (WhatsApp)", () => contactWhatsApp()]
 };
 function fpbHelpLoad(){ try{ fpbHelpHist = JSON.parse(sessionStorage.getItem('fpb_help_hist') || '[]') || []; }catch(e){ fpbHelpHist = []; } }
-function fpbHelpSave(){ try{ sessionStorage.setItem('fpb_help_hist', JSON.stringify(fpbHelpHist.slice(-20))); }catch(e){} }
+function fpbHelpSave(){ try{ sessionStorage.setItem('fpb_help_hist', JSON.stringify(fpbHelpHist.slice(-20).map(m => m.img ? { role:m.role, text:m.text, photo:true } : m))); }catch(e){} }
 
 function fpbHelpInit(){
   if(ADMIN_BRIDGE || document.getElementById('hpFab')) return;
   fpbHelpLoad();
   const b = document.createElement('button');
-  b.id = 'hpFab'; b.type = 'button'; b.className = 'hp-fab'; b.setAttribute('aria-label', FPB_HELP_NAME + ', ton assistante : aide');
+  b.id = 'hpFab'; b.type = 'button'; b.className = 'hp-fab'; b.setAttribute('aria-label', FPB_HELP_NAME + ', ton assistant : aide');
   b.onclick = fpbHelpOpen;
   b.innerHTML = fpbHelpAvatar() + 'Aide';
   document.body.appendChild(b);
@@ -13432,7 +13575,7 @@ function fpbHelpFormat(text){
   return { html, acts };
 }
 function fpbHelpMsgHtml(m, i){
-  if(m.role === 'user') return `<div class="hp-m me">${escapeHtml(m.text)}</div>`;
+  if(m.role === 'user') return `<div class="hp-m me">${m.img ? `<img class="hp-pic" src="${m.img}" alt="Photo envoyée">` : (m.photo ? '📷 Photo envoyée<br>' : '')}${escapeHtml(m.text)}</div>`;
   const f = fpbHelpFormat(m.text);
   return `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${f.html}
     ${f.acts.length ? `<div class="hp-acts">${f.acts.map(k => `<button type="button" class="hp-go${k === 'whatsapp' ? ' wa' : ''}" onclick="fpbHelpGo('${k}')">${escapeHtml(FPB_HELP_GO[k][0])} →</button>`).join('')}</div>` : ''}
@@ -13441,7 +13584,7 @@ function fpbHelpMsgHtml(m, i){
 }
 function fpbHelpRender(){
   const box = document.getElementById('hpMsgs'); if(!box) return;
-  const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">Bonjour ! Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistante virtuelle de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.</div></div>`;
+  const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">Bonjour ! Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistant virtuel de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.</div></div>`;
   box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
     + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
   box.scrollTop = box.scrollHeight;
@@ -13452,42 +13595,75 @@ function fpbHelpOpen(){
   const o = document.createElement('div');
   o.id = 'hpOv'; o.className = 'hp-ov';
   o.onclick = e => { if(e.target === o) fpbHelpClose(); };
-  o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Ficha, ton assistante">
-    <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistante FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
+  o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Mr KINVOS, ton assistant">
+    <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
     <div class="hp-msgs" id="hpMsgs"></div>
-    <div class="hp-form"><textarea id="hpInput" rows="1" maxlength="500" placeholder="Pose ta question à Ficha…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
+    <div class="hp-prev" id="hpPrev"></div>
+    <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
+      <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="500" placeholder="Pose ta question à Mr KINVOS…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
       <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSend()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
   </div>`;
   document.body.appendChild(o);
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
   fpbHelpRender();
+  fpbLayerOpen('help', () => fpbHelpClose(true));
 }
-function fpbHelpClose(){
+function fpbHelpClose(viaBack){
   const o = document.getElementById('hpOv'); if(o) o.remove();
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = '';
+  if(viaBack !== true) fpbLayerDone('help');
 }
 function fpbHelpGo(k){
   const g = FPB_HELP_GO[k]; if(!g) return;
-  fpbHelpClose();
-  try{ g[1](); }catch(e){ console.error(e); }
+  fpbHelpClose(true);
+  fpbLayerDone('help', () => { try{ g[1](); }catch(e){ console.error(e); } });
+}
+var fpbHelpPhoto = null;   // photo jointe en attente d'envoi (data URL JPEG réduite) ; jamais enregistrée sur l'appareil
+function fpbHelpPhotoPaint(){
+  const el = document.getElementById('hpPrev'); if(!el) return;
+  if(!fpbHelpPhoto){ el.className = 'hp-prev'; el.innerHTML = ''; return; }
+  el.className = 'hp-prev on';
+  el.innerHTML = `<img src="${fpbHelpPhoto}" alt="Photo à envoyer"><span>Photo jointe. Écris ta question puis envoie.</span><button type="button" aria-label="Retirer la photo" onclick="fpbHelpPhoto = null; fpbHelpPhotoPaint();">×</button>`;
+}
+/* Réduit la photo (côté long 1024 px, JPEG) pour un envoi rapide même avec une connexion faible. */
+function fpbHelpPick(files){
+  const f = files && files[0]; if(!f) return;
+  if(!/^image\//.test(f.type)){ alert("Choisis une photo (JPG, PNG ou WebP)."); return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    try{
+      const max = 1024, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      let q = 0.82, out = c.toDataURL('image/jpeg', q);
+      while(out.length > 900000 && q > 0.4){ q -= 0.12; out = c.toDataURL('image/jpeg', q); }
+      fpbHelpPhoto = out; fpbHelpPhotoPaint();
+    }catch(e){ alert("Impossible de lire cette photo, essaie-en une autre."); }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert("Impossible de lire cette photo, essaie-en une autre."); };
+  img.src = url;
 }
 function fpbHelpSend(){
   const t = document.getElementById('hpInput'); if(!t) return;
-  const q = t.value.trim(); if(q.length < 2) return;
+  let q = t.value.trim();
+  if(!fpbHelpPhoto && q.length < 2) return;
+  if(fpbHelpPhoto && q.length < 2) q = 'Voici une photo, peux-tu m\'aider ?';
   t.value = '';
-  fpbHelpAsk(q);
+  const img = fpbHelpPhoto; fpbHelpPhoto = null; fpbHelpPhotoPaint();
+  fpbHelpAsk(q, img);
 }
-async function fpbHelpAsk(q){
+async function fpbHelpAsk(q, img){
   if(fpbHelpBusy) return;
   const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
-  fpbHelpHist.push({ role:'user', text:q });
+  fpbHelpHist.push(img ? { role:'user', text:q, img } : { role:'user', text:q });
   fpbHelpBusy = true; fpbHelpRender();
   const send = document.getElementById('hpSend'); if(send) send.disabled = true;
   let ans = '', id = '';
   try{
     const s = getSession() || {};
     const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ question: q, history, phone: s.phone || '', code: s.code || '' }) });
+      body: JSON.stringify({ question: q, history, phone: s.phone || '', code: s.code || '', image: img || undefined }) });
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok && d.answer){ ans = d.answer; id = d.id || ''; }
     else ans = (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (réseau ?). Réessaie, ou écris à l'équipe.\n[[go:whatsapp]]";

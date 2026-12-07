@@ -119,6 +119,19 @@ function ensureStyle(){
     + '.sc-note{font-size:12px;color:var(--ink-soft,#5B6577);margin:6px 0 0;line-height:1.4}'
     + '.sc-go{width:100%;margin:6px 0 0;border:none;background:var(--blue,#0A6FD8);color:#fff;border-radius:12px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;touch-action:manipulation}'
     + '.sc-err{font-size:12.5px;color:#B3261E;background:#FDECEA;border-radius:8px;padding:8px 10px;margin:8px 0 0}'
+    + '.sc-sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#E8EEF7;border-radius:12px;padding:4px;margin:0 0 12px}'
+    + '.sc-sw button{border:none;background:none;border-radius:9px;min-height:40px;font:700 13px Poppins,sans-serif;color:var(--ink,#1B2740);cursor:pointer}'
+    + '.sc-sw button.on{background:var(--blue,#0A6FD8);color:#fff}'
+    + 'details.sc-box summary{cursor:pointer;min-height:28px}details.sc-box summary .sc-tt{display:inline;margin:0}'
+    + 'details.sc-box[open] summary{margin-bottom:8px}'
+    + '.sc-eff{border-top:1px solid var(--line,#E3E8EF);padding:10px 0 0;margin-top:10px}'
+    + '.sc-eh{display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;margin-bottom:6px}'
+    + '.sc-eh span{background:#EEF2FF;color:#1E3A8A;border-radius:99px;padding:1px 10px;font-size:12px}'
+    + '.sc-eff small{display:block;font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:3px}.sc-eff small.f{color:#D81B1B}'
+    + '.sc-eff .sc-in{text-align:center;font-size:18px;font-weight:700;min-height:46px}'
+    + '.sc-key{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}'
+    + '.sc-key div{background:#EEF2FF;border-radius:10px;padding:8px 2px;text-align:center;font-size:11.5px}'
+    + '.sc-key b{display:block;font:800 17px Poppins,sans-serif;color:#1E3A8A}'
     + '.sc-tbl{width:100%;border-collapse:collapse;font-size:12.5px}'
     + '.sc-tbl th{background:#1E3A8A;color:#fff;padding:6px 4px;border:1px solid #1E3A8A}'
     + '.sc-tbl td{padding:6px 4px;border:1px solid #CBD5E1;text-align:center;font-weight:700}'
@@ -151,18 +164,38 @@ window.renderStatsHub = renderStatsHub;
 function infoBox(){
   var i = S.info;
   var dl = '<datalist id="sc-cl">' + CLASSES.map(function(c){ return '<option value="'+c+'">'; }).join('') + '</datalist>';
-  return '<div class="sc-box"><div class="sc-tt">1. Informations</div>'
+  var done = clean(i.ecole) && clean(i.circ) && clean(i.classe);
+  return '<details class="sc-box"' + (done ? '' : ' open') + '><summary><div class="sc-tt">1. Informations</div>' + (done ? ' <span class="sc-note">' + esc(i.classe + ', ' + i.ecole) + ' (modifier)</span>' : '') + '</summary>'
     + '<label class="sc-lb" for="sc-ecole">Nom de l’école *</label><input id="sc-ecole" class="sc-in" value="'+esc(i.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="SC.info(\'ecole\',this.value)">'
     + '<label class="sc-lb" for="sc-circ">Circonscription scolaire *</label><input id="sc-circ" class="sc-in" value="'+esc(i.circ)+'" placeholder="Ex. Adjarra" oninput="SC.info(\'circ\',this.value)">'
     + '<label class="sc-lb" for="sc-classe">Classe *</label><input id="sc-classe" class="sc-in" list="sc-cl" value="'+esc(i.classe)+'" placeholder="Ex. CM1" oninput="SC.info(\'classe\',this.value)">'+dl
     + '<div class="sc-two"><div><label class="sc-lb" for="sc-dir">Directeur / Directrice</label><input id="sc-dir" class="sc-in" value="'+esc(i.directeur)+'" oninput="SC.info(\'directeur\',this.value)"></div>'
     + '<div><label class="sc-lb" for="sc-ens">Enseignant(e)</label><input id="sc-ens" class="sc-in" value="'+esc(i.enseignant)+'" oninput="SC.info(\'enseignant\',this.value)"></div></div>'
-    + '<p class="sc-note">Les noms du Directeur et de l’enseignant sont facultatifs : sans nom, la place reste libre pour écrire à la main.</p></div>';
+    + '<p class="sc-note">Les noms du Directeur et de l’enseignant sont facultatifs : sans nom, la place reste libre pour écrire à la main.</p></details>';
 }
 function numRow(kind, key, label){
   var a = S[kind][key];
-  var mk = function(i){ return '<input class="sc-in" type="number" inputmode="numeric" min="0" value="'+esc(a[i])+'" oninput="SC.n(\''+kind+'\',\''+key+'\','+i+',this.value)">'; };
-  return '<div class="r">'+label+'</div>'+mk(0)+mk(1);
+  var mk = function(i, n, c){ return '<label><small class="'+c+'">'+n+'</small><input class="sc-in" type="number" inputmode="numeric" min="0" placeholder="0" value="'+esc(a[i])+'" oninput="SC.n(\''+kind+'\',\''+key+'\','+i+',this.value)"></label>'; };
+  return '<div class="sc-eff"><div class="sc-eh">'+label+'<span id="sc-t-'+key+'">Total : '+tri(a)[2]+'</span></div><div class="sc-two">'+mk(0,'Garçons','')+mk(1,'Filles','f')+'</div></div>';
+}
+function warn(kind){
+  var o = S[kind], out = [];
+  ['garçons','filles'].forEach(function(n, k){
+    if(kind === 'ev'){
+      if(filled(o.comp[k]) && filled(o.ins[k]) && num(o.comp[k]) > num(o.ins[k])) out.push('Chez les '+n+', « Ont composé » dépasse les inscrits.');
+      if(filled(o.att[k]) && filled(o.comp[k]) && num(o.att[k]) > num(o.comp[k])) out.push('Chez les '+n+', « Ont atteint le seuil » dépasse « Ont composé ».');
+    } else if(filled(o.ins[k]) && num(o.dj) > 0 && num(o.abs[k]) > num(o.ins[k]) * num(o.dj)) out.push('Chez les '+n+', les absences dépassent la présence possible.');
+  });
+  return out.map(function(t){ return '<div class="sc-err">'+t+'</div>'; }).join('');
+}
+function keyHtml(kind){
+  var r = kind === 'ev' ? evalRows()[3] : moisRows()[5];
+  return '<div class="sc-note" style="margin:0 0 6px">' + (kind === 'ev' ? 'Réussite au seuil' : 'Présence effective') + '</div><div class="sc-key">'
+    + ['Garçons','Filles','Total'].map(function(n, i){ return '<div><b>'+r.v[i]+'</b>'+n+'</div>'; }).join('') + '</div>';
+}
+function switcher(kind){
+  var b = function(k, fn, t){ return '<button type="button" class="'+(kind===k?'on':'')+'" aria-pressed="'+(kind===k)+'" onclick="'+fn+'()">'+t+'</button>'; };
+  return '<div class="sc-sw">' + b('ev','openStatsEval','Évaluation') + b('mo','openStatsMois','Fin du mois') + '</div>';
 }
 function previewHtml(kind){
   var rows = kind === 'ev' ? evalRows() : moisRows();
@@ -170,8 +203,11 @@ function previewHtml(kind){
     + rows.map(function(r){ return '<tr class="'+(r.pc?'pc':'')+'"><td>'+r.l+'</td><td>'+cellv(r.v[0], r.pc)+'</td><td>'+cellv(r.v[1], r.pc)+'</td><td>'+cellv(r.v[2], r.pc)+'</td></tr>'; }).join('') + '</table>';
 }
 function cellv(v, pc){ return pc ? v : String(v); }
-function refreshPrev(kind){ var p = document.getElementById('sc-prev'); if(p) p.innerHTML = previewHtml(kind); }
-function gridHead(){ return '<div></div><div class="h">Garçons</div><div class="h f">Filles</div>'; }
+function refreshPrev(kind){
+  var set = function(id, h){ var p = document.getElementById(id); if(p) p.innerHTML = h; };
+  set('sc-prev', previewHtml(kind)); set('sc-key', keyHtml(kind)); set('sc-warn', warn(kind));
+  ['ins','comp','att','abs'].forEach(function(k){ if(S[kind][k]) set('sc-t-'+k, 'Total : ' + tri(S[kind][k])[2]); });
+}
 
 function renderStatsEval(){
   ensureStyle(); load();
@@ -179,13 +215,13 @@ function renderStatsEval(){
   var e = S.ev;
   var dl = '<datalist id="sc-ty">' + TYPES_EVAL.map(function(t){ return '<option value="'+esc(t)+'">'; }).join('') + '</datalist>';
   vp.innerHTML = head('Statistiques de classe', 'Statistiques <em>d’évaluation</em>', "state={view:'statsHub'}; render();", 'Renseigne les effectifs : le total, les pourcentages et les élèves qui n’ont pas atteint le seuil sont calculés automatiquement.')
-    + infoBox()
+    + switcher('ev') + infoBox()
     + '<div class="sc-box"><div class="sc-tt">2. Évaluation</div>'
     +   '<label class="sc-lb" for="sc-type">Type d’évaluation *</label><input id="sc-type" class="sc-in" list="sc-ty" value="'+esc(e.type)+'" placeholder="Ex. Évaluation sommative — Français" oninput="SC.ev(\'type\',this.value)">'+dl
     +   '<label class="sc-lb">Seuil *</label><div class="sc-two" style="align-items:center;grid-template-columns:1fr auto 1fr"><input class="sc-in" type="number" inputmode="decimal" step="any" min="0" value="'+esc(e.seuil)+'" placeholder="Ex. 10" oninput="SC.ev(\'seuil\',this.value)"><b>/</b><input class="sc-in" type="number" inputmode="decimal" step="any" min="0" value="'+esc(e.sur)+'" placeholder="Ex. 20" oninput="SC.ev(\'sur\',this.value)"></div>'
-    +   '<div class="sc-grid">'+gridHead()+numRow('ev','ins','Inscrits')+numRow('ev','comp','Ont composé')+numRow('ev','att','Ont atteint le seuil')+'</div>'
+    +   numRow('ev','ins','Inscrits')+numRow('ev','comp','Ont composé')+numRow('ev','att','Ont atteint le seuil')+'<div id="sc-warn">'+warn('ev')+'</div>'
     + '</div>'
-    + '<div class="sc-box"><div class="sc-tt">3. Aperçu du tableau</div><div id="sc-prev">'+previewHtml('ev')+'</div>'
+    + '<div class="sc-box"><div class="sc-tt">3. Résultats</div><div id="sc-key">'+keyHtml('ev')+'</div><div id="sc-prev">'+previewHtml('ev')+'</div>'
     +   '<p class="sc-note">Les pourcentages sont calculés sur les élèves qui ont composé.</p></div>'
     + (errMsg ? '<div class="sc-err">'+esc(errMsg)+'</div>' : '')
     + '<button type="button" class="sc-go" onclick="SC.pdf(\'ev\')">Télécharger en PDF</button><div style="height:16px"></div>';
@@ -198,14 +234,14 @@ function renderStatsMois(){
   var m = S.mo;
   var opts = '<option value="">— Choisir le mois —</option>' + MOIS.map(function(x){ return '<option'+(m.mois===x?' selected':'')+'>'+x+'</option>'; }).join('');
   vp.innerHTML = head('Statistiques de classe', 'Statistiques <em>de fin du mois</em>', "state={view:'statsHub'}; render();", 'Renseigne les inscrits, le nombre de demi-journées et les absences : la présence possible, la présence effective et les pourcentages sont calculés automatiquement.')
-    + infoBox()
+    + switcher('mo') + infoBox()
     + '<div class="sc-box"><div class="sc-tt">2. Mois</div>'
     +   '<label class="sc-lb" for="sc-mois">Mois *</label><select id="sc-mois" class="sc-in" onchange="SC.mo(\'mois\',this.value)">'+opts+'</select>'
     +   '<label class="sc-lb" for="sc-dj">Nombre de demi-journées du mois *</label><input id="sc-dj" class="sc-in" type="number" inputmode="numeric" min="0" value="'+esc(m.dj)+'" placeholder="Ex. 40" oninput="SC.mo(\'dj\',this.value)">'
-    +   '<div class="sc-grid">'+gridHead()+numRow('mo','ins','Inscrits')+numRow('mo','abs','Absences')+'</div>'
+    +   numRow('mo','ins','Inscrits')+numRow('mo','abs','Absences')+'<div id="sc-warn">'+warn('mo')+'</div>'
     +   '<p class="sc-note">Absences = total des demi-journées d’absence des garçons, puis des filles.</p>'
     + '</div>'
-    + '<div class="sc-box"><div class="sc-tt">3. Aperçu du tableau</div><div id="sc-prev">'+previewHtml('mo')+'</div>'
+    + '<div class="sc-box"><div class="sc-tt">3. Résultats</div><div id="sc-key">'+keyHtml('mo')+'</div><div id="sc-prev">'+previewHtml('mo')+'</div>'
     +   '<p class="sc-note">Présence possible = effectif × nombre de demi-journées. Présence effective = présence possible − absences.</p></div>'
     + (errMsg ? '<div class="sc-err">'+esc(errMsg)+'</div>' : '')
     + '<button type="button" class="sc-go" onclick="SC.pdf(\'mo\')">Télécharger en PDF</button><div style="height:16px"></div>';
@@ -291,7 +327,7 @@ function validate(kind){
 function slug(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''); }
 async function pdf(kind){
   errMsg = validate(kind);
-  if(errMsg){ (kind === 'ev' ? renderStatsEval : renderStatsMois)(); window.scrollTo(0, document.body.scrollHeight); return; }
+  if(errMsg){ (kind === 'ev' ? renderStatsEval : renderStatsMois)(); var er = document.querySelector('#viewport > .sc-err'); if(er) er.scrollIntoView({ block:'center' }); return; }
   if(typeof html2pdf === 'undefined'){ alert("Le module PDF n'est pas encore chargé. Vérifie ta connexion puis réessaie."); return; }
   try{
     dlProgressStart('Création de ton PDF', 'Mise en page de la fiche…');
@@ -318,7 +354,7 @@ async function pdf(kind){
 
 window.SC = {
   info: function(k, v){ S.info[k] = String(v || ''); save(); },
-  ev: function(k, v){ S.ev[k] = String(v || ''); save(); if(k === 'seuil' || k === 'sur') return; },
+  ev: function(k, v){ S.ev[k] = String(v || ''); save(); },
   mo: function(k, v){ S.mo[k] = String(v || ''); save(); refreshPrev('mo'); },
   n: function(kind, key, i, v){ S[kind][key][i] = String(v || ''); save(); refreshPrev(kind); },
   pdf: pdf,
