@@ -12,7 +12,7 @@
   var PT = 0.352778, U = 4.6;                      // 1 pt en mm ; 1 carreau en mm
   var PAGE_W = 210, PAGE_H = 297;
   var X0 = 13, TW = 184;                           // tableau : de 13 à 197 mm
-  var COL = [ { x: 13, w: 36.8 }, { x: 49.8, w: 92 }, { x: 141.8, w: 55.2 } ];
+  var COL = [ { x: 13, w: 36.8 }, { x: 49.8, w: 107.2 }, { x: 157, w: 40 } ];
   var LIMIT = 276;                                 // bas de contenu (le numéro de page est à 280,6 mm)
   var PAD = 1.1;                                   // marge intérieure des cases
   var BUL = 3.2;                                   // retrait après la puce
@@ -61,15 +61,31 @@
       String(str).split('\n').forEach(function(p){ p = p.trim(); if(!p) return; doc.splitTextToSize(p, w).forEach(function(l){ out.push(l); }); });
       return out;
     }
-    /* paragraphes à puces : lignes { t, bullet, first } */
-    function paraLines(text, w){
-      var out = [];
-      clean(text).split('\n').forEach(function(raw){
-        var p = raw.trim(); if(!p) return;
+    /* paragraphes à puces : lignes { t, bullet, first } ; avec allowTbl, les lignes « colonne | colonne » consécutives forment un tableau
+       (1re ligne = en-têtes), comme dans la fiche dactylographiée : chaque rangée occupe (lignes + 1) carreaux, une entrée par carreau. */
+    function paraLines(text, w, allowTbl){
+      var out = [], raws = clean(text).split('\n'), i = 0;
+      while(i < raws.length){
+        var p = raws[i].trim();
+        if(!p){ i++; continue; }
+        if(allowTbl && p.indexOf('|') >= 0){
+          var rows = [];
+          while(i < raws.length && (raws[i].trim() === '' || raws[i].indexOf('|') >= 0)){ if(raws[i].trim()) rows.push(raws[i].split('|').map(function(c){ return c.trim(); })); i++; }
+          var nc = rows.reduce(function(m, r){ return Math.max(m, r.length); }, 1), cw = w / nc;
+          if(out.length) out.push({ t: '', bullet: false, first: true });
+          rows.forEach(function(r, ri){
+            setT(SZ, C.blue);
+            var cells = [], mx = 1;
+            for(var c = 0; c < nc; c++){ var ls = doc.splitTextToSize(r[c] || '', cw - 2 * PAD); cells.push(ls); mx = Math.max(mx, ls.length); }
+            for(var j = 0; j <= mx; j++) out.push({ tbl: true, j: j, u: mx + 1, header: ri === 0, cw: cw, nc: nc, w: w, cells: cells });
+          });
+          continue;
+        }
         var bullet = /^•\s*/.test(p), body = bullet ? p.replace(/^•\s*/, '') : p, iw = bullet ? w - BUL : w;
         setT(SZ, C.blue);
         doc.splitTextToSize(body, iw).forEach(function(l, k){ out.push({ t: l, bullet: bullet, first: k === 0 }); });
-      });
+        i++;
+      }
       return out;
     }
     function fillR(x, yy, w, hh, col){ page.fills.push(function(){ doc.setFillColor(col[0], col[1], col[2]); doc.rect(x, yy, w, hh, 'F'); }); }
@@ -106,8 +122,17 @@
       });
     });
     strokeR(X0 + 138, y, 46, 18.4);
-    text('Par : ' + clean(h.enseignant || ''), X0 + 138 + PAD, y + G, SZ, C.red);
-    if(o.dateText){ wrap('Fiche élaborée le ' + clean(o.dateText), 7, 46 - 2 * PAD).forEach(function(l, k){ text(l, X0 + 138 + PAD, y + 2 * G + k * G, 7, C.red); }); }
+    {
+      var nw = 46 - 2 * PAD, nsz = SZ, nl = wrap('Par : ' + clean(h.enseignant || ''), nsz, nw);
+      var tooWide = function(ls, sz){ return ls.some(function(l){ return width(l, sz) > nw; }); };
+      while((nl.length > 2 || tooWide(nl, nsz)) && nsz > 5.5){ nsz -= 0.3; nl = wrap('Par : ' + clean(h.enseignant || ''), nsz, nw); }
+      nl.forEach(function(l, k){ text(l, X0 + 138 + PAD, y + G * (k + 1), nsz, C.red); });
+      if(o.dateText){
+        var dsz = 7, dl = wrap('Fiche élaborée le ' + clean(o.dateText), dsz, nw);
+        while(dl.length > 1 && dsz > 5.5){ dsz -= 0.3; dl = wrap('Fiche élaborée le ' + clean(o.dateText), dsz, nw); }
+        dl.forEach(function(l, k){ text(l, X0 + 138 + PAD, y + G * (Math.min(nl.length, 2) + 1 + k), dsz, C.red); });
+      }
+    }
 
     // ---------- titre ----------
     y = 50.6;
@@ -161,7 +186,7 @@
 
     function itemRow(it){
       var l1 = wrap(clean(it.label || ''), SZ, COL[0].w - 2 * PAD);
-      var l2 = paraLines(it.consignes, COL[1].w - 2 * PAD);
+      var l2 = paraLines(it.consignes, COL[1].w - 2 * PAD, true);
       var res = clean(it.resultats || '').split('\n').map(function(s){ return s.replace(/^•\s*/, '').trim(); }).filter(Boolean).join('\n');
       var l3 = wrap(res, SZ, COL[2].w - 2 * PAD);
       // images : placées sous le texte, hauteur arrondie au carreau
@@ -193,6 +218,22 @@
       rw.l2.forEach(function(l, i){
         if(i < nFrom || i >= nTo) return;
         var by = y + G * (i - nFrom + 1), x = COL[1].x + PAD;
+        if(l.tbl){
+          var tp = by - G, tb = by, x0 = x;
+          if(l.header) fillR(x0, tp, l.w, G, C.head);
+          page.top.push(function(){
+            doc.setDrawColor(0, 0, 0); doc.setLineWidth(LW);
+            for(var c = 0; c <= l.nc; c++) doc.line(x0 + c * l.cw, tp, x0 + c * l.cw, tb);
+            if(l.j === 0) doc.line(x0, tp, x0 + l.w, tp);
+            if(l.j === l.u - 1 || i === nTo - 1) doc.line(x0, tb, x0 + l.w, tb);
+          });
+          l.cells.forEach(function(ls, c){
+            var t1 = ls[l.j]; if(!t1) return;
+            if(l.header) text(t1, x0 + c * l.cw + l.cw / 2, by, SZ, C.red, 'center'); else text(t1, x0 + c * l.cw + PAD, by, SZ, C.blue);
+          });
+          return;
+        }
+        if(!l.t) return;
         if(l.bullet && l.first) text('•', x, by, SZ, C.blue);
         text(l.t, x + (l.bullet ? BUL : 0), by, SZ, C.blue);
       });
