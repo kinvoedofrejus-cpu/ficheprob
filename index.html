@@ -2302,6 +2302,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hm-item{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:none; background:transparent; cursor:pointer;
     padding:11px 8px; border-radius:12px; color:var(--ink); font-family:'Inter',sans-serif; }
   .hm-item:active{ background:var(--bg-soft); }
+  .hm-item + .hm-item{ border-top:1px solid var(--line); border-radius:0; }
   .hm-ic{ flex:none; width:38px; height:38px; border-radius:11px; background:var(--bg-soft); color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:18px; }
   .hm-ic svg{ width:20px; height:20px; }
   .hm-tx{ flex:1; min-width:0; }
@@ -5945,7 +5946,7 @@ let tiersEnabled = (function(){ try{ return localStorage.getItem('fpb_tiers_on')
 /* Interrupteur « Fiche prête » réglé par l'admin (get-plans.readyEnabled). Mémorisé pour que le choix s'applique dès l'ouverture suivante. */
 let readyEnabled = (function(){ try{ return localStorage.getItem('fpb_ready_on') !== '0'; }catch(e){ return true; } })();
 function setReadyEnabledFlag(on){ readyEnabled = !!on; try{ localStorage.setItem('fpb_ready_on', readyEnabled ? '1' : '0'); }catch(e){} }
-function fichePreteVisible(){ return FICHE_PRETE_ENABLED && readyEnabled; }
+function fichePreteVisible(){ return (FICHE_PRETE_ENABLED && readyEnabled) || isOwnerAccount(); }   // désactivées par l'admin : toujours visibles et téléchargeables pour le compte propriétaire
 function setTiersEnabledFlag(on){ tiersEnabled = !!on; try{ localStorage.setItem('fpb_tiers_on', tiersEnabled ? '1' : '0'); }catch(e){} }
 /* Les noms de niveaux se montrent si les niveaux sont autorisés, ou si le compte a déjà un niveau payant en cours (il le garde). */
 function tiersVisible(){ if(tiersEnabled) return true; const s = getSession(); return !!s && sessionTier() !== 'gratuit'; }
@@ -19455,7 +19456,7 @@ function fpbDlHistoryAgainAction(it){
 function fpbDlHistoryAgain(i){
   const it = fpbDlHistoryShown[i]; const act = it && fpbDlHistoryAgainAction(it);
   if(!act) return;
-  if(fpbDlCountOf(it) >= FPB_DL_MAX){ alert('Ce document a déjà été téléchargé ' + FPB_DL_MAX + ' fois : c\'est le maximum pour les autres fichiers.'); renderDlHistory(); return; }
+  if(!isOwnerAccount() && fpbDlCountOf(it) >= FPB_DL_MAX){ alert('Ce document a déjà été téléchargé ' + FPB_DL_MAX + ' fois : c\'est le maximum pour les autres fichiers.'); renderDlHistory(); return; }
   act();
   setTimeout(() => { fpbLoadDlHistory().then(() => { if(state.view === 'history' && historyTab === 'autres') render(); }); }, 2500);
 }
@@ -19470,7 +19471,7 @@ function renderDlHistory(){
   const rows = shown.map((it, i) => {
     const t = FPB_DLH_TYPES[it.kind] || { icon:'📄', label:'Document' };
     const canAgain = !!fpbDlHistoryAgainAction(it), nDl = fpbDlCountOf(it), latest = fpbDlIsLatest(it);
-    const again = !canAgain || !latest ? '' : (nDl < FPB_DL_MAX
+    const again = !canAgain || !latest ? '' : (isOwnerAccount() ? `<button style="${FPB_DL_BTN}" onclick="fpbDlHistoryAgain(${i})">⬇️ Télécharger à nouveau (illimité)</button>` : nDl < FPB_DL_MAX
       ? `<button style="${FPB_DL_BTN}" onclick="fpbDlHistoryAgain(${i})">⬇️ Télécharger à nouveau (${nDl}/${FPB_DL_MAX})</button>`
       : `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#FFF4EA;color:#8A4B00;font-size:12.5px;font-weight:600;text-align:center;">Limite atteinte : ${FPB_DL_MAX} téléchargements sur ${FPB_DL_MAX}</div>`);
     const on = fpbDlSel.has(fpbDlKey(it));
