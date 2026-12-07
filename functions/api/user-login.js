@@ -1,3 +1,4 @@
+import { getProfileRow, imageUrl } from './_profile.js';
 import { normalizePhone, json, getUser, isAmbassadorUser, getTierLimits, getTierLimitsByDays, tierLimitsMapFor, tierDaysOfUser, tierOfUser, TIER_LABELS } from './_shared.js';
 
 /* ---------- Compte administrateur codé en dur (abonnement illimité, sans date sur les fiches) ---------- */
@@ -44,6 +45,8 @@ export async function onRequestPost(context) {
     if (!record.active) return json({ ok: false, reason: 'inactive' }, 403);
     if (record.expiryTs <= Date.now()) return json({ ok: false, reason: 'expired' }, 403);
 
+    let avatar = '';
+    try { const pr = await getProfileRow(db, phoneDigits); avatar = pr ? imageUrl(pr.avatar) : ''; } catch (e) { /* profil absent : pas de photo */ }
     const promo = (record.promo && record.promo.endsAt > Date.now()) ? record.promo : null;
     const ambassador = isAmbassadorUser(record);
     const tier = tierOfUser(record);
@@ -62,6 +65,7 @@ export async function onRequestPost(context) {
         quotaTotal: record.quotaTotal,
         quotaUsed: record.quotaUsed,
         classe: record.classe || null,
+        avatar,
         promo,
         // Compte ambassadeur : avantages « illimité » du propriétaire (fiches et téléchargements gratuits
         // illimités) mais nom figé, fiche verrouillée après PDF, et validité 1 an renouvelable.
