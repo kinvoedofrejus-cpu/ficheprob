@@ -119,6 +119,10 @@ import * as whatsappWebhook from './functions/api/whatsapp-webhook.js';
 import * as syncFiches from './functions/api/sync-fiches.js';
 import * as notifConfig from './functions/api/notif-config.js';
 import * as saveContact from './functions/api/save-contact.js';
+import * as profileGet from './functions/api/profile-get.js';
+import * as profileUpdate from './functions/api/profile-update.js';
+import * as profilePhoto from './functions/api/profile-photo.js';
+import * as supportChat from './functions/api/support-chat.js';
 import * as pushSubscribe from './functions/api/push-subscribe.js';
 import * as notifUnsub from './functions/api/notif-unsub.js';
 import * as adminNotify from './functions/api/admin-notify.js';
@@ -245,6 +249,10 @@ const routes = {
   '/api/sync-fiches': syncFiches,
   '/api/notif-config': notifConfig,
   '/api/save-contact': saveContact,
+  '/api/profile-get': profileGet,
+  '/api/profile-update': profileUpdate,
+  '/api/profile-photo': profilePhoto,
+  '/api/support-chat': supportChat,
   '/api/push-subscribe': pushSubscribe,
   '/api/notif-unsub': notifUnsub,
   '/api/admin-notify': adminNotify,

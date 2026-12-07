@@ -237,3 +237,14 @@ CREATE TABLE IF NOT EXISTS broadcasts (
   failed INTEGER DEFAULT 0, status TEXT, created_at INTEGER, finished_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS notif_log (phone TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, ts INTEGER, PRIMARY KEY (phone, kind, ref));
+
+
+-- Profil enrichi (décembre 2026) : photo de profil, couverture, galerie, école, fonction, ville, présentation.
+-- La table se crée toute seule au premier appel de /api/profile-* (rien à exécuter) ; ce bloc est donné pour mémoire.
+CREATE TABLE IF NOT EXISTS user_profiles (
+  phone TEXT PRIMARY KEY, ecole TEXT, fonction TEXT, ville TEXT, bio TEXT,
+  avatar TEXT, cover TEXT,                 -- clés R2 (FPB_IMAGES)
+  gallery TEXT DEFAULT '[]',               -- JSON : clés R2 (8 photos max)
+  name_changes TEXT DEFAULT '[]',          -- JSON : dates des changements de nom (3 par 30 jours)
+  updated_at INTEGER
+);

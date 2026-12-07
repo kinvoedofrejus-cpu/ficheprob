@@ -565,6 +565,72 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .field input:focus, .field textarea:focus{ border-color:var(--blue); }
   .field textarea{ resize:vertical; min-height:46px; font-family:inherit; }
 
+  /* ---------- Profil enrichi : couverture, photo, informations, galerie ---------- */
+  .pf-hero{ background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:18px; box-shadow:0 2px 10px rgba(16,38,63,.04); }
+  .pf-cover{ position:relative; height:116px; background:linear-gradient(135deg,#0A72E0,#0757B0 55%,#FF8A00); background-size:cover; background-position:center; }
+  .pf-cover-btn{ position:absolute; right:10px; bottom:10px; display:inline-flex; align-items:center; gap:6px; border:none; border-radius:18px; padding:6px 11px; background:rgba(8,18,32,.55); color:#fff; font:600 11.5px 'Inter',sans-serif; cursor:pointer; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+  .pf-cover-btn svg{ width:14px; height:14px; }
+  .pf-body{ padding:0 18px 18px; }
+  .pf-avatar-wrap{ position:relative; width:96px; height:96px; margin-top:-48px; }
+  .pf-avatar{ width:96px; height:96px; border-radius:50%; border:4px solid #fff; background:linear-gradient(145deg,#5BB4FF,#1F7FEA); color:#fff; display:flex; align-items:center; justify-content:center; font:800 32px 'Poppins',sans-serif; object-fit:cover; box-shadow:0 4px 12px rgba(16,38,63,.22); cursor:pointer; }
+  .pf-cam{ position:absolute; right:-2px; bottom:2px; width:32px; height:32px; border-radius:50%; background:var(--orange); border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .pf-cam svg{ width:16px; height:16px; }
+  .pf-name{ font:800 19px 'Poppins',sans-serif; color:var(--ink); margin:10px 0 2px; word-break:break-word; }
+  .pf-sub{ font-size:13px; color:var(--ink-soft); line-height:1.45; }
+  .pf-links{ display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; }
+  .pf-link{ background:none; border:none; padding:0; font:600 12px 'Inter',sans-serif; color:var(--blue); cursor:pointer; }
+  .pf-link.danger{ color:var(--danger); }
+  .pf-meter{ margin-top:14px; }
+  .pf-meter-top{ display:flex; justify-content:space-between; font:600 11.5px 'Inter',sans-serif; color:var(--ink-soft); margin-bottom:5px; }
+  .pf-bar{ height:7px; border-radius:6px; background:var(--bg-soft); overflow:hidden; }
+  .pf-bar i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--blue),var(--ok)); transition:width .4s; }
+  .pf-hint{ font-size:11.5px; color:var(--ink-soft); margin:6px 0 0; }
+  .pf-msg{ margin-top:10px; font:600 12.5px 'IBM Plex Mono',monospace; min-height:16px; }
+  .pf-gal{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .pf-thumb{ position:relative; aspect-ratio:1/1; border-radius:10px; overflow:hidden; background:var(--bg-soft); }
+  .pf-thumb img{ width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in; }
+  .pf-x{ position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%; border:none; background:rgba(8,18,32,.65); color:#fff; font-size:14px; line-height:1; cursor:pointer; padding:0; }
+  .pf-add{ aspect-ratio:1/1; border:2px dashed var(--line); border-radius:10px; background:none; color:var(--blue); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font:600 11.5px 'Inter',sans-serif; cursor:pointer; }
+  .pf-add svg{ width:22px; height:22px; }
+  .pf-lb{ position:fixed; inset:0; z-index:99999; background:rgba(8,18,32,.92); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .pf-lb img{ max-width:100%; max-height:100%; border-radius:8px; }
+  .tb-user img{ width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+
+  /* ---------- Aide FicheProBot (support automatique) ---------- */
+  .hp-fab{ position:fixed; right:12px; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:520; display:flex; align-items:center; gap:6px; border:none; border-radius:24px; padding:11px 15px 11px 13px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; font:700 13px 'Poppins',sans-serif; box-shadow:0 6px 18px rgba(7,87,176,.40); cursor:pointer; }
+  .hp-fab svg{ width:19px; height:19px; flex:none; }
+  .hp-ov{ position:fixed; inset:0; z-index:9000; background:rgba(16,38,63,.55); display:flex; align-items:flex-end; justify-content:center; }
+  .hp-sheet{ width:100%; max-width:560px; height:86vh; max-height:86dvh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
+  .hp-head{ display:flex; align-items:center; gap:10px; padding:13px 16px; background:linear-gradient(135deg,#0A72E0,#0757B0); color:#fff; }
+  .hp-head b{ font:800 15px 'Poppins',sans-serif; flex:1; }
+  .hp-head small{ display:block; font:500 11px 'Inter',sans-serif; opacity:.85; }
+  .hp-x{ border:none; background:rgba(255,255,255,.18); color:#fff; width:32px; height:32px; border-radius:50%; font-size:20px; line-height:1; cursor:pointer; }
+  .hp-msgs{ flex:1; overflow-y:auto; padding:14px 14px 6px; background:var(--bg-soft); display:flex; flex-direction:column; gap:10px; }
+  .hp-m{ max-width:88%; padding:10px 13px; border-radius:14px; font:400 13.5px/1.5 'Inter',sans-serif; color:var(--ink); word-break:break-word; }
+  .hp-m.bot{ align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .hp-m.me{ align-self:flex-end; background:var(--blue); color:#fff; border-bottom-right-radius:4px; }
+  .hp-acts{ display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .hp-go{ border:1.5px solid var(--blue); background:#fff; color:var(--blue); border-radius:16px; padding:6px 12px; font:700 12px 'Inter',sans-serif; cursor:pointer; }
+  .hp-go.wa{ border-color:#128C4A; color:#128C4A; }
+  .hp-fb{ margin-top:8px; display:flex; gap:8px; align-items:center; font:500 11px 'Inter',sans-serif; color:var(--ink-soft); }
+  .hp-fb button{ border:1px solid var(--line); background:#fff; border-radius:12px; padding:2px 9px; cursor:pointer; font-size:13px; }
+  .hp-chips{ display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 6px; }
+  .hp-chip{ border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:16px; padding:7px 12px; font:600 12px 'Inter',sans-serif; cursor:pointer; text-align:left; }
+  .hp-typing{ align-self:flex-start; font:500 12px 'Inter',sans-serif; color:var(--ink-soft); padding:4px 8px; }
+  .hp-form{ display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff; }
+  .hp-form textarea{ flex:1; resize:none; border:1.5px solid var(--line); border-radius:18px; padding:9px 14px; font:400 14px 'Inter',sans-serif; outline:none; max-height:90px; }
+  .hp-form textarea:focus{ border-color:var(--blue); }
+  .hp-send{ border:none; background:var(--orange); color:#fff; width:42px; height:42px; border-radius:50%; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center; }
+  .hp-send svg{ width:19px; height:19px; }
+  .hp-send:disabled{ opacity:.5; }
+  .hp-av{ flex:none; width:34px; height:34px; border-radius:50%; overflow:hidden; display:block; box-shadow:0 2px 6px rgba(16,38,63,.25); background:#0A72E0; }
+  .hp-av svg{ width:100%; height:100%; display:block; }
+  .hp-row{ display:flex; align-items:flex-end; gap:8px; max-width:94%; align-self:flex-start; }
+  .hp-row .hp-m.bot{ max-width:none; }
+  .hp-head .hp-av{ width:42px; height:42px; border:2px solid rgba(255,255,255,.85); }
+  .hp-fab .hp-av{ width:30px; height:30px; margin:-4px 0 -4px -6px; border:2px solid #fff; box-shadow:none; }
+  .hp-on{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#57E389; margin-right:5px; }
+
   /* ---------- Zone de saisie de la fiche ---------- */
   .fm-sticky{
     position:sticky; top:var(--hdr-h, 0px); z-index:40; margin:0 -18px 16px; padding:8px 18px 6px;
@@ -6653,6 +6719,7 @@ async function loginWithCode(phone, code){
       promo: p.promo || null, classe: p.classe || null,
       unlimited: !!p.unlimited,
       ambassador: !!p.ambassador,
+      avatar: p.avatar || '',
       tier: p.tier || null, tierLabel: p.tierLabel || null, tierLimits: p.tierLimits || null
     });
     tierResetCaches();
@@ -6840,9 +6907,7 @@ function topBannerHtml(){
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
           ${unread ? '<i class="tb-dot"></i>' : ''}
         </button>
-        <button type="button" class="tb-btn tb-user" onclick="openProfileFromHeader()" aria-label="Mon profil">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c0-4.5 3.7-7.4 8.2-7.4s8.2 2.9 8.2 7.4z"/></svg>
-        </button>
+        <button type="button" class="tb-btn tb-user" onclick="openProfileFromHeader()" aria-label="Mon profil">${fpbHeaderAvatarInner()}</button>
       </div>
     </div>`;
 }
@@ -6906,7 +6971,6 @@ function navBarHtml(){
     : '';
   const items = [
     { key:'list', icon:'<div class="badge3d" style="background:linear-gradient(145deg,#5BA8FF,#0A6FD8); box-shadow:0 4px 9px rgba(10,111,216,.40), inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 4px rgba(0,0,0,.18);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5a1 1 0 0 0 1 1H9.5a1 1 0 0 0 1-1V15a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v4.5a1 1 0 0 0 1 1H17.5a1 1 0 0 0 1-1V10"/></svg></div>', label:'Accueil', action:"state={view:'list'}; render();" },
-    { key:'new', icon:'<div class="badge3d" style="background:linear-gradient(145deg,#FFB547,#F28C1B); box-shadow:0 4px 9px rgba(242,140,27,.42), inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 4px rgba(0,0,0,.18);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>', label:'Nouvelle fiche', action:"createFiche();" },
     { key:'resources', icon:'<div class="badge3d" style="background:linear-gradient(145deg,#5BA8FF,#0A6FD8); box-shadow:0 4px 9px rgba(10,111,216,.40), inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 4px rgba(0,0,0,.18);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg></div>', label:'Ressources', action:"openResources();" },
     { key:'resumes', icon:'<div class="badge3d" style="background:linear-gradient(145deg,#5BA8FF,#0A6FD8); box-shadow:0 4px 9px rgba(10,111,216,.40), inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 4px rgba(0,0,0,.18);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9 11h6M9 14.5h6M9 17.5h4"/></svg></div>', label:'Résumés', action:"state={view:'resumes'}; render();" },
     { key:'epreuves', icon:'<div class="badge3d" style="background:linear-gradient(145deg,#FFB547,#F28C1B); box-shadow:0 4px 9px rgba(242,140,27,.42), inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 4px rgba(0,0,0,.18);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5h6M9.5 3h5a1 1 0 0 1 1 1v1.5h-7V4a1 1 0 0 1 1-1Z"/><path d="M7 5.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-1"/><path d="M8.5 11.5l1.8 1.8 3.2-3.3M8.5 17h7"/></svg></div>', label:'Épreuves', action:"openEpreuves();" },
@@ -7834,6 +7898,7 @@ function homeMenuItems(){
   const pend = fpbPendingPurchaseCount();
   return [
     ['🏠','Accueil','',"state={view:'list'}; render();"],
+    ['💬','Ficha, ton assistante','Pose ta question, réponse tout de suite',"fpbHelpOpen()"],
     isOwnerAccount() ? ['⚡','Générateur maternelle','Plusieurs thèmes → toutes les fiches',"openMatBatch()"] : null,
     fichePreteVisible() ? [ROW_ICONS.doc,'Fiches prêtes','Sans compte : choisis, télécharge',"openReadyWithoutAccount()"] : null,
     [ROW_ICONS.doc,"Fiche d'intégration",'CE1 à CM2',"openIntegration()"],
@@ -12965,17 +13030,14 @@ function renderProfile(){
         <h1>Mon <em>profil</em></h1>
       </div>
     </div>
+    <div id="fpbProfBox"><div id="fpbProfHero"></div><div id="fpbProfForm"></div><div id="fpbProfGallery"></div></div>
     ${isFreeAccount() ? `<div style="margin-bottom:14px;">${subscribeCardHtml()}</div>` : ''}
     <div style="margin-bottom:14px;">${soldexProfileCardHtml()}</div>
     <div class="panel">
       <h2>Informations</h2>
       <div class="fieldgrid" style="margin-bottom:18px;">
-        <div class="field"><label>Nom</label>${isOwnerAccount()
-          ? `<input id="ownerNom" value="${escapeHtml(session.nom)}" oninput="updateOwnerName('nom', this.value)">`
-          : `<div style="padding:7px 2px;">${escapeHtml(session.nom)}</div>`}</div>
-        <div class="field"><label>Prénom</label>${isOwnerAccount()
-          ? `<input id="ownerPrenom" value="${escapeHtml(session.prenom)}" oninput="updateOwnerName('prenom', this.value)">`
-          : `<div style="padding:7px 2px;">${escapeHtml(session.prenom)}</div>`}</div>
+        ${isOwnerAccount() ? `<div class="field"><label>Nom</label><input id="ownerNom" value="${escapeHtml(session.nom)}" oninput="updateOwnerName('nom', this.value)"></div>
+        <div class="field"><label>Prénom</label><input id="ownerPrenom" value="${escapeHtml(session.prenom)}" oninput="updateOwnerName('prenom', this.value)"></div>` : ''}
         ${tiersVisible() ? `<div class="field full"><label>Niveau et formule</label><div style="padding:7px 2px;">${escapeHtml(sessionTierName())}${session.ambassador ? '' : ' — ' + escapeHtml(session.planLabel)}</div></div>` : ''}
       </div>
       ${isOwnerAccount() ? `
@@ -13024,7 +13086,424 @@ function renderProfile(){
       <button class="secondary" style="width:100%; background:#fff; border:1.5px solid var(--line); color:var(--ink); padding:12px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:600; cursor:pointer;" onclick="doLogout()">Se déconnecter</button>
     </div>
   `;
+  fpbProfInit();
 }
+
+/* =========================================================================
+   PROFIL ENRICHI (décembre 2026) — comme un compte professionnel : photo de profil, photo de couverture, galerie de photos,
+   école, fonction, ville, présentation, e-mail et WhatsApp, avec mise à jour à tout moment. Stocké sur le compte (D1 + R2),
+   donc retrouvé sur un autre téléphone. Fonctions serveur : /api/profile-get, /api/profile-update, /api/profile-photo.
+   ========================================================================= */
+var fpbProf = null;        // profil serveur en cache
+var fpbProfDraft = null;   // saisies non enregistrées du formulaire (conservées quand on change une photo)
+var fpbProfBusy = false;
+var FPB_CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+var FPB_USER_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c0-4.5 3.7-7.4 8.2-7.4s8.2 2.9 8.2 7.4z"/></svg>';
+
+function fpbProfImg(u){ return u ? (PAYMENT_API_BASE + u) : ''; }
+function fpbHeaderAvatarInner(){
+  const s = getSession();
+  return (s && s.avatar) ? `<img src="${escapeAttr(fpbProfImg(s.avatar))}" alt="">` : FPB_USER_SVG;
+}
+function fpbProfRefreshHeader(){
+  document.querySelectorAll('.tb-user').forEach(b => { b.innerHTML = fpbHeaderAvatarInner(); });
+}
+function fpbProfCreds(){ const s = getSession(); return (s && s.phone && s.code) ? { phone: s.phone, code: s.code } : null; }
+function fpbProfMsg(text, ok){
+  const el = document.getElementById('fpbProfMsg'); if(!el) return;
+  el.style.color = ok === false ? 'var(--danger)' : 'var(--ok)';
+  el.textContent = text || '';
+}
+function fpbProfReason(d){
+  const r = d && (d.reason || d.error);
+  return r === 'not-image' ? "Ce fichier n'est pas une image (JPG, PNG ou WebP)."
+    : r === 'too-large' ? "Photo trop lourde, choisis-en une autre."
+    : r === 'gallery-full' ? "Ta galerie est pleine (8 photos). Supprime-en une pour en ajouter."
+    : (r === 'invalid' || r === 'inactive') ? "Session invalide : déconnecte-toi puis reconnecte-toi."
+    : (d && d.error) ? d.error : "Une erreur est survenue, réessaie.";
+}
+function fpbProfSyncSession(){
+  const s = getSession(); if(!s || !fpbProf) return;
+  let changed = false;
+  if((s.avatar || '') !== (fpbProf.avatar || '')){ s.avatar = fpbProf.avatar || ''; changed = true; }
+  if(!isOwnerAccount()){
+    if(fpbProf.nom && s.nom !== fpbProf.nom){ s.nom = fpbProf.nom; changed = true; }
+    if((s.prenom || '') !== (fpbProf.prenom || '')){ s.prenom = fpbProf.prenom || ''; changed = true; }
+  }
+  if(changed) saveSession(s);
+  fpbProfRefreshHeader();
+}
+
+/* Recadre et compresse la photo avant l'envoi : photo de profil carrée 512 px, couverture 3:1 (1200 px), galerie 1400 px max. */
+function fpbProfResize(file, kind){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible. Essaie une autre photo.")); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight, ow, oh;
+      if(kind === 'avatar'){
+        const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; ow = oh = Math.min(512, m);
+      } else if(kind === 'cover'){
+        const ratio = 3; let cw = sw, ch = sw / ratio;
+        if(ch > sh){ ch = sh; cw = sh * ratio; }
+        sx = (sw - cw) / 2; sy = (sh - ch) / 2; sw = cw; sh = ch; ow = Math.min(1200, Math.round(cw)); oh = Math.round(ow / ratio);
+      } else {
+        const k = Math.min(1, 1400 / Math.max(sw, sh)); ow = Math.round(sw * k); oh = Math.round(sh * k);
+      }
+      const canvas = document.createElement('canvas'); canvas.width = ow; canvas.height = oh;
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ow, oh);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, ow, oh);
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error('Compression impossible.')), 'image/jpeg', 0.82);
+    };
+    img.src = url;
+  });
+}
+
+async function fpbProfLoad(){
+  const c = fpbProfCreds(); if(!c) return;
+  try{
+    const r = await fetch(`${PAYMENT_API_BASE}/api/profile-get`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(c) });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error(fpbProfReason(d));
+    fpbProf = d.profile;
+    fpbProfSyncSession();
+    fpbProfRender();
+  }catch(e){
+    const box = document.getElementById('fpbProfBox');
+    if(box && !fpbProf) box.innerHTML = `<div class="panel" style="text-align:center;"><p style="margin:0 0 12px; font-size:13px; color:var(--ink-soft);">Impossible de charger ton profil pour le moment (réseau ?).</p><button class="newbtn" onclick="fpbProfLoad()">Réessayer</button></div>`;
+  }
+}
+function fpbProfInit(){
+  if(ADMIN_BRIDGE) return;
+  if(fpbProf && fpbProf.phone !== (getSession() || {}).phone) fpbProf = null;   // autre compte sur cet appareil
+  if(fpbProf) fpbProfRender();
+  else { const box = document.getElementById('fpbProfBox'); if(box) box.innerHTML = `<div class="panel" style="text-align:center; color:var(--ink-soft); font-size:13px;">Chargement de ton profil…</div>`; }
+  fpbProfLoad();
+}
+
+function fpbProfCompletion(p){
+  const checks = [!!p.avatar, !!p.cover, !!p.ecole, !!p.fonction, !!p.ville, !!p.bio, !!p.email, !!p.whatsapp, (p.gallery || []).length > 0];
+  const done = checks.filter(Boolean).length;
+  return { pct: Math.round(done * 100 / checks.length), done, total: checks.length };
+}
+function fpbProfInitials(nom, prenom){
+  const t = ((prenom || '').trim()[0] || '') + ((nom || '').trim()[0] || '');
+  return (t || '?').toUpperCase();
+}
+
+function fpbProfRenderHero(){
+  const el = document.getElementById('fpbProfHero'); if(!el || !fpbProf) return;
+  const s = getSession() || {};
+  const p = fpbProf, comp = fpbProfCompletion(p);
+  const full = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || 'Mon compte';
+  const sub = [p.fonction, p.ecole].filter(Boolean).join(' · ');
+  const where = [p.ville].filter(Boolean).join('');
+  el.innerHTML = `
+    <div class="pf-hero">
+      <div class="pf-cover" ${p.cover ? `style="background-image:url('${escapeAttr(fpbProfImg(p.cover))}')"` : ''}>
+        <button type="button" class="pf-cover-btn" onclick="document.getElementById('fpbPfFileCover').click()">${FPB_CAM_SVG}${p.cover ? 'Changer la couverture' : 'Ajouter une couverture'}</button>
+      </div>
+      <div class="pf-body">
+        <div class="pf-avatar-wrap">
+          ${p.avatar ? `<img class="pf-avatar" src="${escapeAttr(fpbProfImg(p.avatar))}" alt="Ma photo" onclick="fpbProfZoom('${escapeAttr(fpbProfImg(p.avatar))}')">` : `<div class="pf-avatar" onclick="document.getElementById('fpbPfFileAvatar').click()">${escapeHtml(fpbProfInitials(s.nom, s.prenom))}</div>`}
+          <button type="button" class="pf-cam" aria-label="Changer ma photo de profil" onclick="document.getElementById('fpbPfFileAvatar').click()">${FPB_CAM_SVG}</button>
+        </div>
+        <div class="pf-name">${escapeHtml(full)}</div>
+        ${sub ? `<div class="pf-sub">${escapeHtml(sub)}</div>` : ''}
+        ${where ? `<div class="pf-sub">📍 ${escapeHtml(where)}</div>` : ''}
+        ${p.bio ? `<div class="pf-sub" style="margin-top:8px; white-space:pre-line;">${escapeHtml(p.bio)}</div>` : ''}
+        ${(p.avatar || p.cover) ? `<div class="pf-links">
+          ${p.avatar ? `<button type="button" class="pf-link danger" onclick="fpbProfDeletePhoto('avatar')">Retirer ma photo</button>` : ''}
+          ${p.cover ? `<button type="button" class="pf-link danger" onclick="fpbProfDeletePhoto('cover')">Retirer la couverture</button>` : ''}
+        </div>` : ''}
+        <div class="pf-meter">
+          <div class="pf-meter-top"><span>Profil complété à ${comp.pct} %</span><span>${comp.done}/${comp.total}</span></div>
+          <div class="pf-bar"><i style="width:${comp.pct}%"></i></div>
+          ${comp.pct < 100 ? `<p class="pf-hint">Ajoute ta photo, ton école et ta présentation pour un profil complet.</p>` : ''}
+        </div>
+      </div>
+      <input type="file" id="fpbPfFileAvatar" accept="image/*" hidden onchange="fpbProfUpload('avatar', this.files); this.value=''">
+      <input type="file" id="fpbPfFileCover" accept="image/*" hidden onchange="fpbProfUpload('cover', this.files); this.value=''">
+    </div>`;
+}
+
+function fpbProfRenderGallery(){
+  const el = document.getElementById('fpbProfGallery'); if(!el || !fpbProf) return;
+  const g = fpbProf.gallery || [], max = fpbProf.galleryMax || 8;
+  el.innerHTML = `
+    <div class="panel">
+      <h2>Mes photos (${g.length}/${max})</h2>
+      <div class="pf-gal">
+        ${g.map((x, i) => `<div class="pf-thumb"><img src="${escapeAttr(fpbProfImg(x.url))}" alt="Photo ${i + 1}" loading="lazy" onclick="fpbProfZoom('${escapeAttr(fpbProfImg(x.url))}')"><button type="button" class="pf-x" aria-label="Supprimer cette photo" onclick="fpbProfDeletePhoto('gallery', ${i})">×</button></div>`).join('')}
+        ${g.length < max ? `<button type="button" class="pf-add" onclick="document.getElementById('fpbPfFileGallery').click()">${FPB_CAM_SVG}<span>Ajouter</span></button>` : ''}
+      </div>
+      <p class="pf-hint" style="margin-top:10px;">Photos de ta classe, de ton école, de tes activités… ${max} photos au maximum.</p>
+      <input type="file" id="fpbPfFileGallery" accept="image/*" multiple hidden onchange="fpbProfUpload('gallery', this.files); this.value=''">
+    </div>`;
+}
+
+function fpbProfRenderForm(){
+  const el = document.getElementById('fpbProfForm'); if(!el || !fpbProf) return;
+  const p = fpbProf, d = fpbProfDraft || {}, owner = isOwnerAccount();
+  const v = (k) => escapeAttr(d[k] !== undefined ? d[k] : (p[k] || ''));
+  const s = getSession() || {};
+  const locked = !!p.ambassador;
+  const left = p.nameChangesLeft;
+  el.innerHTML = `
+    <div class="panel">
+      <h2>Mes informations</h2>
+      <div class="fieldgrid" style="margin-bottom:12px;">
+        ${owner ? '' : `
+        <div class="field"><label>Nom</label><input id="fpbPfNom" maxlength="60" value="${escapeAttr(d.nom !== undefined ? d.nom : (s.nom || ''))}" ${locked ? 'disabled' : ''}></div>
+        <div class="field"><label>Prénom</label><input id="fpbPfPrenom" maxlength="60" value="${escapeAttr(d.prenom !== undefined ? d.prenom : (s.prenom || ''))}" ${locked ? 'disabled' : ''}></div>
+        <p class="full pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">${locked ? "Le nom d'un compte Ambassadeur est figé." : `Ton nom apparaît sur tes fiches (« Par : ») et en filigrane.${left !== null && left !== undefined ? ` Modifications possibles : ${left} sur 3 par mois.` : ''}`}</p>`}
+        <div class="field full"><label>Numéro de téléphone</label><input value="${escapeAttr(p.phone)}" disabled></div>
+        <p class="pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">Le numéro identifie ton compte : pour le changer, contacte l'équipe FicheProBot sur WhatsApp.</p>
+        <div class="field"><label>École / établissement</label><input id="fpbPfEcole" maxlength="120" placeholder="Ex : EPP Houéli" value="${v('ecole')}"></div>
+        <div class="field"><label>Fonction</label><input id="fpbPfFonction" maxlength="80" list="fpbPfFonctions" placeholder="Ex : Enseignant(e)" value="${v('fonction')}"></div>
+        <datalist id="fpbPfFonctions"><option value="Enseignant(e)"><option value="Instituteur / Institutrice"><option value="Directeur / Directrice d'école"><option value="Enseignant(e) stagiaire"><option value="Conseiller(ère) pédagogique"><option value="Maître / Maîtresse de maternelle"></datalist>
+        <div class="field"><label>Ville / commune</label><input id="fpbPfVille" maxlength="80" placeholder="Ex : Cotonou" value="${v('ville')}"></div>
+        <div class="field"><label>E-mail</label><input id="fpbPfEmail" type="email" inputmode="email" placeholder="exemple@gmail.com" value="${v('email')}"></div>
+        <div class="field"><label>WhatsApp</label><input id="fpbPfWa" inputmode="tel" placeholder="Ex : 0197001234" value="${v('whatsapp')}"></div>
+        <div class="field full"><label>Présentation <span id="fpbPfBioCount" style="text-transform:none; letter-spacing:0; font-weight:500;"></span></label><textarea id="fpbPfBio" rows="3" maxlength="500" placeholder="Quelques mots sur toi, ta classe, ta façon d'enseigner…" oninput="fpbProfBioCount()">${escapeHtml(d.bio !== undefined ? d.bio : (p.bio || ''))}</textarea></div>
+      </div>
+      <button class="newbtn" id="fpbPfSave" style="width:100%;" onclick="fpbProfSave()">Enregistrer les modifications</button>
+      <div class="pf-msg" id="fpbProfMsg"></div>
+    </div>`;
+  fpbProfBioCount();
+}
+function fpbProfBioCount(){
+  const t = document.getElementById('fpbPfBio'), c = document.getElementById('fpbPfBioCount');
+  if(t && c) c.textContent = `(${t.value.length}/500)`;
+}
+function fpbProfRender(){ fpbProfRenderHero(); fpbProfRenderForm(); fpbProfRenderGallery(); }
+
+/* Garde les saisies du formulaire quand on le redessine (ex. après l'envoi d'une photo). */
+function fpbProfCapture(){
+  if(!document.getElementById('fpbPfEcole')) return;
+  const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  const d = { ecole: g('fpbPfEcole'), fonction: g('fpbPfFonction'), ville: g('fpbPfVille'), email: g('fpbPfEmail'), whatsapp: g('fpbPfWa'), bio: g('fpbPfBio') };
+  if(document.getElementById('fpbPfNom')){ d.nom = g('fpbPfNom'); d.prenom = g('fpbPfPrenom'); }
+  fpbProfDraft = d;
+}
+
+async function fpbProfSave(){
+  const c = fpbProfCreds(); if(!c || fpbProfBusy) return;
+  fpbProfCapture();
+  const d = fpbProfDraft || {};
+  if(d.nom !== undefined && !String(d.nom).trim()){ fpbProfMsg('Le nom est obligatoire.', false); return; }
+  const body = Object.assign({}, c, { ecole: d.ecole, fonction: d.fonction, ville: d.ville, bio: d.bio, email: d.email, whatsapp: d.whatsapp });
+  if(d.nom !== undefined){ body.nom = d.nom; body.prenom = d.prenom; }
+  const btn = document.getElementById('fpbPfSave');
+  fpbProfBusy = true; if(btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  try{
+    const r = await fetch(`${PAYMENT_API_BASE}/api/profile-update`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.ok){ fpbProfMsg(fpbProfReason(j), false); return; }
+    fpbProf = j.profile; fpbProfDraft = null;
+    fpbProfSyncSession();
+    fpbProfRender();
+    fpbProfMsg('Profil mis à jour ✓', true);
+  }catch(e){
+    fpbProfMsg("Impossible de contacter le serveur, réessaie.", false);
+  }finally{
+    fpbProfBusy = false;
+    const b2 = document.getElementById('fpbPfSave'); if(b2){ b2.disabled = false; b2.textContent = 'Enregistrer les modifications'; }
+  }
+}
+
+async function fpbProfPost(fields, blob){
+  const c = fpbProfCreds(); if(!c) throw new Error('Connecte-toi pour modifier ton profil.');
+  const fd = new FormData();
+  fd.append('phone', c.phone); fd.append('code', c.code);
+  Object.keys(fields).forEach(k => fd.append(k, fields[k]));
+  if(blob) fd.append('image', blob, 'photo.jpg');
+  const r = await fetch(`${PAYMENT_API_BASE}/api/profile-photo`, { method:'POST', body: fd });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || !j.ok) throw new Error(fpbProfReason(j));
+  fpbProf.avatar = j.avatar; fpbProf.cover = j.cover; fpbProf.gallery = j.gallery; fpbProf.galleryMax = j.galleryMax || fpbProf.galleryMax;
+}
+
+async function fpbProfUpload(kind, fileList){
+  const files = Array.from(fileList || []); if(!files.length || !fpbProf || fpbProfBusy) return;
+  fpbProfCapture();
+  let list = files;
+  if(kind === 'gallery'){
+    const room = (fpbProf.galleryMax || 8) - (fpbProf.gallery || []).length;
+    if(room <= 0){ fpbProfMsg('Ta galerie est pleine (8 photos).', false); return; }
+    list = files.slice(0, room);
+  } else list = [files[0]];
+  fpbProfBusy = true;
+  let n = 0, err = '';
+  try{
+    for(const f of list){
+      fpbProfMsg(list.length > 1 ? `Envoi de la photo ${n + 1}/${list.length}…` : 'Envoi de la photo…', true);
+      try{
+        const blob = await fpbProfResize(f, kind);
+        await fpbProfPost({ action:'upload', kind }, blob);
+        n++;
+        if(kind === 'gallery') fpbProfRenderGallery();
+      }catch(e){ err = e.message || 'Envoi impossible.'; break; }
+    }
+  } finally { fpbProfBusy = false; }
+  fpbProfSyncSession();
+  fpbProfRenderHero(); fpbProfRenderGallery();
+  if(err) fpbProfMsg(err, false);
+  else fpbProfMsg(n > 1 ? `${n} photos ajoutées ✓` : 'Photo enregistrée ✓', true);
+}
+
+async function fpbProfDeletePhoto(kind, idx){
+  if(!fpbProf || fpbProfBusy) return;
+  const what = kind === 'avatar' ? 'ta photo de profil' : kind === 'cover' ? 'ta photo de couverture' : 'cette photo';
+  if(!confirm(`Supprimer ${what} ?`)) return;
+  const fields = { action:'delete', kind };
+  if(kind === 'gallery'){ const x = (fpbProf.gallery || [])[idx]; if(!x) return; fields.key = x.key; }
+  fpbProfCapture();
+  fpbProfBusy = true;
+  try{
+    await fpbProfPost(fields, null);
+    fpbProfSyncSession();
+    fpbProfRenderHero(); fpbProfRenderGallery();
+    fpbProfMsg('Photo supprimée ✓', true);
+  }catch(e){ fpbProfMsg(e.message || 'Suppression impossible.', false); }
+  finally{ fpbProfBusy = false; }
+}
+
+function fpbProfZoom(src){
+  const o = document.createElement('div'); o.className = 'pf-lb';
+  o.onclick = () => o.remove();
+  const i = document.createElement('img'); i.src = src; i.alt = '';
+  o.appendChild(i); document.body.appendChild(o);
+}
+
+/* =========================================================================
+   AIDE FICHEPROBOT (décembre 2026) — support automatique : l'enseignant pose sa question (ou touche une question
+   fréquente) et reçoit la marche à suivre, avec des boutons qui ouvrent directement l'écran concerné.
+   Fonction serveur : /api/support-chat (réponses d'après functions/api/_support-kb.js, à compléter à chaque nouveauté).
+   ========================================================================= */
+var FPB_HELP_NAME = 'Ficha';   // nom de l'assistante (le même est écrit dans functions/api/support-chat.js)
+/* Avatar de Ficha : illustration vectorielle (foulard bleu et orange aux couleurs de FicheProBot), sans fichier image. */
+function fpbHelpAvatar(){
+  return '<span class="hp-av" aria-hidden="true"><svg viewBox="0 0 100 100">'
+    + '<g><rect width="100" height="100" fill="#3E9BF0"/>'
+    + '<path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#FF8A00"/><path d="M40 73 L50 86 L60 73 Q50 78 40 73Z" fill="#fff"/>'
+    + '<rect x="43" y="60" width="14" height="16" rx="6" fill="#8A5636"/>'
+    + '<ellipse cx="50" cy="46" rx="19" ry="22" fill="#A56A47"/>'
+    + '<path d="M29 45 Q27 17 50 16 Q73 17 71 45 Q63 31 50 31 Q37 31 29 45Z" fill="#0757B0"/>'
+    + '<path d="M30 37 Q50 24 70 37" stroke="#FFB547" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    + '<ellipse cx="73" cy="24" rx="8" ry="6" fill="#0757B0" transform="rotate(-25 73 24)"/><ellipse cx="73" cy="24" rx="3" ry="2" fill="#FFB547" transform="rotate(-25 73 24)"/>'
+    + '<circle cx="42" cy="47" r="2.4" fill="#2B1A10"/><circle cx="58" cy="47" r="2.4" fill="#2B1A10"/>'
+    + '<path d="M38.5 41.5 Q42 39 45.5 41.5M54.5 41.5 Q58 39 61.5 41.5" stroke="#2B1A10" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="37" cy="54" r="3.6" fill="#FF7A7A" opacity=".28"/><circle cx="63" cy="54" r="3.6" fill="#FF7A7A" opacity=".28"/>'
+    + '<path d="M42 56 Q50 64 58 56" stroke="#2B1A10" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></svg></span>';
+}
+var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
+var fpbHelpBusy = false;
+var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
+var FPB_HELP_GO = {
+  new:['Créer une fiche', () => createFiche()], ready:['Fiches prêtes', () => { if(fichePreteVisible()) openReadyWithoutAccount(); }],
+  integration:["Fiche d'intégration", () => openIntegration()], planif:['Planification mensuelle', () => openMonthlyPlan()], demarches:['Démarches pédagogiques', () => openDemarches()],
+  execution:["Point d'exécution", () => openExecution()], expression:['Expression écrite', () => openExpressionEcrite()], liste:['Liste de la classe', () => openListeClasse()],
+  stats:['Statistiques de classe', () => openStatsClasse()], resumes:['Résumés', () => { state = { view:'resumes' }; render(); }], resources:['Ressources', () => openResources()],
+  epreuves:['Épreuves', () => openEpreuves()], history:['Historique des fiches', () => { historyTab = 'fiches'; state = { view:'history' }; render(); }],
+  purchases:['Mes achats', () => openPurchases()], dlhistory:['Historique des téléchargements', () => openDlHistory()], paper:['Commander les fiches', () => openPaperOrder()],
+  print:['Imprimer résumés + ressources', () => openPrintOrder()], ambassador:['Devenir Ambassadeur', () => openAmbassador()], profile:['Mon profil', () => goProfile()],
+  login:['Me connecter', () => { state = { view:'login' }; render(); }], subscribe:['Créer un compte / renouveler', () => { state = { view:'subscribe' }; render(); }],
+  suggestion:['Suggestions et signalements', () => openSuggestion()], whatsapp:["Écrire à l'équipe (WhatsApp)", () => contactWhatsApp()]
+};
+function fpbHelpLoad(){ try{ fpbHelpHist = JSON.parse(sessionStorage.getItem('fpb_help_hist') || '[]') || []; }catch(e){ fpbHelpHist = []; } }
+function fpbHelpSave(){ try{ sessionStorage.setItem('fpb_help_hist', JSON.stringify(fpbHelpHist.slice(-20))); }catch(e){} }
+
+function fpbHelpInit(){
+  if(ADMIN_BRIDGE || document.getElementById('hpFab')) return;
+  fpbHelpLoad();
+  const b = document.createElement('button');
+  b.id = 'hpFab'; b.type = 'button'; b.className = 'hp-fab'; b.setAttribute('aria-label', FPB_HELP_NAME + ', ton assistante : aide');
+  b.onclick = fpbHelpOpen;
+  b.innerHTML = fpbHelpAvatar() + 'Aide';
+  document.body.appendChild(b);
+}
+function fpbHelpFormat(text){
+  const acts = [];
+  const clean = String(text || '').replace(/\[\[go:([a-z]+)\]\]/gi, (m, k) => { k = k.toLowerCase(); if(FPB_HELP_GO[k] && acts.indexOf(k) < 0) acts.push(k); return ''; }).trim();
+  const html = escapeHtml(clean).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  return { html, acts };
+}
+function fpbHelpMsgHtml(m, i){
+  if(m.role === 'user') return `<div class="hp-m me">${escapeHtml(m.text)}</div>`;
+  const f = fpbHelpFormat(m.text);
+  return `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${f.html}
+    ${f.acts.length ? `<div class="hp-acts">${f.acts.map(k => `<button type="button" class="hp-go${k === 'whatsapp' ? ' wa' : ''}" onclick="fpbHelpGo('${k}')">${escapeHtml(FPB_HELP_GO[k][0])} →</button>`).join('')}</div>` : ''}
+    ${m.id ? `<div class="hp-fb" id="hpFb${i}">Cette réponse t'a aidé(e) ? <button type="button" onclick="fpbHelpFeedback(${i}, true)">👍</button><button type="button" onclick="fpbHelpFeedback(${i}, false)">👎</button></div>` : ''}
+  </div></div>`;
+}
+function fpbHelpRender(){
+  const box = document.getElementById('hpMsgs'); if(!box) return;
+  const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">Bonjour ! Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistante virtuelle de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.</div></div>`;
+  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
+    + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
+  box.scrollTop = box.scrollHeight;
+}
+function fpbHelpOpen(){
+  if(document.getElementById('hpOv')) return;
+  closeHomeMenu();
+  const o = document.createElement('div');
+  o.id = 'hpOv'; o.className = 'hp-ov';
+  o.onclick = e => { if(e.target === o) fpbHelpClose(); };
+  o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Ficha, ton assistante">
+    <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistante FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
+    <div class="hp-msgs" id="hpMsgs"></div>
+    <div class="hp-form"><textarea id="hpInput" rows="1" maxlength="500" placeholder="Pose ta question à Ficha…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
+      <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSend()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
+  </div>`;
+  document.body.appendChild(o);
+  const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
+  fpbHelpRender();
+}
+function fpbHelpClose(){
+  const o = document.getElementById('hpOv'); if(o) o.remove();
+  const fab = document.getElementById('hpFab'); if(fab) fab.style.display = '';
+}
+function fpbHelpGo(k){
+  const g = FPB_HELP_GO[k]; if(!g) return;
+  fpbHelpClose();
+  try{ g[1](); }catch(e){ console.error(e); }
+}
+function fpbHelpSend(){
+  const t = document.getElementById('hpInput'); if(!t) return;
+  const q = t.value.trim(); if(q.length < 2) return;
+  t.value = '';
+  fpbHelpAsk(q);
+}
+async function fpbHelpAsk(q){
+  if(fpbHelpBusy) return;
+  const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
+  fpbHelpHist.push({ role:'user', text:q });
+  fpbHelpBusy = true; fpbHelpRender();
+  const send = document.getElementById('hpSend'); if(send) send.disabled = true;
+  let ans = '', id = '';
+  try{
+    const s = getSession() || {};
+    const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ question: q, history, phone: s.phone || '', code: s.code || '' }) });
+    const d = await r.json().catch(() => ({}));
+    if(r.ok && d.ok && d.answer){ ans = d.answer; id = d.id || ''; }
+    else ans = (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (réseau ?). Réessaie, ou écris à l'équipe.\n[[go:whatsapp]]";
+  }catch(e){ ans = "Je n'arrive pas à te répondre sans connexion internet. Réessaie dès que le réseau revient, ou écris à l'équipe.\n[[go:whatsapp]]"; }
+  fpbHelpHist.push({ role:'bot', text:ans, id });
+  fpbHelpBusy = false; fpbHelpSave(); fpbHelpRender();
+  const s2 = document.getElementById('hpSend'); if(s2) s2.disabled = false;
+}
+function fpbHelpFeedback(i, ok){
+  const m = fpbHelpHist[i]; if(!m || !m.id) return;
+  const id = m.id; m.id = '';
+  const el = document.getElementById('hpFb' + i); if(el) el.innerHTML = ok ? 'Merci ! 🙏' : "Merci. Tu peux écrire à l'équipe pour plus d'aide.";
+  fpbHelpSave();
+  fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action:'feedback', id, helpful: ok }) }).catch(() => {});
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fpbHelpInit); else fpbHelpInit();
 
 function doLogout(){
   if(!confirm('Te déconnecter de ton compte sur cet appareil ?')) return;
