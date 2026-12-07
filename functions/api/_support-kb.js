@@ -24,13 +24,14 @@ MON PROFIL (icône en haut à droite)
 - Photo de profil : toucher l'appareil photo orange sur le cercle, choisir une photo (elle est recadrée en carré). « Retirer ma photo » pour l'enlever.
 - Photo de couverture : bouton « Ajouter une couverture » en haut du profil.
 - Galerie : jusqu'à 8 photos (classe, école, activités) avec « Ajouter » ; la croix supprime une photo ; toucher une photo l'agrandit.
-- « Mes informations » : nom, prénom, école, fonction, ville, e-mail, WhatsApp, présentation ; puis « Enregistrer les modifications ».
-- Le nom et le prénom sont modifiables 3 fois par période de 30 jours. Le nom d'un compte Ambassadeur est figé. Le numéro de téléphone ne se change pas dans l'application : contacter l'équipe sur WhatsApp.
+- Bouton « Mes informations » (il ouvre le formulaire, qui se referme après l'enregistrement) : école, fonction, ville, e-mail, WhatsApp, présentation ; puis « Enregistrer les modifications ».
+- Le nom et le prénom sont ceux de l'inscription : ils figurent sur les fiches et ne se modifient pas dans l'application. Pour les changer, ainsi que le numéro de téléphone, contacter l'équipe sur WhatsApp.
 - Le nom du compte apparaît sur les fiches (« Par : ») et en filigrane sur les documents.
 - Le profil montre aussi l'abonnement (fiches utilisées, date d'expiration) et « Mes accès ».
 
 CRÉER UNE FICHE DE PRÉPARATION (bouton « + Nouvelle fiche »)
 - Choisir d'abord le mode : Manuel, Assisté ou Fiche prête.
+- Mode Assisté : après le mode, l'application demande « Quelle forme de fiche ? » : « Dactylographie » (fiche tapée, prête à imprimer) ou « Manuscrite » (fiche à écrire à la main, sur le modèle d'un papier de cahier à carreaux, libellés en rouge et contenu en bleu).
 - Mode Manuel : l'enseignant rédige lui-même sa fiche dans un formulaire. Mode Assisté : l'application aide à rédiger la fiche à partir de la classe, de la matière et du titre de la leçon. Manuel et Assisté demandent un compte (connexion demandée au clic). Le mode Assisté n'est pas inclus dans tous les types de compte.
 - Ensuite : choisir la classe (Maternelle, CI-CP, CE1-CM2), la matière (pour la Maternelle : le domaine et la composante ; pour le CI-CP : la sous-classe CI ou CP et la période), saisir ou choisir le titre, remplir la fiche, puis la télécharger en PDF.
 - Une fois la fiche téléchargée en PDF, elle est verrouillée (non modifiable) sauf pour le compte propriétaire.
@@ -38,7 +39,7 @@ CRÉER UNE FICHE DE PRÉPARATION (bouton « + Nouvelle fiche »)
 - Si le message « limite atteinte » apparaît : le nombre de fiches du jour ou de l'essai est épuisé ; revenir le lendemain ou passer à un niveau supérieur.
 
 FICHES PRÊTES
-- Fiches de préparation déjà rédigées, de la Maternelle au CM2. Elles se téléchargent sans compte : menu > « Fiches prêtes » (ou « + Nouvelle fiche » > Fiche prête). Parcours : classe, matière, nom, paiement, téléchargement. Un aperçu gratuit est disponible avant d'acheter. Le prix est affiché avant l'achat.
+- Fiches de préparation déjà rédigées, de la Maternelle au CM2. Elles se téléchargent sans compte : « + Nouvelle fiche » > Fiche prête. Parcours : classe, matière, nom, paiement, téléchargement. Un aperçu gratuit est disponible avant d'acheter. Le prix est affiché avant l'achat. On choisit le format PDF ou Word (même fiche, même nom de l'enseignant, même filigrane). Forfait « Toute la classe » : 5 200 FCFA en PDF, 8 300 FCFA en Word, même prix pour toutes les classes. Option « Regrouper quelques fiches » : on choisit soi-même les fiches (classe, matière, dossier/unité, SA, puis titres à cocher) ; tarif 325 FCFA par lot de 25 fiches (26 à 50 fiches = 650 FCFA, etc.) ; le nom à imprimer est obligatoire.
 - Les fiches prêtes payées se retrouvent dans menu > « Mes achats ».
 
 FICHE D'INTÉGRATION (menu > Fiche d'intégration) : du CE1 au CM2. On choisit les niveaux du programme par discipline (une ligne par discipline, un clic ouvre les niveaux) ; l'application produit une épreuve d'intégration avec son corrigé, à télécharger en PDF.
@@ -75,4 +76,48 @@ NOTIFICATIONS ET RAPPELS : la cloche affiche les annonces et les rappels (abonne
 AMBASSADEUR : menu > « Devenir Ambassadeur » : programme pour faire connaître FicheProBot, créer un réseau d'adhérents et bénéficier de gratuités. Le compte Ambassadeur est valable 1 an, renouvelable via l'équipe sur WhatsApp.
 
 CONTACT ET AIDE HUMAINE : WhatsApp de l'équipe : +229 01 66 66 18 46 (bouton WhatsApp en bas de l'accueil). Groupe WhatsApp des enseignants : bouton en bas de l'accueil. Pour signaler une erreur ou proposer une idée : carte « Suggestions et signalements » sur l'accueil.
+
+INSTALLER L'APPLICATION
+- Android / ordinateur : toucher l'icône « installer » en bas de l'écran d'accueil (ou le menu ⋮ de Chrome > installer / ajouter à l'écran d'accueil).
+- iPhone : ouvrir FicheProBot dans Safari, toucher le bouton Partager, puis « Sur l'écran d'accueil ».
+- Une fois installée, l'application s'ouvre comme les autres et marche aussi sans réseau.
+
+MODE HORS-LIGNE ET SYNCHRONISATION
+- Les fiches sont d'abord enregistrées sur l'appareil, donc on peut travailler sans réseau. Dès que le réseau revient, la sauvegarde sur le compte reprend (pastille d'état en haut de l'Historique : synchronisé, hors ligne ou erreur).
+- Pour retrouver ses fiches sur un autre téléphone : se connecter avec le même numéro et le même code.
+
+LIMITES SELON LE TYPE DE COMPTE (réglées par l'équipe, elles peuvent changer ; les chiffres exacts du compte sont dans le profil, section « Mes accès »)
+- Premium gratuit : un petit nombre de fiches de préparation par jour (2 par défaut) et par semaine (20 au maximum) ; le mode Assisté et les fiches d'intégration n'y sont pas inclus. Quand la limite est atteinte, un écran « Limite atteinte » s'affiche : revenir le lendemain (ou le lundi pour la semaine) ou passer à un Premium payant.
+- Premium payant (1, 3 ou 9 mois) : fiches de préparation illimitées, mode Assisté et fiches d'intégration inclus.
+- Les autres fonctions (épreuves, planification mensuelle, statistiques, point d'exécution, liste de la classe, expression écrite, démarches) sont ouvertes à tous les comptes, sauf indication contraire sur l'écran « Non inclus » qui précise à partir de quel niveau elles sont disponibles.
+- Un accès comptabilisé reste ouvert 30 minutes : revenir sur le même écran dans ce délai ne décompte pas une deuxième fois.
+- Quand un Premium payant se termine, le compte repasse au Premium gratuit avec le même numéro et le même code.
+
+DÉMARCHES PÉDAGOGIQUES : TÉLÉCHARGEMENT ET PRIX
+- La lecture des démarches est libre pour tous. Sans compte, 4 démarches se téléchargent gratuitement ; pour toutes les démarches avec page de garde et nom de l'enseignant : 1 500 FCFA, une seule fois. Avec un compte, le nombre de démarches téléchargeables dépend du niveau (voir « Mes accès »).
+
+EXPRESSION ÉCRITE : PRIX
+- Le cahier complet d'une classe (une page par élève) coûte 500 FCFA si le niveau du compte ne l'inclut pas ; le paiement se fait par FedaPay et le PDF se télécharge tout seul au retour du paiement.
+
+HISTORIQUE DES FICHES (onglet Historique)
+- Affiche les fiches créées avec un classement par catégorie et un tri ; on peut cocher plusieurs fiches pour les supprimer, ou en supprimer une seule. La suppression est définitive (une confirmation est demandée). Une fiche téléchargée en PDF est verrouillée.
+
+COMMANDE DE FICHES EN VERSION PAPIER : PRIX
+- Le prix dépend du nombre de pages : pages arrondies à la centaine supérieure, 20 FCFA par page d'impression, plus le prix de la ram par tranche de 500 pages (ram blanc : 2 500 FCFA ; ram couleur : 5 000 FCFA). Exemple : 1 300 pages = 33 500 FCFA en blanc ou 41 000 FCFA en couleur.
+- Le nombre de pages est compté automatiquement après le choix des matières. Paiement par Mobile Money (avec capture d'écran) ou en ligne ; un paiement en plusieurs fois est possible, avec un minimum de 500 FCFA par versement. On renseigne le lieu de livraison et le numéro WhatsApp, puis on suit la commande dans l'application et on peut télécharger le reçu en PDF.
+
+IMPRIMER RÉSUMÉS + RESSOURCES (version cartonnée) : PRIX
+- 1 classe : 5 000 FCFA ; 2 classes : 7 500 FCFA ; 3 classes : 10 000 FCFA (+2 500 FCFA par classe en plus) ; toutes les classes : 15 200 FCFA au maximum. Même parcours : classes, matières, lieu de livraison, numéro WhatsApp, paiement.
+
+MY SOLDEX : carte jaune et bleue (les couleurs de SolDex), dans le profil pour un compte connecté : c'est l'achat d'articles à crédit (« Votre solution à crédit »). Le bouton ouvre l'application SolDex dans le navigateur.
+
+AMBASSADEUR : COMMENT CANDIDATER
+- Sur l'accueil (ou menu), « Devenir Ambassadeur » : remplir le formulaire (nom, prénoms, statut, fonction, résidence, contact), envoyer la candidature, puis suivre la demande dans l'application. Ouvert aux enseignants et à toute personne qui veut faire connaître FicheProBot. L'ambassadeur a un compte sans limite de fiches de préparation.
+
+REÇUS ET PAIEMENTS
+- Après un achat (fiches prêtes, résumés, ressources, commande papier), un reçu est disponible. En cas de problème de paiement ou de téléchargement : ne pas repayer ; le dire à l'équipe sur WhatsApp avec le numéro utilisé pour payer, car l'achat est conservé.
+
+À PROPOS : FicheProBot est édité par KINVOS GROUP SARL (Bénin). L'assistant s'appelle Mr KINVOS.
+
+PHOTOS DANS L'AIDE : dans la fenêtre de Mr KINVOS, le bouton appareil photo (à gauche de la zone de texte) permet de joindre une photo, par exemple une capture d'écran d'un message d'erreur ou d'un paiement. La photo est réduite avant l'envoi et sert seulement à répondre ; elle n'est pas conservée. Pour envoyer une preuve de paiement à l'équipe, utiliser WhatsApp.
 `;

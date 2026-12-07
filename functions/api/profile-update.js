@@ -16,21 +16,13 @@ export async function onRequestPost(context) {
     const now = Date.now();
     const row = await getProfileRow(db, auth.phone);
 
-    /* --- Nom / prénom (table users) --- */
+    /* --- Nom / prénom : fixés à l'inscription (ils figurent sur les fiches), non modifiables depuis l'application. --- */
     if (!auth.isOwner && (body.nom !== undefined || body.prenom !== undefined)) {
       const rec = auth.record;
       const nom = body.nom !== undefined ? cleanText(body.nom, 60) : rec.nom;
       const prenom = body.prenom !== undefined ? cleanText(body.prenom, 60) : (rec.prenom || '');
-      if (!nom) return json({ ok: false, error: 'Le nom est obligatoire.' }, 400);
       if (nom !== rec.nom || prenom !== (rec.prenom || '')) {
-        if (isAmbassadorUser(rec)) return json({ ok: false, error: 'Le nom d\'un compte Ambassadeur est figé. Contacte l\'équipe FicheProBot pour le modifier.' }, 403);
-        if (nameChangesLeft(row, now) <= 0) return json({ ok: false, error: 'Tu as déjà modifié ton nom 3 fois ces 30 derniers jours. Réessaie plus tard ou contacte l\'équipe.' }, 429);
-        const log = parseNameChanges(row).filter(t => now - t < NAME_CHANGES_WINDOW_MS).concat([now]);
-        rec.nom = nom; rec.prenom = prenom; rec.updatedAt = now;
-        await upsertUser(db, rec);
-        await db.prepare(`INSERT INTO user_profiles (phone, name_changes, updated_at) VALUES (?,?,?)
-          ON CONFLICT(phone) DO UPDATE SET name_changes=excluded.name_changes, updated_at=excluded.updated_at`)
-          .bind(auth.phone, JSON.stringify(log), now).run();
+        return json({ ok: false, error: "Le nom ne peut pas être modifié : c'est celui de ton inscription, il figure sur tes fiches. Pour le changer, contacte l'équipe FicheProBot sur WhatsApp." }, 403);
       }
     }
 
