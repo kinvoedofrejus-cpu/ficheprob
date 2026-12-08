@@ -479,6 +479,10 @@ window.EE = {
   },
   clear: function(){ var c = S.classe; if(!c) return; S.eleves[c] = []; errMsg = ''; save(); renderExpression(); },
   pdf: pdf,
+  /* Pour Mr KINVOS (mr-kinvos-taches.js) : renseigner la classe et la liste, lire la liste, vérifier l'accès, sans toucher à l'écran. */
+  setData: function(c, names){ load(); if(CLASSES.indexOf(c) < 0) return false; S.classe = c; S.eleves[c] = (names || []).map(cleanName).filter(Boolean); save(); return true; },
+  getList: function(c){ load(); return liste(c).slice(); },
+  access: function(c){ return checkAccess(c); },
   _blocks: blocks, _build: buildPdf
 };
 })();

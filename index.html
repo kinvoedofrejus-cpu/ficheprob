@@ -58,6 +58,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
 <script src="execution.js"></script>
 <script src="expression-ecrite.js"></script>
 <script src="liste-classe.js"></script>
+<script src="mr-kinvos-taches.js"></script>
 <script src="stats-classe.js"></script>
 <script src="calcul-mental-data.js"></script>
 <style>
@@ -614,7 +615,10 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-go.wa{ border-color:#128C4A; color:#128C4A; }
   .hp-fb{ margin-top:8px; display:flex; gap:8px; align-items:center; font:500 11px 'Inter',sans-serif; color:var(--ink-soft); }
   .hp-fb button{ border:1px solid var(--line); background:#fff; border-radius:12px; padding:2px 9px; cursor:pointer; font-size:13px; }
-  .hp-chips{ display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 6px; }
+  .hp-menu-t{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12.5px; color:var(--ink); margin:10px 0 6px; }
+.hp-task{ background:#FFF6E8; border-color:#E56F00; color:#B25000; }
+.hp-dl{ background:var(--blue); color:#fff; }
+.hp-chips{ display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 6px; }
   .hp-chip{ border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:16px; padding:7px 12px; font:600 12px 'Inter',sans-serif; cursor:pointer; text-align:left; }
   .hp-typing{ align-self:flex-start; font:500 12px 'Inter',sans-serif; color:var(--ink-soft); padding:4px 8px; }
   .hp-form{ display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff; }
@@ -829,6 +833,13 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .plancard.selected{ border-color:var(--blue); background:var(--bg-soft); }
   .plancard .days{ font-family:'Poppins',sans-serif; font-weight:700; font-size:16px; color:var(--ink); }
   .plancard .price{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--orange-dark); margin-top:4px; }
+
+  /* Formulaire de création de compte : cartes plus petites (décembre 2026) */
+  #viewport .plans--sm{ gap:8px; margin-bottom:12px; }
+  #viewport .plans--sm.plans--3{ grid-template-columns:repeat(3,1fr); }
+  #viewport .plans--sm .plancard{ padding:8px 6px; border-width:1.5px; border-radius:9px; min-width:0; box-shadow:none; }
+  #viewport .plans--sm .plancard .days{ font-size:12.5px; line-height:1.2; }
+  #viewport .plans--sm .plancard .price{ font-size:11px; margin-top:2px; }
   .whatsappbtn{
     display:inline-flex; align-items:center; gap:8px; background:#25D366; color:#fff; border:none;
     padding:13px 20px; border-radius:9px; font-family:'Poppins',sans-serif; font-weight:600; font-size:14px;
@@ -2239,6 +2250,40 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   #viewport .fc-act svg{ width:15px; height:15px; flex:none; }
   #viewport .fc-act--main{ background:#fff; color:#C25E00; border:1.5px solid #fff; box-shadow:0 2px 6px rgba(120,50,0,.18); }
   #viewport .fc-act--alt{ background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.85); }
+
+  /* Boutons dépliants dans la carte orange (décembre 2026) : Créer un compte / Se connecter / Code oublié (visiteur), Mes accès (abonné) */
+  #viewport .fc-tabs{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:100%; margin-top:11px; }
+  #viewport .fc-tabs--one{ grid-template-columns:1fr; }
+  #viewport .fc-tab{ display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:34px; padding:6px 4px;
+    border-radius:10px; font-family:'Poppins',sans-serif; font-weight:700; font-size:11.5px; line-height:1.1; cursor:pointer; text-align:center;
+    background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.85); -webkit-tap-highlight-color:transparent; transition:transform .12s ease, background .15s ease; }
+  #viewport .fc-tab:active{ transform:scale(.97); }
+  #viewport .fc-tab.on{ background:#fff; color:#C25E00; border-color:#fff; box-shadow:0 2px 6px rgba(120,50,0,.18); }
+  #viewport .fc-tab .fc-chev{ font-size:10px; transition:transform .15s ease; flex:none; }
+  #viewport .fc-tab.on .fc-chev{ transform:rotate(180deg); }
+  #viewport .fc-panel{ width:100%; margin-top:10px; background:#fff; color:var(--ink); border-radius:12px; padding:12px; text-align:left; box-shadow:0 2px 8px rgba(120,50,0,.16); }
+  #viewport .fc-panel[hidden]{ display:none; }
+  #viewport .fc-panel label{ display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin:0 0 3px; }
+  #viewport .fc-panel input{ width:100%; box-sizing:border-box; padding:9px 10px; border:1.5px solid var(--line); border-radius:9px; font-size:14px; margin-bottom:9px; }
+  #viewport .fc-panel p{ margin:0 0 9px; font-size:12px; color:var(--ink-soft); line-height:1.4; }
+  #viewport .fc-go{ width:100%; padding:10px; border:none; border-radius:9px; background:#E56F00; color:#fff; font-family:'Poppins',sans-serif; font-weight:700; font-size:13px; cursor:pointer; }
+  #viewport .fc-go:disabled{ opacity:.6; }
+  #viewport .fc-go + .fc-go{ margin-top:7px; }
+  #viewport .fc-go--alt{ background:#fff; color:#C25E00; border:1.5px solid #E56F00; }
+  #viewport .fc-msg{ margin-top:8px; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  #viewport .acc-row{ padding:7px 0; border-bottom:1px solid var(--line); }
+  #viewport .acc-row:last-child{ border-bottom:none; }
+  #viewport .acc-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; }
+  #viewport .acc-top b{ white-space:nowrap; font-size:12px; }
+  #viewport .acc-bar{ height:5px; border-radius:20px; background:#EEE6D8; margin-top:5px; overflow:hidden; }
+  #viewport .acc-bar > div{ height:100%; border-radius:20px; background:#2E9E6B; }
+  #viewport .acc-bar.low > div{ background:#E56F00; }
+  #viewport .acc-bar.out > div{ background:#D64545; }
+  #viewport .acc-tag{ display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; margin-left:6px; vertical-align:middle; }
+  #viewport .acc-tag.ok{ background:#E4F7EE; color:#1E7F55; }
+  #viewport .acc-tag.out{ background:#FBEAEA; color:#C13737; }
+  #viewport .acc-tag.na{ background:#EEE; color:#777; }
+  #viewport .acc-sub{ font-size:10.5px; color:var(--ink-soft); margin-top:3px; }
 
   /* --- Nouvelle fiche : cartes centrées, grosse bordure dégradée --- */
   #viewport .picker-card--blue  { --pc-grad:linear-gradient(135deg,#0A72E0 0%,#8B5CF6 50%,#EC4899 100%); }
@@ -7983,10 +8028,86 @@ function startForgotCode(){
   state = { view:'login' }; render();
   setTimeout(() => { try{ fpbRecoverCode(); }catch(e){} }, 60);
 }
+/* Boutons dépliants dans la carte orange : un clic ouvre le contenu, un second clic le referme (un seul panneau ouvert à la fois). */
+let homeAcc = null;   // 'create' | 'login' | 'forgot' | 'access' | null
+function toggleHomeAcc(k){
+  homeAcc = (homeAcc === k) ? null : k;
+  document.querySelectorAll('#viewport [data-acc-btn]').forEach(b => { const on = b.dataset.accBtn === homeAcc; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+  document.querySelectorAll('#viewport [data-acc-panel]').forEach(p => { p.hidden = p.dataset.accPanel !== homeAcc; });
+  if(homeAcc === 'access'){ try{ tierRefreshStatus(); }catch(e){} }
+}
+function fcTabHtml(key, label){
+  const on = homeAcc === key;
+  return `<button type="button" class="fc-tab${on ? ' on' : ''}" data-acc-btn="${key}" aria-expanded="${on ? 'true' : 'false'}" onclick="toggleHomeAcc('${key}')"><span>${label}</span><span class="fc-chev">▾</span></button>`;
+}
+function visitorCardTabsHtml(){
+  const createPanel = tiersEnabled
+    ? `<p>Choisis ton type de compte : Premium gratuit ou Premium 1, 3 ou 9 mois.</p>
+       <button type="button" class="fc-go" onclick="startCreateAccount()">Créer mon compte gratuit</button>
+       <button type="button" class="fc-go fc-go--alt" onclick="fetchPromo(); selectedPlanTier='premium'; state={view:'subscribe'}; render();">Voir les formules Premium</button>`
+    : `<p>Crée ton compte en quelques secondes : nom, prénom, numéro de téléphone et classe.</p>
+       <button type="button" class="fc-go" onclick="startCreateAccount()">Créer mon compte</button>`;
+  return `<div class="fc-tabs">${fcTabHtml('create','Créer un compte')}${fcTabHtml('login','Se connecter')}${fcTabHtml('forgot','Code oublié')}</div>
+    <div class="fc-panel" data-acc-panel="create" ${homeAcc === 'create' ? '' : 'hidden'}>${createPanel}</div>
+    <div class="fc-panel" data-acc-panel="login" ${homeAcc === 'login' ? '' : 'hidden'}>
+      <label for="loginPhone">Numéro de téléphone</label>
+      <input id="loginPhone" inputmode="tel" autocomplete="tel" placeholder="Ex: 0197001234">
+      <label for="codeInput">Code d'accès</label>
+      <input id="codeInput" autocomplete="one-time-code" placeholder="Ex: F1A2-BK9">
+      <button type="button" class="fc-go" id="loginBtn" onclick="tryLogin()">Se connecter</button>
+      <div id="codeMsg" class="fc-msg"></div>
+    </div>
+    <div class="fc-panel" data-acc-panel="forgot" ${homeAcc === 'forgot' ? '' : 'hidden'}>
+      <p>Entre ton numéro : on t'envoie ton code par email ou WhatsApp, après vérification.</p>
+      <label for="forgotPhone">Numéro de téléphone</label>
+      <input id="forgotPhone" inputmode="tel" autocomplete="tel" placeholder="Ex: 0197001234">
+      <button type="button" class="fc-go" onclick="homeRecoverCode()">Recevoir mon code</button>
+    </div>`;
+}
+async function homeRecoverCode(){
+  const ph = document.getElementById('forgotPhone');
+  const r = await fpbVerifModal('recover', ph ? ph.value : '');
+  if(r && r.code){
+    homeAcc = null; toggleHomeAcc('login');   // ouvre « Se connecter » avec le numéro et le code reçus
+    const pi = document.getElementById('loginPhone'), ci = document.getElementById('codeInput');
+    if(pi) pi.value = r.phone;
+    if(ci) ci.value = r.code;
+  }
+}
+/* Suivi des accès de l'enseignant : pour chaque fonctionnalité, ce qui reste, ce qui est utilisé, et si c'est épuisé. */
+function accessRowsHtml(session){
+  return TIER_FEATURES_META.map(f => {
+    const st = tierStatus && tierStatus.phone === session.phone && tierStatus.features ? tierStatus.features[f.key] : null;
+    let lim = st ? st.limit : tierLimitOf(f.key);
+    let used = st ? (st.used || 0) : 0;
+    const perDay = f.unit === 'jour';
+    let label = f.label.replace(/\s*\(0 = sans plafond.*\)/, '');
+    if(f.key === 'integration') label = "Fiches d'intégration";
+    if(f.key === 'fiches' && !session.ambassador && !session.unlimited && session.quotaTotal < 1000000){ lim = session.quotaTotal; used = session.quotaUsed || 0; }
+    let tag = '', right = '', bar = '', sub = '';
+    if(lim < 0){ tag = '<span class="acc-tag ok">Illimité</span>'; right = '∞'; }
+    else if(lim === 0){
+      if(f.key === 'integration'){ tag = '<span class="acc-tag ok">Disponible</span>'; right = 'Comprises dans les fiches'; }
+      else { tag = '<span class="acc-tag na">Non inclus</span>'; right = '—'; }
+    } else {
+      const left = Math.max(0, lim - used);
+      const pct = Math.max(0, Math.min(100, Math.round(left / lim * 100)));
+      const out = left === 0, low = !out && pct <= 25;
+      tag = out ? '<span class="acc-tag out">Épuisé</span>' : '<span class="acc-tag ok">Disponible</span>';
+      right = `${left} / ${lim}`;
+      bar = `<div class="acc-bar ${out ? 'out' : low ? 'low' : ''}"><div style="width:${pct}%"></div></div>`;
+      sub = `<div class="acc-sub">${used} utilisé${used > 1 ? 's' : ''} · ${left} restant${left > 1 ? 's' : ''}${perDay ? " aujourd'hui (revient chaque jour)" : ''}</div>`;
+    }
+    return `<div class="acc-row"><div class="acc-top"><span>${escapeHtml(label)}${tag}</span><b>${escapeHtml(right)}</b></div>${bar}${sub}</div>`;
+  }).join('');
+}
+function memberCardTabsHtml(session){
+  if(!session || (session.unlimited && !session.ambassador)) return '';   // propriétaire : tout illimité, rien à suivre
+  return `<div class="fc-tabs fc-tabs--one">${fcTabHtml('access','Mes accès (restants et épuisés)')}</div>
+    <div class="fc-panel" data-acc-panel="access" ${homeAcc === 'access' ? '' : 'hidden'}>${accessRowsHtml(session)}</div>`;
+}
 function visitorAccountCardsHtml(){
-  return `${homeRow('blue', ROW_ICONS.user, 'Créer un compte', tiersEnabled ? 'Gratuit, en une minute' : 'Choisis ta formule', "startCreateAccount()")}
-        ${homeRow('sage', ROW_ICONS.user, 'Se connecter', 'Avec ton numéro et ton code', "state={view:'login'}; render();")}
-        ${homeRow('sand', '🔑', 'Code oublié', 'Le recevoir par email ou WhatsApp', "startForgotCode()")}`;
+  return '';   // remplacé par les boutons dépliants de la carte orange (visitorCardTabsHtml)
 }
 /* Carte « My SolDex » (décembre 2026) : réservée aux utilisateurs qui ont un compte (gratuit ou payant) ; elle ouvre l'application SolDex. */
 const SOLDEX_URL = 'https://soldex.ficheprobot.workers.dev/enseignant/';
@@ -8084,6 +8205,7 @@ function renderList(){
           </div>
         ` : ''}
         ${cardActionsHtml(true)}
+        ${memberCardTabsHtml(session)}
       </div>
 
       ${newFicheCtaHtml()}
@@ -8106,6 +8228,7 @@ function renderList(){
       <div class="fc-k">${dailyMode ? 'Mode gratuit · aujourd\'hui' : 'Essai gratuit'}</div>
       <div class="fc-n">${freeLeft} fiche${freeLeft>1?'s':''} restante${freeLeft>1?'s':''} sur ${freeTotal}${dailyMode ? ' aujourd\'hui' : ''}</div>
       <div class="fc-bar"><div style="width:${freePercent}%;"></div></div>
+      ${visitorCardTabsHtml()}
     </div>
 
     ${newFicheCtaHtml()}
@@ -13544,6 +13667,15 @@ function fpbHelpAvatar(){
 }
 var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
 var fpbHelpBusy = false;
+/* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
+var FPB_HELP_TASKS = [
+  ['📋 Liste de la classe', 'Fais ma liste de classe'], ['📓 Cahier d\'expression écrite', 'Fais mon cahier d\'expression écrite'],
+  ['🗓️ Planification mensuelle', 'Je veux ma planification mensuelle'], ['📊 Statistiques de classe', 'Je veux mes statistiques de classe'],
+  ['✅ Point d\'exécution', 'Je veux mon point d\'exécution'], ['📄 Démarches', 'Je veux télécharger les démarches'],
+  ['📝 Résumés', 'Je veux télécharger les résumés'], ['📚 Ressources', 'Je veux télécharger les ressources'],
+  ['🧾 Épreuves', 'Je veux une épreuve'], ['🧩 Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
+  ['✍️ Créer une fiche', 'Je veux créer une fiche'], ['🔢 Mes accès restants', 'Mes accès']
+];
 var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
 var FPB_HELP_GO = {
   new:['Créer une fiche', () => createFiche()], ready:['Fiches prêtes', () => { if(fichePreteVisible()) openReadyWithoutAccount(); }],
@@ -13554,6 +13686,7 @@ var FPB_HELP_GO = {
   purchases:['Mes achats', () => openPurchases()], dlhistory:['Historique des téléchargements', () => openDlHistory()], paper:['Commander les fiches', () => openPaperOrder()],
   print:['Imprimer résumés + ressources', () => openPrintOrder()], ambassador:['Devenir Ambassadeur', () => openAmbassador()], soldex:['My SolDex', () => openSoldex()], profile:['Mon profil', () => goProfile()],
   login:['Me connecter', () => { state = { view:'login' }; render(); }], subscribe:['Créer un compte / renouveler', () => { state = { view:'subscribe' }; render(); }],
+  access:['Mes accès', () => { homeAcc = 'access'; state = { view:'list' }; render(); try{ tierRefreshStatus(); }catch(e){} }],
   suggestion:['Suggestions et signalements', () => openSuggestion()], whatsapp:["Écrire à l'équipe (WhatsApp)", () => contactWhatsApp()]
 };
 function fpbHelpLoad(){ try{ fpbHelpHist = JSON.parse(sessionStorage.getItem('fpb_help_hist') || '[]') || []; }catch(e){ fpbHelpHist = []; } }
@@ -13579,13 +13712,26 @@ function fpbHelpMsgHtml(m, i){
   const f = fpbHelpFormat(m.text);
   return `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${f.html}
     ${f.acts.length ? `<div class="hp-acts">${f.acts.map(k => `<button type="button" class="hp-go${k === 'whatsapp' ? ' wa' : ''}" onclick="fpbHelpGo('${k}')">${escapeHtml(FPB_HELP_GO[k][0])} →</button>`).join('')}</div>` : ''}
+    ${fpbHelpExtraHtml(m, i)}
     ${m.id ? `<div class="hp-fb" id="hpFb${i}">Cette réponse t'a aidé(e) ? <button type="button" onclick="fpbHelpFeedback(${i}, true)">👍</button><button type="button" onclick="fpbHelpFeedback(${i}, false)">👎</button></div>` : ''}
   </div></div>`;
 }
+/* Éléments ajoutés par les tâches de Mr KINVOS (mr-kinvos-taches.js) : puces de réponse, import de fichier, téléchargement du PDF. */
+function fpbHelpPush(role, text, extra){ fpbHelpHist.push(Object.assign({ role, text }, extra || {})); fpbHelpSave(); fpbHelpRender(); }
+function fpbHelpChip(i){ const m = fpbHelpHist[fpbHelpHist.length - 1]; const c = m && m.chips && m.chips[i]; if(c && window.MKT) MKT.chip(c); }
+function fpbHelpExtraHtml(m, i){
+  if(m.role !== 'bot') return '';
+  const last = (i === fpbHelpHist.length - 1);
+  let h = '';
+  if(m.pdfId && window.MKT && MKT.hasPdf(m.pdfId)) h += `<div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.download('${m.pdfId}')">⬇️ Télécharger le PDF</button></div>`;
+  if(last && m.fileBtn) h += `<div class="hp-acts"><button type="button" class="hp-go" onclick="MKT.pickFile()">📎 Importer un fichier (.txt, .csv, .xlsx)</button></div>`;
+  if(last && m.chips && m.chips.length) h += `<div class="hp-acts">${m.chips.map((c, k) => `<button type="button" class="hp-go" onclick="fpbHelpChip(${k})">${escapeHtml(c.l)}</button>`).join('')}</div>`;
+  return h;
+}
 function fpbHelpRender(){
   const box = document.getElementById('hpMsgs'); if(!box) return;
-  const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">Bonjour ! Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistant virtuel de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.</div></div>`;
-  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
+  const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">Bonjour ! Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistant virtuel de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.<br>Je peux aussi <b>faire certaines tâches à ta place</b> (par exemple ta liste de classe en PDF) : je te demande les informations, je prépare le PDF et tu n'as plus qu'à le télécharger. Si un accès est épuisé ou absent de ton compte, je te le dis.</div></div>`;
+  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div><div class="hp-chips">${FPB_HELP_TASKS.map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpAsk(FPB_HELP_TASKS[${i}][1])">${t[0]}</button>`).join('')}</div><div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
     + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
   box.scrollTop = box.scrollHeight;
 }
@@ -13600,7 +13746,7 @@ function fpbHelpOpen(){
     <div class="hp-msgs" id="hpMsgs"></div>
     <div class="hp-prev" id="hpPrev"></div>
     <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
-      <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="500" placeholder="Pose ta question à Mr KINVOS…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
+      <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="30000" placeholder="Pose ta question à Mr KINVOS…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
       <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSend()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
   </div>`;
   document.body.appendChild(o);
@@ -13655,6 +13801,8 @@ function fpbHelpSend(){
 }
 async function fpbHelpAsk(q, img){
   if(fpbHelpBusy) return;
+  /* Tâches de Mr KINVOS (accès et fonctionnalités de l'application) : traitées sur l'appareil, sans passer par le serveur d'aide. */
+  if(!img && window.MKT){ let done = false; try{ done = await MKT.tryHandle(q); }catch(e){ console.error(e); fpbHelpBusy = false; } if(done) return; }
   const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
   fpbHelpHist.push(img ? { role:'user', text:q, img } : { role:'user', text:q });
   fpbHelpBusy = true; fpbHelpRender();
@@ -13663,7 +13811,7 @@ async function fpbHelpAsk(q, img){
   try{
     const s = getSession() || {};
     const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ question: q, history, phone: s.phone || '', code: s.code || '', image: img || undefined }) });
+      body: JSON.stringify({ question: q.slice(0, 500), history, phone: s.phone || '', code: s.code || '', image: img || undefined }) });
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok && d.answer){ ans = d.answer; id = d.id || ''; }
     else ans = (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (réseau ?). Réessaie, ou écris à l'équipe.\n[[go:whatsapp]]";
@@ -13671,6 +13819,7 @@ async function fpbHelpAsk(q, img){
   fpbHelpHist.push({ role:'bot', text:ans, id });
   fpbHelpBusy = false; fpbHelpSave(); fpbHelpRender();
   const s2 = document.getElementById('hpSend'); if(s2) s2.disabled = false;
+  try{ if(window.MKT && MKT.resume) MKT.resume(); }catch(e){}   // tâche en cours : Mr KINVOS la reprend après une question libre
 }
 function fpbHelpFeedback(i, ok){
   const m = fpbHelpHist[i]; if(!m || !m.id) return;
@@ -13777,12 +13926,12 @@ function renderSubscribe(){
         </div>
       ` : ''}
       ${tiersOff ? '' : `      <h2>1. Choisir ton type de compte</h2>
-      <div class="plans" style="grid-template-columns:1fr 1fr;">${typeCards}</div>
+      <div class="plans plans--sm" style="grid-template-columns:1fr 1fr;">${typeCards}</div>
       <p style="font-size:12px; color:var(--ink-soft); margin:2px 0 8px;">Ce que comprend <b>${escapeHtml(accountTypeName(selectedPlanTier, selectedPlanDays))}</b> (tu pourras passer à un Premium payant à tout moment) :</p>
       ${tierFeatureListHtml(selectedPlanTier, isGratuitTier ? 0 : selectedPlanDays)}`}
 
       <h2>${tiersOff ? '1' : '2'}. Choisir la classe</h2>
-      <div class="plans">
+      <div class="plans plans--sm plans--3">
         <div class="plancard ${selectedClasse==='maternelle'?'selected':''}" onclick="selectClasse('maternelle')">
           <div class="days">Maternelle</div>
         </div>
