@@ -18,11 +18,18 @@
   s'il veut la liste alphabétique ou le cahier d'expression écrite, et réutilise la même liste pour l'autre tâche.
   Les questions libres restent possibles à tout moment (elles vont au serveur d'aide, puis Mr KINVOS reprend la tâche en cours).
 
+  RÉDACTION DE FICHES (Mode Assisté) : « Création de fiches » est maintenant une tâche automatisée. Mr KINVOS demande la classe
+  (CE1 à CM2), la matière et le titre de la séance, vérifie les accès « Fiches » ET « Mode Assisté », rédige la fiche avec le même code
+  que l'écran de création (générateur de la matière + IA), l'enregistre dans l'historique des fiches (elle reste modifiable) et
+  envoie le PDF dans la conversation.
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
   TIER_FEATURES_META, tiersEnabled, remainingQuota, sessionTierName, downloadPdfBlob, fpbLogDownload, fpbHelpPush, fpbHelpBusy,
-  fpbHelpRender ;  et de liste-classe.js (window.LC).
+  fpbHelpRender ;  pour les fiches : blankFiche, ASSISTED_GENERATORS, SUBJECTS, applyAiGeneratedFields, aiFieldStatus, fixTitrePlaceholder,
+  fiches, saveFiches, recordFicheCreated, fpbTierFicheGate, fpbLastGateInfo, buildFichesMergedPdf, matiereShortLabel, canCreateFiche,
+  sessionHasAssisted, isPremium ;  et de liste-classe.js (window.LC).
 */
 (function(){
 'use strict';
@@ -34,6 +41,9 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 /* ------------------------------------------------------------------ */
 var FEATS = [
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
+  { key:'integration',    label:'Fiche d’intégration',           go:'integration',re:/int[ée]gration/i },
+  { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|dessin|eps|est|histoire|g[ée]ographie|morale|civisme)))/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
+  { key:'assiste',        label:'Mode Assisté',                  go:'new',        re:/mode\s+assist[ée]/i },
   { key:'planification',  label:'Planification mensuelle',       go:'planif',     re:/planification/i },
   { key:'pointExecution', label:'Point d’exécution du programme', go:'execution',  re:/point\s+d.?ex[ée]cution|ex[ée]cution\s+du\s+programme/i },
   { key:'statistiques',   label:'Statistiques de classe',        go:'stats',      re:/statistiques?/i },
@@ -42,9 +52,6 @@ var FEATS = [
   { key:'resumesDl',      label:'Téléchargement des résumés',    go:'resumes',    re:/r[ée]sum[ée]s?/i },
   { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  re:/ressources?/i },
   { key:'epreuve',        label:'Épreuves',                      go:'epreuves',   re:/[ée]preuves?/i },
-  { key:'integration',    label:'Fiche d’intégration',           go:'integration',re:/int[ée]gration/i },
-  { key:'assiste',        label:'Mode Assisté',                  go:'new',        re:/mode\s+assist[ée]/i },
-  { key:'fiches',         label:'Création de fiches',            go:'new',        re:/(nouvelle\s+fiche|cr[ée]er\s+(une\s+)?fiche|fiche\s+p[ée]dagogique|fiche\s+de\s+pr[ée]paration)/i }
 ];
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
 
@@ -55,7 +62,7 @@ var CANCEL_RE = /^(annule|annuler|stop|laisse\s+tomber|quitter|arr[êe]te)/i;
 
 function detectFeature(q){
   if(q.length > 220 || QUESTION_RE.test(q) || !ACTION_RE.test(q)) return null;
-  for(var i = 0; i < FEATS.length; i++) if(FEATS[i].re.test(q)) return FEATS[i];
+  for(var i = 0; i < FEATS.length; i++) if(FEATS[i].re.test(q) && !(FEATS[i].not && FEATS[i].not.test(q))) return FEATS[i];
   return null;
 }
 
@@ -163,6 +170,71 @@ var AUTO = {
     ]
   }
 };
+/* ---- Rédaction de fiches (Mode Assisté) : matières proposées = celles de CE1–CM2 qui ont un générateur assisté ---- */
+var FICHE_CLASSES = ['CI','CP','CE1','CE2','CM1','CM2'];
+var FICHE_EXCLUDE = ['chant','poesie','conte','cicpChant','cicpPoesie','cicpConte'];   // le texte du chant / de la poésie / du conte doit être saisi par l'enseignant dans la fiche
+function isCicp(c){ return c === 'CI' || c === 'CP'; }
+function norm(x){ return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function ficheSubjects(classe){
+  var out = [];
+  try{
+    if(isCicp(classe)){
+      /* CI-CP : mêmes matières assistées que l'écran de création (CI : immersion + systématique ; CP : systématique + ES du CP). */
+      Object.keys(CICP_ASSISTED).forEach(function(k){
+        if(FICHE_EXCLUDE.indexOf(k) >= 0) return;
+        var d = classe === 'CP' ? (CP_ES_MATIERES[k] || CI_CP_SYSTEMATIQUE[k] || CI_CP_ASSISTE_ONLY[k]) : (CI_CP_IMMERSION[k] || CI_CP_SYSTEMATIQUE[k] || CI_CP_ASSISTE_ONLY[k]);
+        if(!d || !d.label) return;
+        var label = d.label;
+        if(classe === 'CI' && k === 'cicpMathImmersion') label += ' (immersion)';
+        if(classe === 'CI' && k === 'cicpMathSystematique') label += ' (systématique)';
+        out.push({ key:k, label:label, n:norm(label) });
+      });
+    } else {
+      Object.keys(SUBJECTS).forEach(function(k){ if(ASSISTED_GENERATORS[k] && FICHE_EXCLUDE.indexOf(k) < 0 && SUBJECTS[k].label) out.push({ key:k, label:SUBJECTS[k].label, n:norm(SUBJECTS[k].label) }); });
+    }
+  }catch(e){}
+  return out;
+}
+function shortSubject(label){ try{ return matiereShortLabel(label); }catch(e){ return label; } }
+/* Retrouve une matière dans un texte : le libellé complet y figure (le plus long d'abord), ou le texte est un morceau du libellé et désigne une seule matière. */
+function findSubjectIn(text, classe){
+  var q = norm(text); if(!q) return null;
+  var list = ficheSubjects(classe).sort(function(a, b){ return b.n.length - a.n.length; }), i;
+  for(i = 0; i < list.length; i++){
+    if(list[i].n.length <= 3 && q !== list[i].n) continue;   // « est » (EST) : seulement si c'est exactement ce qui est écrit
+    if((' ' + q + ' ').indexOf(' ' + list[i].n + ' ') >= 0) return list[i].key;
+  }
+  /* libellé sans parenthèse (« expression écrite (1er jet) » → « expression ecrite ») : seulement s'il désigne une matière unique */
+  var hits = list.filter(function(m){ var base = norm(m.label.replace(/\(.*\)/, '')); return base.length > 3 && (' ' + q + ' ').indexOf(' ' + base + ' ') >= 0; });
+  var bases = {}; hits.forEach(function(m){ bases[norm(m.label.replace(/\(.*\)/, ''))] = 1; });
+  if(hits.length === 1) return hits[0].key;
+  if(q.length >= 4){
+    var part = list.filter(function(m){ return (' ' + m.n + ' ').indexOf(' ' + q + ' ') >= 0; });
+    if(part.length === 1) return part[0].key;
+  }
+  return null;
+}
+function subjectLabel(key){
+  var l = ficheSubjects(T && T.data && T.data.classe).filter(function(m){ return m.key === key; })[0];
+  if(l) return l.label;
+  try{ return SUBJECTS[key].label; }catch(e){ return key; }
+}
+function subjectChips(){ return ficheSubjects(T && T.data && T.data.classe).map(function(m){ return { l: shortSubject(m.label), v: m.label }; }); }
+AUTO.fiches = {
+  kind: 'fiche', label: 'fiche pédagogique (Mode Assisté)',
+  steps: [
+    { k:'classe',  q:'Pour quelle classe est la fiche ?', choices: FICHE_CLASSES },
+    { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.', resolve: function(q){ return findSubjectIn(q, T && T.data && T.data.classe); } },
+    { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)' }
+  ]
+};
+function prefillFiche(t, q){
+  var m = /(?:^|[^A-Za-z0-9])(CE1|CE2|CM1|CM2)(?![A-Za-z0-9])/i.exec(q || '') || /(?:^|[^A-Za-z0-9])(CI|CP)(?![A-Za-z0-9-])/.exec(q || '');
+  if(m) t.data.classe = m[1].toUpperCase();
+  var k = findSubjectIn(q, t.data.classe); if(k) t.data.matiere = k;
+  var steps = AUTO.fiches.steps; t.i = 0;
+  while(t.i < steps.length && t.data[steps[t.i].k]) t.i++;
+}
 function curStep(){ return AUTO[T.feat].steps[T.i]; }
 function isListStep(){ return !!(T && T.phase === 'ask' && curStep().k === 'eleves'); }
 
@@ -184,7 +256,8 @@ function storeVal(k, v){
 }
 function askStep(){
   var st = curStep(), chips = [], sug = st.k !== 'eleves' ? dataOf(st.k) : '';
-  if(st.choices) st.choices.forEach(function(c){ chips.push({ l:c, v:c }); });
+  if(st.k === 'matiere' && T.feat === 'fiches') chips = subjectChips();
+  else if(st.choices) st.choices.forEach(function(c){ chips.push({ l:c, v:c }); });
   else if(sug) chips.push({ l:'Garder : ' + sug, v:sug });
   if(st.k === 'eleves'){
     var al = availableList();
@@ -218,6 +291,11 @@ function counts(){
   return { n: list.length, f: list.filter(function(e){ return e.f; }).length };
 }
 function recap(){
+  if(T.feat === 'fiches'){
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• Matière : **' + subjectLabel(T.data.matiere) + '**\n• Titre : **' + T.data.titre + '**\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
+      { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+    return;
+  }
   var c = counts();
   if(T.feat === 'listeAlpha'){
     var s = S();
@@ -237,6 +315,15 @@ async function handleStepText(q, raw){
   if(!T || T.phase !== 'ask') return false;
   var st = curStep();
   if(st.k === 'eleves'){ submitList(raw != null ? raw : q); return true; }
+  if(st.resolve){
+    var rk = st.resolve(q);
+    if(!rk){ say('Je n’ai pas reconnu cette matière. Choisis-en une ci-dessous, ou écris son nom complet.', { chips: subjectChips().concat([{ l:'Annuler', a:'cancel' }]) }); return true; }
+    storeVal(st.k, rk); advance(); return true;
+  }
+  if(st.k === 'titre' && T.feat === 'fiches'){
+    if(q.length < 3){ say('Le titre est trop court. ' + st.q); return true; }
+    storeVal(st.k, q.slice(0, 200)); advance(); return true;
+  }
   if(st.choices && st.choices.indexOf(q.toUpperCase().replace(/\s+/g, '')) < 0 && st.choices.indexOf(q) < 0){
     var m = st.choices.filter(function(c){ return c.toLowerCase() === q.toLowerCase().replace(/\s+/g, ''); })[0];
     if(!m){ say('Choisis une classe parmi : ' + st.choices.join(', ') + '.', { chips: st.choices.map(function(c){ return { l:c, v:c }; }).concat([{ l:'Annuler', a:'cancel' }]) }); return true; }
@@ -244,11 +331,81 @@ async function handleStepText(q, raw){
   }
   if(!q && !st.optional){ say('Cette information est nécessaire pour préparer le PDF. ' + st.q); return true; }
   storeVal(st.k, st.choices ? (st.choices.filter(function(c){ return c.toLowerCase() === q.toLowerCase().replace(/\s+/g, ''); })[0] || q) : q);
+  if(T.feat === 'fiches' && st.k === 'classe' && T.data.matiere && !ficheSubjects(T.data.classe).some(function(m){ return m.key === T.data.matiere; })){
+    delete T.data.matiere; T.i = 0;   // (advance() passera ensuite à la matière)
+  }
   advance(); return true;
 }
 
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
+async function generateFiche(){
+  var d = T.data, key = d.matiere, titre = d.titre, classe = d.classe, label = subjectLabel(key);
+  var retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
+  if(typeof blankFiche !== 'function' || typeof buildFichesMergedPdf !== 'function' || !ficheSubjects(classe).some(function(m){ return m.key === key; })){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.', retry); return; }
+  if(typeof html2pdf === 'undefined' || typeof PDFLib === 'undefined'){ say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retry); return; }
+  try{
+    if(typeof canCreateFiche === 'function' && !canCreateFiche()){ say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
+    if(isPremium() && !sessionHasAssisted()){ say('Le **Mode Assisté** n’est pas inclus dans ton abonnement actuel.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
+  }catch(e){}
+  T.phase = 'work'; busy(true);
+  try{   // comme au choix de la classe dans l'application : le compte retient le groupe de classes utilisé
+    var se0 = getSession(), grp = isCicp(classe) ? 'ci-cp' : 'ce1-cm2';
+    if(se0 && !se0.unlimited && se0.classe !== grp && typeof isPremium === 'function' && isPremium() && typeof syncClasseToAccount === 'function') await syncClasseToAccount(grp);
+  }catch(e){}
+  /* 1. Accès : « Fiches » + « Mode Assisté », vérifiés puis décomptés comme à la création habituelle. */
+  var okGate = true;
+  try{ okGate = await fpbTierFicheGate('assisted', false, true); }catch(e){ console.error(e); }
+  if(!okGate){
+    busy(false);
+    var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
+    if(!gi || !gi.feature){ T.phase = 'recap'; say('Une autre création de fiche est déjà en cours. Réessaie dans un instant.', retry); return; }
+    T = null; syncInput();
+    var ri = gi.info || {}, a = { state: (ri.reason === 'not_in_tier' || ri.limit === 0) ? 'none' : 'out', lim: ri.limit || 0, perDay: (typeof tierFeatureMeta === 'function' && tierFeatureMeta(gi.feature).unit === 'jour') };
+    say(notifyText(FEATS.filter(function(f){ return f.key === gi.feature; })[0] || FEATS.filter(function(f){ return f.key === 'fiches'; })[0], a)); return;
+  }
+  /* 2. Rédaction : même code que l'écran de création (générateur de la matière, puis IA pour les champs rédigés). */
+  var f = null, aiFailed = false;   // (CI-CP : le tableau « Je fais / Nous faisons / Tu fais » est rédigé étape par étape par l'IA)
+  try{
+    f = blankFiche(key, classe);
+    f.header.cours = classe;
+    if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;   // CI-CP : certaines matières ont « thème » au lieu de « titre »
+    f.mode = 'assisted'; f.sortie = 'dactylo';
+    if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
+    else ASSISTED_GENERATORS[key](f);
+    try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
+    await applyAiGeneratedFields(f);
+    if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
+    aiFailed = aiFieldStatus[f.id] === 'error';
+    f.updatedAt = Date.now();
+    fiches.push(f); saveFiches(fiches);
+    try{ await recordFicheCreated(); }catch(e){}
+  }catch(e){
+    console.error(e);
+    busy(false); T.phase = 'recap';
+    say('Je n’ai pas réussi à rédiger la fiche. Tes accès ont déjà été décomptés pour cette création : réessaie, ou crée-la depuis l’écran « Nouvelle fiche ».', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] });
+    return;
+  }
+  /* 3. PDF envoyé dans la conversation. */
+  var blob = null;
+  try{ blob = await buildFichesMergedPdf([f.id]); }catch(e){ console.error(e); }
+  busy(false);
+  try{ await tierRefreshStatus(); }catch(e){}
+  var left = '';
+  try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf('fiches'); left = x.lim < 0 ? ' Tes accès aux fiches sont illimités.' : ' Il te reste **' + x.left + ' accès** aux fiches.'; } }catch(e){}
+  var warn = aiFailed ? '\n\n⚠️ Certains champs n’ont pas pu être rédigés complètement : ouvre la fiche dans ton historique pour les compléter ou les relancer.' : '';
+  T = null; syncInput();
+  var again = { l:'Faire une autre fiche', a:'again-fiche' };
+  if(!blob){
+    say('Ta fiche est **rédigée et enregistrée** dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-la depuis l’historique pour la télécharger.' + left + warn + '\n[[go:history]]', { chips:[ again ] });
+    return;
+  }
+  var fname = ('Fiche_' + classe + '_' + shortSubject(label) + '_' + titre).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
+  var id = 'p' + Date.now();
+  PDFS[id] = { blob: blob, filename: fname };
+  say('Voilà, ta fiche de **' + shortSubject(label) + '** (' + classe + ') « ' + titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.' + left + warn + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+}
 async function generate(){
+  if(T && T.feat === 'fiches') return generateFiche();
   var feat = T.feat, kind = AUTO[feat].kind, s = S(), classe, label, filename;
   if(feat === 'expression'){
     classe = T.data.classe;
@@ -322,15 +479,27 @@ async function showAccesses(){
   });
   say('Voici l’état de tes accès :\n' + lines.join('\n') + '\n[[go:access]]');
 }
-async function runFeature(f, preList){
+async function runFeature(f, preList, rawQ){
   busy(true);
   var a;
   try{ a = await accessOf(f.key); }catch(e){ a = { state:'ok', left:Infinity }; }
+  if(f.key === 'fiches' && (a.state === 'ok')){   // la rédaction en Mode Assisté demande aussi l'accès « Mode Assisté »
+    var a2 = null; try{ a2 = await accessOf('assiste'); }catch(e){}
+    if(a2 && (a2.state === 'none' || a2.state === 'out')){ busy(false); say(notifyText(featByKey('assiste'), a2)); return; }
+  }
   busy(false);
   if(a.state === 'nologin'){ say('Pour que je t’aide, il faut un compte : mes tâches utilisent les accès de ton compte.\n[[go:login]]\n[[go:subscribe]]'); return; }
   if(a.state === 'none' || a.state === 'out'){ say(notifyText(f, a)); return; }
   if(f.auto && AUTO[f.key]){
-    if(!window.LC || (f.key === 'expression' && !window.EE)){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+    if(f.key !== 'fiches' && (!window.LC || (f.key === 'expression' && !window.EE))){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+    if(f.key === 'fiches'){
+      if(typeof SUBJECTS === 'undefined' || typeof ASSISTED_GENERATORS === 'undefined' || typeof blankFiche !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+      T = { feat:'fiches', i:0, phase:'ask', data:{}, preList:null };
+      prefillFiche(T, rawQ);
+      say('C’est d’accord, je rédige ta **fiche en Mode Assisté**. ' + leftText(a) + ' Je te demande quelques informations (classe, matière, titre), puis je te l’envoie en PDF. Elle sera aussi dans ton historique de fiches.');
+      if(T.i >= AUTO.fiches.steps.length){ T.phase = 'recap'; recap(); } else askStep();
+      return;
+    }
     loadStored();
     T = { feat:f.key, i:0, phase:'ask', data:{}, preList: (preList && preList.length) ? preList : null };
     say('C’est d’accord, je prépare ton **' + AUTO[f.key].label + '**. ' + leftText(a) + ' Je te demande quelques informations, puis je t’envoie le PDF à télécharger (l’accès sera décompté et le PDF ira dans ton historique).');
@@ -347,6 +516,7 @@ function runAction(a){
   if(a === 'other-ee'){ runFeature(featByKey('expression'), PL); return; }
   if(a === 'other-liste'){ runFeature(featByKey('listeAlpha'), PL); return; }
   if(a === 'again'){ runFeature(featByKey('listeAlpha')); return; }
+  if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(!T) return;
   if(a === 'keep'){ var al = availableList(); if(al.length) useList(al); }
   else if(a === 'skip'){ storeVal(curStep().k, ''); advance(); }
@@ -414,13 +584,13 @@ window.MKT = {
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       if(detectFeature(q) || ACCESS_RE.test(q)) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
-      else { user(q); say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+      else { user(q); say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     if(T){
-      var isList = isListStep();
+      var isList = isListStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       /* Question libre pendant une tâche : réponse du serveur d'aide, puis Mr KINVOS reprend la tâche (resume). */
-      if(!isList && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
+      if(!isList && !isTitle && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
       /* La liste des élèves n'est jamais recopiée dans la conversation (elle partirait au serveur d'aide avec l'historique). */
       user(isList ? '📋 Liste de classe envoyée' : q);
       await handleStepText(q, raw);
@@ -438,7 +608,7 @@ window.MKT = {
     if(ACCESS_RE.test(q) && q.length < 160){ user(q); await showAccesses(); return true; }
     var f = detectFeature(q);
     if(!f) return false;
-    user(q); await runFeature(f); return true;
+    user(q); await runFeature(f, null, q); return true;
   },
   /* Après une réponse libre du serveur d'aide : Mr KINVOS reprend la tâche en cours. */
   resume: function(){
