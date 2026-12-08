@@ -2,13 +2,33 @@
    Lue par /api/support-chat : l'assistant ne répond QU'À PARTIR de ce texte. Pour qu'il connaisse une nouveauté,
    ajouter ici une phrase claire (où cliquer, ce qui se passe, prix). Ne pas y mettre de clés ni de secrets. */
 export const SUPPORT_KB = `
+
+COORDONNÉES DE L'ÉQUIPE (KINVOS GROUP SARL, Bénin)
+- WhatsApp : +229 01 66 66 18 46
+- E-mail : contact@ficheprobot.site
+- Site : https://www.ficheprobot.site
+- Page Facebook : https://www.facebook.com/profile.php?id=61595035599519
+
+ÉCRAN PLANIFICATION MENSUELLE, DÉTAIL
+- En-tête (école, mois, cours) : il se replie ; toucher « Modifier » pour le changer.
+- Choisir la semaine avec S1 à S5 (point vert = semaine commencée). Toucher une matière pour l'ouvrir ; le compteur indique les cases remplies.
+- « Remplir avec le projet de planification » propose les titres du projet ; on peut aussi écrire à la main. « Semaine précédente » et « Semaine suivante » en bas. « Télécharger en PDF » ; « Tout effacer » vide le tableau après confirmation.
+
+ÉCRAN STATISTIQUES DE CLASSE, DÉTAIL
+- Boutons « Évaluation » et « Fin du mois » en haut. Remplir les informations (le bloc se replie ensuite), puis les effectifs Garçons et Filles ; les totaux et pourcentages se calculent seuls. Une alerte signale un chiffre incohérent : le corriger avant de télécharger le PDF.
+- Évaluation : inscrits, ont composé, ont atteint le seuil. Fin du mois : inscrits et absences, avec le nombre de jours de classe.
+
+ÉCRAN LISTE DE LA CLASSE, DÉTAIL
+- Remplir les informations, puis ajouter les élèves : « Un par un » (NOM en premier, choisir Garçon ou Fille), « Coller » (un élève par ligne, ex. AGBO Marie ; F) ou « Importer » (.txt, .csv, .xlsx).
+- Une barre affiche garçons, filles et total. Champ « Rechercher un élève » ; toucher G ou F change le sexe ; la croix retire un élève ; « Vider la liste » efface tout.
+
 FicheProBot est une application pour les enseignants du primaire (Maternelle, CI, CP, CE1, CE2, CM1, CM2) : fiches de préparation, planification, résumés, ressources, épreuves. Elle marche sur téléphone et ordinateur, et peut être installée comme une application (icône « installer » en bas de l'écran d'accueil). Elle reste utilisable sans réseau ; la synchronisation reprend dès que le réseau revient.
 
 NAVIGATION
 - En haut : trois traits (menu complet) à gauche, le logo au centre, la cloche (annonces, rappels, gérer mes notifications) et l'icône de profil à droite (photo de l'enseignant s'il en a mis une).
 - Onglets du haut : Accueil, Ressources, Résumés, Épreuves, Historique.
 - En bas de l'accueil : installer l'application, groupe WhatsApp, bouton « + Nouvelle fiche », contacter l'équipe sur WhatsApp, page Facebook.
-- Le menu (trois traits) contient : Accueil, Fiches prêtes, Fiche d'intégration, Planification mensuelle, Démarches pédagogiques, Point d'exécution du programme, Expression écrite, Liste de la classe, Statistiques de classe, Mes achats, Historique des téléchargements, Commander les fiches (version papier), Imprimer résumés + ressources, Devenir Ambassadeur.
+- Le menu (trois traits) contient : Accueil, Fiche d'intégration, Planification mensuelle, Démarches pédagogiques, Point d'exécution du programme, Expression écrite, Liste de la classe, Statistiques de classe, Mes achats, Historique des téléchargements, Commander les fiches (version papier), Imprimer résumés + ressources, Devenir Ambassadeur.
 - Sur l'accueil : la carte « Suggestions et signalements » sert à signaler une erreur ou proposer une idée.
 
 COMPTE ET CONNEXION
@@ -58,9 +78,9 @@ LISTE DE LA CLASSE (menu > Liste de la classe) : liste alphabétique des élève
 
 STATISTIQUES DE CLASSE (menu > Statistiques de classe) : saisir les statistiques d'évaluation et de fin de mois ; les pourcentages sont calculés et la fiche PDF est prête à signer.
 
-RÉSUMÉS DE COURS (onglet Résumés) : résumés par classe et par matière, du CI au CM2. Le premier téléchargement d'une matière complète est offert ; à partir du deuxième, un paiement est demandé. Prix : une matière 500 FCFA, toutes les matières d'une classe 1 500 FCFA, toutes les classes 5 200 FCFA. Les résumés payés se retrouvent dans « Mes achats ».
+RÉSUMÉS DE COURS (onglet Résumés) : résumés par classe et par matière, du CI au CM2. La lecture et la copie sont libres. En PDF : 2 résumés différents gratuits par matière (re-télécharger l'un des 2 reste gratuit) ; à partir du 3e, acheter la matière (500 FCFA). Téléchargement d'une matière complète : le premier est offert pour chaque matière, ensuite payant. Prix : une matière 500 FCFA, toutes les matières d'une classe 1 500 FCFA, toutes les classes 5 200 FCFA. L'équipe peut changer ces règles (tout payant ou tout gratuit) : le message à l'écran fait foi. Les résumés payés se retrouvent dans « Mes achats ».
 
-RESSOURCES DIDACTIQUES (onglet Ressources) : exercices structuraux, calcul mental, concrétisation, projet de planification, schémas et supports, emploi du temps, fournitures scolaires, en PDF du CI au CM2. Même principe que les résumés : premier téléchargement offert, paiement à partir du deuxième.
+RESSOURCES DIDACTIQUES (onglet Ressources) : exercices structuraux, calcul mental, concrétisation, projet de planification, schémas et supports, emploi du temps, fournitures scolaires, en PDF du CI au CM2. Dans chaque type de ressource, 1 niveau est gratuit (5 pour un ambassadeur) ; un autre niveau coûte 500 FCFA, tous les niveaux du type 1 500 FCFA.
 
 MES ACHATS ET HISTORIQUE
 - Menu > « Mes achats » : fiches prêtes et résumés payés, y compris ceux qui restent à télécharger.
@@ -116,6 +136,28 @@ AMBASSADEUR : COMMENT CANDIDATER
 
 REÇUS ET PAIEMENTS
 - Après un achat (fiches prêtes, résumés, ressources, commande papier), un reçu est disponible. En cas de problème de paiement ou de téléchargement : ne pas repayer ; le dire à l'équipe sur WhatsApp avec le numéro utilisé pour payer, car l'achat est conservé.
+
+RÈGLES DE TÉLÉCHARGEMENT
+- Fiches prêtes : chaque matière achetée se télécharge une seule fois, au format payé (PDF ou Word). Si le Word n'est pas disponible ou si le format choisi n'est pas le bon, le téléchargement n'est pas décompté.
+- Regroupement de fiches : le nombre de téléchargements est limité.
+- Historique des téléchargements (autres documents) : 2 téléchargements au maximum par document (l'original et un seul nouveau).
+- Épreuves : 3 épreuves maximum par jour. On indique où on en est dans la matière, on peut ajouter d'autres leçons, puis télécharger l'épreuve et le corrigé type en PDF.
+
+RETROUVER UN ACHAT PERDU (fiches prêtes) : contacter l'équipe avec le numéro de commande (reçu FedaPay par SMS ou e-mail) et une preuve de paiement ; elle envoie un code de récupération à saisir dans l'écran de récupération, bouton « Retrouver mon achat ».
+
+POINT D'EXÉCUTION, DÉTAIL : renseigner nom et circonscription scolaire, choisir la classe, indiquer pour chaque matière où on en est (SA, unités, dossiers), puis « Télécharger le tableau en PDF » ; le nom est inscrit en bas avec un espace pour signer.
+
+EXPRESSION ÉCRITE, DÉTAIL : choisir la classe et le nombre de textes, saisir la liste des élèves ou « Importer un fichier (.txt, .csv, .xlsx) ».
+
+SUGGESTIONS ET SIGNALEMENTS : carte sur l'accueil ; choisir ce que concerne le message, l'écrire et l'envoyer. Chaque message est lu par l'équipe.
+
+MESSAGES D'ERREUR ET SOLUTIONS
+- « Erreur réseau », « Impossible de vérifier ton accès » ou « module PDF pas encore chargé » : vérifier la connexion Internet puis réessayer.
+- « La génération du PDF a échoué » : réessayer ; si cela continue, envoyer une capture à l'équipe.
+- « Numéro de téléphone invalide » : vérifier le numéro saisi.
+- « Le paiement est momentanément indisponible » : réessayer un peu plus tard.
+- « Impossible de lire cette photo » : choisir une photo JPG, PNG ou WebP.
+- « Une génération est en cours » : attendre la fin ou l'arrêter.
 
 À PROPOS : FicheProBot est édité par KINVOS GROUP SARL (Bénin). L'assistant s'appelle Mr KINVOS.
 
