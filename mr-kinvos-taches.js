@@ -23,6 +23,14 @@
   que l'écran de création (générateur de la matière + IA), l'enregistre dans l'historique des fiches (elle reste modifiable) et
   envoie le PDF dans la conversation.
 
+  FORME DE LA FICHE (décembre 2026) : après le titre, Mr KINVOS demande « Dactylographie ou Manuscrite ? » (CE1 à CM2 ; question sautée pour
+  CI et CP, dont le format manuscrit n'existe pas). Le choix règle f.sortie, comme l'écran « Quelle forme de fiche ? » du Mode Assisté.
+  Si l'enseignant l'a déjà dit dans sa demande (« fiche manuscrite de… »), la question n'est pas reposée.
+
+  MÊME RENDU QUE L'APPLICATION : le PDF passe par buildFichesMergedPdf (même mise en page que l'export de l'écran fiche). Comme dans l'application :
+  le nom de l'enseignant (« Par : » + filigrane) est demandé s'il manque ; la date d'élaboration est inscrite ; les résumés de cours sont chargés
+  avant la rédaction et le champ « Résumé » est rempli d'après le titre (si aucun ne correspond, Mr KINVOS propose de choisir le résumé de la leçon).
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
@@ -172,7 +180,8 @@ var AUTO = {
 };
 /* ---- Rédaction de fiches (Mode Assisté) : matières proposées = celles de CE1–CM2 qui ont un générateur assisté ---- */
 var FICHE_CLASSES = ['CI','CP','CE1','CE2','CM1','CM2'];
-var FICHE_EXCLUDE = ['chant','poesie','conte','cicpChant','cicpPoesie','cicpConte'];   // le texte du chant / de la poésie / du conte doit être saisi par l'enseignant dans la fiche
+var TEXTE_MAT = { chant:'les **paroles du chant**', poesie:'le **texte du poème**', conte:'le **texte du conte** (ou son résumé)' };
+var FICHE_EXCLUDE = ['cicpChant','cicpPoesie','cicpConte'];   // le texte du chant / de la poésie / du conte doit être saisi par l'enseignant dans la fiche
 function isCicp(c){ return c === 'CI' || c === 'CP'; }
 function norm(x){ return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 function ficheSubjects(classe){
@@ -225,17 +234,36 @@ AUTO.fiches = {
   steps: [
     { k:'classe',  q:'Pour quelle classe est la fiche ?', choices: FICHE_CLASSES },
     { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.', resolve: function(q){ return findSubjectIn(q, T && T.data && T.data.classe); } },
-    { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)' }
+    { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)' },
+    /* Chant, poésie, conte : le texte vient de l'enseignant, jamais de l'IA. */
+    { k:'texte', q:'', skip: function(){ return !(T && T.data && TEXTE_MAT[T.data.matiere]); } },
+    /* Forme de la fiche (comme l'écran « Quelle forme de fiche ? ») : seulement CE1 à CM2 — le format manuscrit n'existe pas pour CI et CP. */
+    { k:'sortie',  q:'Tu veux ta fiche en **Dactylographie** (fiche tapée, prête à imprimer) ou **Manuscrite** (fiche à écrire à la main, sur papier à carreaux) ?',
+      choices: ['Dactylographie','Manuscrite'], skip: function(){ return isCicp(T && T.data && T.data.classe); } },
+    /* Nom écrit à côté de « Par : » et en filigrane : demandé seulement si le compte n'en a pas (comme l'application au téléchargement). */
+    { k:'nom', q:'Quel est ton **nom et prénom** ? Il sera écrit à côté de « Par : » et en filigrane sur ta fiche.', skip: function(){ return knownNameOk(); } }
   ]
 };
+function sortieOf(q){
+  var t = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if(/manuscri|a la main|ecrit(e)? a la main/.test(t)) return 'Manuscrite';
+  if(/dactylo|\btapee?s?\b|ordinateur/.test(t)) return 'Dactylographie';
+  return '';
+}
+function knownNameOk(){
+  try{ return String(typeof knownTeacherName === 'function' ? knownTeacherName() : '').trim().length >= 2; }catch(e){ return false; }
+}
+function stepSkipped(st){ try{ return !!(st && st.skip && st.skip()); }catch(e){ return false; } }
 function prefillFiche(t, q){
   var m = /(?:^|[^A-Za-z0-9])(CE1|CE2|CM1|CM2)(?![A-Za-z0-9])/i.exec(q || '') || /(?:^|[^A-Za-z0-9])(CI|CP)(?![A-Za-z0-9-])/.exec(q || '');
   if(m) t.data.classe = m[1].toUpperCase();
   var k = findSubjectIn(q, t.data.classe); if(k) t.data.matiere = k;
+  var so = sortieOf(q); if(so) t.data.sortie = so;
   var steps = AUTO.fiches.steps; t.i = 0;
-  while(t.i < steps.length && t.data[steps[t.i].k]) t.i++;
+  while(t.i < steps.length && (t.data[steps[t.i].k] || stepSkipped(steps[t.i]))) t.i++;
 }
 function curStep(){ return AUTO[T.feat].steps[T.i]; }
+function isTextStep(){ return !!(T && T.phase === 'ask' && curStep().k === 'texte'); }
 function isListStep(){ return !!(T && T.phase === 'ask' && curStep().k === 'eleves'); }
 
 /* Liste déjà connue (envoyée plus tôt, enregistrée par l'outil « Liste de la classe » ou par le cahier). */
@@ -266,11 +294,13 @@ function askStep(){
   }
   if(st.optional) chips.push({ l:'Passer', a:'skip' });
   chips.push({ l:'Annuler', a:'cancel' });
-  say(st.q, { chips: chips, fileBtn: st.k === 'eleves' });
+  var qq = st.k === 'texte' ? 'Envoie-moi ' + TEXTE_MAT[T.data.matiere] + ' : écris ou colle le texte ici, ou importe un fichier (photo, PDF, Word, .txt).' : st.q;
+  say(qq, { chips: chips, fileBtn: st.k === 'eleves' || st.k === 'texte' });
 }
 function advance(){
   T.i++;
   var steps = AUTO[T.feat].steps;
+  while(T.i < steps.length && stepSkipped(steps[T.i])) T.i++;
   if(T.i >= steps.length){ T.phase = 'recap'; recap(); return; }
   if(steps[T.i].k === 'eleves' && T.preList && T.preList.length){ var l = T.preList; T.preList = null; useList(l); return; }   // liste déjà envoyée : on ne la redemande pas
   askStep();
@@ -292,7 +322,7 @@ function counts(){
 }
 function recap(){
   if(T.feat === 'fiches'){
-    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• Matière : **' + subjectLabel(T.data.matiere) + '**\n• Titre : **' + T.data.titre + '**\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• Matière : **' + subjectLabel(T.data.matiere) + '**\n• Titre : **' + T.data.titre + '**' + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + (T.data.nom ? '\n• Nom : **' + T.data.nom + '**' : '') + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
       { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
     return;
   }
@@ -315,6 +345,21 @@ async function handleStepText(q, raw){
   if(!T || T.phase !== 'ask') return false;
   var st = curStep();
   if(st.k === 'eleves'){ submitList(raw != null ? raw : q); return true; }
+  if(st.k === 'texte'){
+    var tx = String(raw != null ? raw : q).replace(/\r/g, '').trim();
+    if(tx.length < 10){ say('Le texte est trop court. Envoie-le en entier.', { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true }); return true; }
+    storeVal('texte', tx); advance(); return true;
+  }
+  if(st.k === 'nom'){
+    var nm = clean(q).replace(/\s+/g, ' ');
+    if(nm.length < 2){ say('Il me faut ton nom (2 lettres minimum). ' + st.q); return true; }
+    storeVal('nom', nm.slice(0, 80)); advance(); return true;
+  }
+  if(st.k === 'sortie'){
+    var sv = sortieOf(q);
+    if(!sv){ say('Je n’ai pas compris. Choisis la forme de ta fiche :', { chips:[ { l:'Dactylographie', v:'Dactylographie' }, { l:'Manuscrite', v:'Manuscrite' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+    storeVal('sortie', sv); advance(); return true;
+  }
   if(st.resolve){
     var rk = st.resolve(q);
     if(!rk){ say('Je n’ai pas reconnu cette matière. Choisis-en une ci-dessous, ou écris son nom complet.', { chips: subjectChips().concat([{ l:'Annuler', a:'cancel' }]) }); return true; }
@@ -343,6 +388,27 @@ async function generateFiche(){
   var retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
   if(typeof blankFiche !== 'function' || typeof buildFichesMergedPdf !== 'function' || !ficheSubjects(classe).some(function(m){ return m.key === key; })){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.', retry); return; }
   if(typeof html2pdf === 'undefined' || typeof PDFLib === 'undefined'){ say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retry); return; }
+  /* Résumé : comme dans l'application, les résumés de cours sont chargés en entier AVANT la rédaction ; si aucun ne correspond au
+     titre, l'enseignant choisit celui de sa leçon (ou continue sans). */
+  if(!isCicp(classe) && !T.resumeDone){
+    try{
+      busy(true); try{ await ensureResumesLoaded(); }catch(e){} busy(false);
+      var tmp = blankFiche(key, classe); tmp.header.cours = classe; tmp.header.titre = titre;
+      if(findResumeItem(tmp) && Array.isArray(resumesCache)){
+        var mt = findResumeForFiche(tmp);
+        if(mt && !mt.text){ T.resumeId = mt.r.id; }   // le titre est une partie d'un résumé sans partie identifiable : résumé complet
+        else if(!mt){
+          var cands = sortResumes(resumeCandidatesFor(tmp));
+          if(cands.length){
+            T.phase = 'recap';
+            say('Aucun résumé ne correspond exactement à ce titre. **Choisis le résumé de ta leçon** (il sera repris dans le champ « Résumé » de ta fiche) :',
+              { chips: cands.slice(0, 14).map(function(r){ return { l: r.titre, a: 'resume:' + r.id }; }).concat([ { l:'Sans résumé (je le saisirai moi-même)', a:'resume:none' }, { l:'Annuler', a:'cancel' } ]) });
+            return;
+          }
+        }
+      }
+    }catch(e){ busy(false); console.error(e); }
+  }
   try{
     if(typeof canCreateFiche === 'function' && !canCreateFiche()){ say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
     if(isPremium() && !sessionHasAssisted()){ say('Le **Mode Assisté** n’est pas inclus dans ton abonnement actuel.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
@@ -369,13 +435,22 @@ async function generateFiche(){
     f = blankFiche(key, classe);
     f.header.cours = classe;
     if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;   // CI-CP : certaines matières ont « thème » au lieu de « titre »
-    f.mode = 'assisted'; f.sortie = 'dactylo';
+    f.mode = 'assisted'; f.sortie = (d.sortie === 'Manuscrite' && !isCicp(classe)) ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS (CI/CP : toujours dactylographiée)
     if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
     else ASSISTED_GENERATORS[key](f);
+    if(String(f.header.enseignant || '').trim().length < 2){ var nm0 = d.nom || (typeof knownTeacherName === 'function' ? knownTeacherName() : ''); if(nm0) f.header.enseignant = nm0; }   // nom de l'enseignant (« Par : » + filigrane)
+    f._withDate = true;   // « Fiche élaborée le … » / cellule Date remplie, même sur le compte administrateur
+    if(T.resumeId && !isCicp(classe)){
+      var rr = (resumesCache || []).filter(function(x){ return x.id === T.resumeId; })[0], ri2 = findResumeItem(f);
+      if(rr && ri2){ ri2.consignes = stripResumeStars(rr.texte).trim(); ri2._resumeManual = rr.id; }
+    }
     try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
+    var putTexte = function(){ if(!TEXTE_MAT[key] || !d.texte) return; (f.phases || []).forEach(function(p){ p.items.forEach(function(it){ if(/: texte du (poème|conte|chant)$/.test(it.label || '')) it.consignes = d.texte; }); }); };
+    putTexte();
     await applyAiGeneratedFields(f);
     if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
     aiFailed = aiFieldStatus[f.id] === 'error';
+    putTexte();
     f.updatedAt = Date.now();
     fiches.push(f); saveFiches(fiches);
     try{ await recordFicheCreated(); }catch(e){}
@@ -518,6 +593,7 @@ function runAction(a){
   if(a === 'again'){ runFeature(featByKey('listeAlpha')); return; }
   if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(!T) return;
+  if(a.indexOf('resume:') === 0){ var rid = a.slice(7); T.resumeDone = true; if(rid !== 'none'){ T.resumeId = rid; } generate(); return; }
   if(a === 'keep'){ var al = availableList(); if(al.length) useList(al); }
   else if(a === 'skip'){ storeVal(curStep().k, ''); advance(); }
   else if(a === 'blank'){ T.data.names = []; T.phase = 'recap'; recap(); }
@@ -548,17 +624,78 @@ function decodeBuf(buf){
   try{ return new TextDecoder('windows-1252').decode(buf); }catch(e){}
   return new TextDecoder().decode(buf);
 }
+function loadLib(url, name){
+  if(window[name]) return Promise.resolve();
+  return new Promise(function(res, rej){
+    var sc = document.createElement('script'); sc.src = url;
+    sc.onload = function(){ res(); }; sc.onerror = function(){ sc.remove(); rej(new Error(name)); };
+    document.head.appendChild(sc);
+  });
+}
+async function readDocx(buf){
+  await loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js', 'mammoth');
+  var r = await mammoth.convertToHtml({ arrayBuffer: buf });
+  var doc = new DOMParser().parseFromString(r.value, 'text/html');
+  var out = [];
+  doc.body.querySelectorAll('tr, p, li, h1, h2, h3').forEach(function(el){
+    if(el.tagName === 'TR') out.push(Array.prototype.map.call(el.cells, function(c){ return clean(c.textContent); }).join('\t'));
+    else if(!el.closest('tr')) out.push(el.textContent);
+  });
+  return out.join('\n');
+}
+async function readPdf(buf){
+  var base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadLib(base + 'pdf.min.js', 'pdfjsLib');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  var doc = await pdfjsLib.getDocument({ data: buf }).promise, out = [];
+  for(var n = 1; n <= Math.min(doc.numPages, 10); n++){
+    var c = await (await doc.getPage(n)).getTextContent(), y = null, line = '';
+    c.items.forEach(function(it){
+      var iy = Math.round(it.transform[5]);
+      if(y !== null && Math.abs(iy - y) > 3){ out.push(line); line = ''; }
+      line += (line ? ' ' : '') + it.str; y = iy;
+    });
+    out.push(line);
+  }
+  return out.map(clean).filter(Boolean).join('\n');
+}
+async function readPhoto(file){
+  await loadLib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract');
+  var r = await Tesseract.recognize(file, 'fra');
+  return String(r.data.text || '').trim();
+}
+/* Photo : le texte lu est placé dans la zone de saisie pour que l'enseignant le corrige avant de l'envoyer. */
+function toInput(txt){
+  setTimeout(function(){ var i = document.getElementById('hpInput'); if(i){ i.removeAttribute('maxlength'); i.value = txt; i.focus(); } }, 50);
+}
 function pickFile(){
-  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.csv,.xlsx,.xls,text/plain,text/csv'; inp.style.display = 'none';
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.csv,.xlsx,.xls,.docx,.pdf,image/*'; inp.style.display = 'none';
   inp.onchange = async function(){
-    var f = inp.files && inp.files[0]; inp.remove(); if(!f || !isListStep()) return;
+    var f = inp.files && inp.files[0]; inp.remove();
+    if(!f || !(isListStep() || isTextStep())) return;
+    var task = T, step = T.i, again = { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true };
+    var photo = /^image\//.test(f.type), txt = '';
     try{
-      var buf = await f.arrayBuffer(), txt;
-      if(/\.xlsx?$/i.test(f.name)){ await loadSheetJS(); var wb = XLSX.read(buf, { type:'array' }); txt = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS:'\t', blankrows:false }); }
-      else txt = decodeBuf(buf);
+      if(photo){ say('Je lis ta photo, patiente un instant…'); busy(true); txt = await readPhoto(f); }
+      else {
+        busy(true);
+        var buf = await f.arrayBuffer();
+        if(/\.xlsx?$/i.test(f.name)){ await loadSheetJS(); var wb = XLSX.read(buf, { type:'array' }); txt = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS:'\t', blankrows:false }); }
+        else if(/\.docx$/i.test(f.name)) txt = await readDocx(buf);
+        else if(/\.pdf$/i.test(f.name)) txt = await readPdf(buf);
+        else if(/\.(txt|csv)$/i.test(f.name)) txt = decodeBuf(buf);
+        else throw new Error('format');
+      }
+      busy(false);
+      if(T !== task || T.i !== step || T.phase !== 'ask') return;   // tâche annulée ou avancée pendant la lecture
+      if(!txt.trim()){ say('Je n’ai trouvé aucun texte dans ce fichier. S’il s’agit d’un document scanné, envoie une **photo** nette de la page.', again); return; }
+      if(photo){ say('Voici le texte lu sur ta photo, placé dans la zone de saisie. **Vérifie et corrige** les noms ou les mots, puis envoie.', again); toInput(txt); return; }
       user('📎 ' + f.name);
-      submitList(txt);
-    }catch(e){ console.error(e); say('Je n’ai pas pu lire ce fichier. Colle plutôt la liste ici, un élève par ligne.', { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true }); }
+      if(isListStep()) submitList(txt); else await handleStepText(clean(txt), txt);
+    }catch(e){
+      console.error(e); busy(false);
+      say('Je n’ai pas pu lire ce fichier (format non pris en charge ou réseau). Formats acceptés : photo, PDF, Word (.docx), Excel, .txt, .csv. Tu peux aussi coller le texte ici.', again);
+    }
   };
   document.body.appendChild(inp); inp.click();
 }
@@ -587,12 +724,12 @@ window.MKT = {
       else { user(q); say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     if(T){
-      var isList = isListStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
+      var isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       /* Question libre pendant une tâche : réponse du serveur d'aide, puis Mr KINVOS reprend la tâche (resume). */
-      if(!isList && !isTitle && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
+      if(!isList && !isText && !isTitle && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
       /* La liste des élèves n'est jamais recopiée dans la conversation (elle partirait au serveur d'aide avec l'historique). */
-      user(isList ? '📋 Liste de classe envoyée' : q);
+      user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : q);
       await handleStepText(q, raw);
       return true;
     }

@@ -13724,7 +13724,7 @@ function fpbHelpExtraHtml(m, i){
   const last = (i === fpbHelpHist.length - 1);
   let h = '';
   if(m.pdfId && window.MKT && MKT.hasPdf(m.pdfId)) h += `<div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.download('${m.pdfId}')">⬇️ Télécharger le PDF</button></div>`;
-  if(last && m.fileBtn) h += `<div class="hp-acts"><button type="button" class="hp-go" onclick="MKT.pickFile()">📎 Importer un fichier (.txt, .csv, .xlsx)</button></div>`;
+  if(last && m.fileBtn) h += `<div class="hp-acts"><button type="button" class="hp-go" onclick="MKT.pickFile()">📎 Importer un fichier (photo, PDF, Word, Excel)</button></div>`;
   if(last && m.chips && m.chips.length) h += `<div class="hp-acts">${m.chips.map((c, k) => `<button type="button" class="hp-go" onclick="fpbHelpChip(${k})">${escapeHtml(c.l)}</button>`).join('')}</div>`;
   return h;
 }
@@ -18779,7 +18779,7 @@ async function buildSingleFichePdfVector(f){
   const session = getSession();
   const hideUnite = f.subjectKey === MATIERE_DOSSIER_SEULE || MATIERES_SANS_UNITE.includes(f.subjectKey);
   const hideDossier = f.subjectKey !== MATIERE_DOSSIER_SEULE;
-  const noDate = !!(session && session.unlimited && !session.ambassador);
+  const noDate = !!(session && session.unlimited && !session.ambassador) && !f._withDate;   // (fiches rédigées par Mr KINVOS : toujours datées)
   const images = await window.FPBVector.prepareImages(f);        // images des lignes (échec → ancien rendu)
   window.FPBVector.build(pdf, f, { hideDossier, hideUnite, images, dateText: noDate ? '' : formatDateFR(new Date()) });
   {
@@ -18821,7 +18821,7 @@ async function buildFichePdfManuscrite(f){
   const session = getSession();
   const hideUnite = f.subjectKey === MATIERE_DOSSIER_SEULE || MATIERES_SANS_UNITE.includes(f.subjectKey);
   const hideDossier = f.subjectKey !== MATIERE_DOSSIER_SEULE;
-  const noDate = !!(session && session.unlimited && !session.ambassador);
+  const noDate = !!(session && session.unlimited && !session.ambassador) && !f._withDate;   // (fiches rédigées par Mr KINVOS : toujours datées)
   window.FPBManuscrit.build(pdf, f, { hideDossier, hideUnite, images, dateText: noDate ? '' : formatDateFR(new Date()) });
   {
     const wmName = ((f.header && f.header.enseignant) || '').trim() || downloadNameToStamp();
