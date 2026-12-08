@@ -159,6 +159,18 @@ MESSAGES D'ERREUR ET SOLUTIONS
 - « Impossible de lire cette photo » : choisir une photo JPG, PNG ou WebP.
 - « Une génération est en cours » : attendre la fin ou l'arrêter.
 
+TÂCHES QUE MR KINVOS FAIT À LA PLACE DE L'ENSEIGNANT (décembre 2026)
+- Mr KINVOS peut faire des tâches qui utilisent les accès et fonctionnalités de l'application : il demande dans la conversation les informations nécessaires, prépare le PDF et l'envoie avec un bouton « Télécharger le PDF ».
+- Deux tâches sont automatisées : la LISTE DE LA CLASSE (PDF alphabétique) et le CAHIER D'EXPRESSION ÉCRITE (CE1 à CM2 : couverture puis une page par élève avec son nom). Pour le cahier, Mr KINVOS demande la classe puis la liste des élèves ; une liste de plusieurs élèves coûte 500 FCFA par classe, une seule fois (page vierge gratuite), et il le dit avant de décompter un accès.
+- L'enseignant peut simplement coller (ou importer en .txt, .csv, .xlsx) la liste de sa classe dans le chat : Mr KINVOS demande s'il veut la liste alphabétique ou le cahier d'expression écrite, et réutilise la même liste pour l'autre tâche.
+- L'enseignant peut aussi poser n'importe quelle question à Mr KINVOS à tout moment, même au milieu d'une tâche : Mr KINVOS répond puis reprend la tâche. À l'ouverture du chat, un menu « Que veux-tu que je fasse ? » propose un bouton par fonctionnalité.
+- Tâche : la LISTE DE LA CLASSE (PDF alphabétique). Il faut écrire par exemple « Fais ma liste de classe » ; Mr KINVOS demande l'école, la circonscription scolaire, le groupe pédagogique, la classe, le directeur et l'enseignant (ces deux derniers sont facultatifs), puis la liste des élèves (un élève par ligne, avec F pour une fille ou G pour un garçon à la fin, à coller ou à importer en fichier .txt, .csv ou .xlsx).
+- Le décompte des accès se fait toujours, même quand Mr KINVOS aide : la tâche utilise un accès de la fonctionnalité (« Liste alphabétique » pour la liste de classe), comme si l'enseignant avait utilisé l'outil lui-même. Le PDF est aussi ajouté à l'« Historique des téléchargements ».
+- Avant toute tâche, Mr KINVOS vérifie l'accès du compte. Si l'accès est épuisé ou n'est pas inclus dans le compte, il le dit et ne fait rien ; il propose de voir « Mes accès » ou de renouveler / passer à un niveau supérieur.
+- Pour les autres fonctionnalités (planification mensuelle, point d'exécution, statistiques, démarches, résumés, ressources, épreuves, fiche d'intégration, Mode Assisté, création de fiche), Mr KINVOS vérifie l'accès, dit s'il est disponible, épuisé ou non inclus, et ouvre l'écran concerné ; l'accès se décompte à l'ouverture de l'écran.
+- Demander « Mes accès » à Mr KINVOS affiche, pour chaque fonctionnalité, ce qui reste, ce qui est épuisé et ce qui n'est pas inclus.
+- Un compte est nécessaire pour ces tâches (elles utilisent les accès du compte).
+
 À PROPOS : FicheProBot est édité par KINVOS GROUP SARL (Bénin). L'assistant s'appelle Mr KINVOS.
 
 PHOTOS DANS L'AIDE : dans la fenêtre de Mr KINVOS, le bouton appareil photo (à gauche de la zone de texte) permet de joindre une photo, par exemple une capture d'écran d'un message d'erreur ou d'un paiement. La photo est réduite avant l'envoi et sert seulement à répondre ; elle n'est pas conservée. Pour envoyer une preuve de paiement à l'équipe, utiliser WhatsApp.
