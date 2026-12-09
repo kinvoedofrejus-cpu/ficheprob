@@ -167,6 +167,8 @@ async function consumeAccess(feat){
 /* ------------------------------------------------------------------ */
 var T = null;                      // tâche automatisée en cours { feat, i, phase }
 var PDFS = {};                     // id -> { blob, filename } (en mémoire seulement)
+/* Prénom de l'enseignant connecté, précédé d'une espace (« Voilà Gautier, … »), ou vide. */
+function hi(){ try{ var n = (typeof fpbHelpFirstName === 'function') ? fpbHelpFirstName() : ''; return n ? ' ' + n : ''; }catch(e){ return ''; } }
 function say(text, extra){ fpbHelpPush('bot', text, extra); syncInput(); }
 function user(text){ fpbHelpPush('user', text); }
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
@@ -635,7 +637,7 @@ async function deliver(got, o){
   var left = '';
   if(o.gated){ try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf(o.feat); left = x.lim < 0 ? ' Tes accès sont illimités.' : (x.left === 0 ? ' Tu as maintenant **épuisé** tous tes accès à cette fonctionnalité.' : ' Il te reste **' + x.left + ' accès** à cette fonctionnalité.'); } }catch(e){} }
   T = null; syncInput();
-  say('Voilà, ton PDF est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger. Il est aussi dans ton **historique des téléchargements**' + (o.gated ? ', et l’accès a bien été décompté.' : '.') + left + '\n[[go:dlhistory]]\n[[go:access]]',
+  say('Voilà' + hi() + ', ton PDF est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger. Il est aussi dans ton **historique des téléchargements**' + (o.gated ? ', et l’accès a bien été décompté.' : '.') + left + '\n[[go:dlhistory]]\n[[go:access]]',
     { pdfId: id, chips:[ { l:'Faire un autre PDF du même type', a:'again:' + o.feat } ] });
 }
 function recapChips(){ return [ { l:'Créer mon PDF', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ]; }
@@ -1125,7 +1127,7 @@ AUTO.epreuve = {
     PDFS[id1] = g1; try{ fpbLogDownload('epreuve', 'Épreuve — ' + lab, 'epreuve', d.classe); }catch(e){}
     if(g2){ PDFS[id2] = g2; try{ fpbLogDownload('epreuve', 'Corrigé — ' + lab, 'corrige', d.classe); }catch(e){} }
     T = null; syncInput();
-    say('Voilà, ton **épreuve** de ' + lab + ' est prête : **' + g1.filename + '**. Appuie sur le bouton pour la télécharger.' + (g2 ? '' : left + '\n[[go:dlhistory]]\n[[go:access]]'), g2 ? { pdfId: id1 } : { pdfId: id1, chips:[ { l:'Faire une autre épreuve', a:'again:epreuve' } ] });
+    say('Voilà' + hi() + ', ton **épreuve** de ' + lab + ' est prête : **' + g1.filename + '**. Appuie sur le bouton pour la télécharger.' + (g2 ? '' : left + '\n[[go:dlhistory]]\n[[go:access]]'), g2 ? { pdfId: id1 } : { pdfId: id1, chips:[ { l:'Faire une autre épreuve', a:'again:epreuve' } ] });
     if(g2) say('Et son **corrigé** : **' + g2.filename + '**. Les deux sont dans ton **historique des téléchargements**.' + left + '\n[[go:dlhistory]]\n[[go:access]]', { pdfId: id2, chips:[ { l:'Faire une autre épreuve', a:'again:epreuve' } ] });
   }
 };
@@ -1226,7 +1228,7 @@ AUTO.integration = {
     if(!blob){ say('Ta fiche d’intégration est **rédigée et enregistrée** dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-la depuis l’historique pour la télécharger.' + left + '\n[[go:history]]', { chips:[ again ] }); return; }
     var fname = ('Integration_' + d.classe + '_' + (m ? m.nom : 'fiche')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
     var id = 'p' + Date.now(); PDFS[id] = { blob: blob, filename: fname };
-    say('Voilà, ta **fiche d’intégration** de ' + (m ? m.nom : '') + ' (' + d.classe + ') est prête : **' + fname + '**. Appuie sur le bouton pour la télécharger. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier.' + left + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+    say('Voilà' + hi() + ', ta **fiche d’intégration** de ' + (m ? m.nom : '') + ' (' + d.classe + ') est prête : **' + fname + '**. Appuie sur le bouton pour la télécharger. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier.' + left + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
   }
 };
 
@@ -1377,8 +1379,8 @@ async function generateFiche(){
   var id = 'p' + Date.now();
   PDFS[id] = { blob: blob, filename: fname };
   say((nbDone > 1
-      ? 'Voilà, tes **' + nbDone + ' fiches** de **' + subjShort + '** (' + classe + ') sont prêtes, dans un seul PDF :\n' + titresTxt + '\nAppuie sur le bouton pour télécharger le PDF. Elles sont aussi dans ton **historique des fiches** : tu peux les y ouvrir pour les modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés (un par fiche).'
-      : 'Voilà, ta fiche de **' + subjShort + '** (' + classe + ') « ' + doneList[0].titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.')
+      ? 'Voilà' + hi() + ', tes **' + nbDone + ' fiches** de **' + subjShort + '** (' + classe + ') sont prêtes, dans un seul PDF :\n' + titresTxt + '\nAppuie sur le bouton pour télécharger le PDF. Elles sont aussi dans ton **historique des fiches** : tu peux les y ouvrir pour les modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés (un par fiche).'
+      : 'Voilà' + hi() + ', ta fiche de **' + subjShort + '** (' + classe + ') « ' + doneList[0].titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.')
     + left + warn + stopTxt + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
 }
 async function generate(){
@@ -1435,7 +1437,7 @@ async function generate(){
   try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf(featKey); left = x.lim < 0 ? ' Tes accès sont illimités.' : (x.left === 0 ? ' Tu as maintenant **épuisé** tous tes accès à cette fonctionnalité.' : ' Il te reste **' + x.left + ' accès** à cette fonctionnalité.'); } }catch(e){}
   T = null;
   var other = feat === 'expression' ? { l:'Faire aussi la liste alphabétique avec la même liste', a:'other-liste' } : { l:'Faire aussi le cahier d’expression écrite avec la même liste', a:'other-ee' };
-  say('Voilà, ton PDF est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger. Il est aussi dans ton **historique des téléchargements**, et l’accès a bien été décompté.' + left + '\n[[go:dlhistory]]\n[[go:access]]',
+  say('Voilà' + hi() + ', ton PDF est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger. Il est aussi dans ton **historique des téléchargements**, et l’accès a bien été décompté.' + left + '\n[[go:dlhistory]]\n[[go:access]]',
       { pdfId: id, chips:[ other ] });
 }
 
