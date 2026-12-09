@@ -358,6 +358,10 @@ window.SC = {
   mo: function(k, v){ S.mo[k] = String(v || ''); save(); refreshPrev('mo'); },
   n: function(kind, key, i, v){ S[kind][key][i] = String(v || ''); save(); refreshPrev(kind); },
   pdf: pdf,
+  /* Pour Mr KINVOS : sauvegarde / restaure les chiffres saisis (évaluation et fin de mois) autour d'un PDF fait dans le chat. */
+  _snap: function(){ return JSON.stringify({ ev:S.ev, mo:S.mo }); },
+  _restore: function(j){ try{ var o = JSON.parse(j); if(o && o.ev) S.ev = o.ev; if(o && o.mo) S.mo = o.mo; save(); }catch(e){} },
+  _load: load,
   _pageEv: function(){ return buildPage('ev'); }, _pageMo: function(){ return buildPage('mo'); }, _state: S, _validate: validate
 };
 })();

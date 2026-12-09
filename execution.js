@@ -378,6 +378,33 @@ window.EXEC = {
   all: function(k, v){ var m = matOf(k), s = selOf(S.classe, k); Object.keys(s).forEach(function(x){ delete s[x]; }); if(v) groupsOf(S.classe, m).forEach(function(g){ s[g.key] = true; }); save(); renderExecution(true); },
   upto: function(k, i){ var m = matOf(k), s = selOf(S.classe, k); Object.keys(s).forEach(function(x){ delete s[x]; }); groupsOf(S.classe, m).forEach(function(g, j){ if(j<=i) s[g.key] = true; }); save(); renderExecution(true); },
   pdf: pdf,
-  _compute: compute, _groups: groupsOf
+  _compute: compute, _groups: groupsOf,
+  /* Pour Mr KINVOS (mr-kinvos-taches.js) : prépare et produit le PDF sans passer par l'écran. */
+  _api: {
+    MATS: MATS, CLASSES: CLASSES,
+    state: S, load: load, groups: groupsOf, compute: compute,
+    /* Charge les données de planification de la classe ; promesse vraie si elles sont disponibles. */
+    ensure: function(c){
+      return new Promise(function(res){
+        if(planData(c)) return res(true);
+        if(!fileOf(c)) return res(false);
+        var old = document.getElementById('planif-data-'+c), n = 0;
+        if(old){ var t = setInterval(function(){ n++; if(planData(c)){ clearInterval(t); res(true); } else if(n > 60){ clearInterval(t); res(false); } }, 200); return; }
+        var sc = document.createElement('script');
+        sc.id = 'planif-data-'+c; sc.src = fileOf(c);
+        sc.onload = function(){ res(!!planData(c)); };
+        sc.onerror = function(){ sc.remove(); res(false); };
+        document.head.appendChild(sc);
+      });
+    },
+    /* Coche les n premiers groupes (unités / dossiers / SA) de la matière k. */
+    setCount: function(c, k, n){
+      var m = matOf(k); if(!m) return;
+      var s = selOf(c, k); Object.keys(s).forEach(function(x){ delete s[x]; });
+      groupsOf(c, m).forEach(function(g, j){ if(j < n) s[g.key] = true; });
+    },
+    snap: function(){ return JSON.stringify(S.sel); },
+    restore: function(j){ try{ S.sel = JSON.parse(j) || {}; }catch(e){} save(); }
+  }
 };
 })();
