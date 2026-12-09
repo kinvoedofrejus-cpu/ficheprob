@@ -12,12 +12,24 @@ export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 export const NAME_CHANGES_MAX = 3;                       // changements de nom/prénom autorisés…
 export const NAME_CHANGES_WINDOW_MS = 30 * 24 * 3600 * 1000; // …par période de 30 jours
 
+/* Classes que l'enseignant peut déclarer comme « classe tenue cette année ». */
+export const CLASSES_TENUES = ['Maternelle', 'CI', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'];
+
 let ready = false;
 export async function ensureProfileTable(db) {
   if (ready) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS user_profiles (
     phone TEXT PRIMARY KEY, ecole TEXT, fonction TEXT, ville TEXT, bio TEXT,
-    avatar TEXT, cover TEXT, gallery TEXT DEFAULT '[]', name_changes TEXT DEFAULT '[]', updated_at INTEGER)`).run();
+    avatar TEXT, cover TEXT, gallery TEXT DEFAULT '[]', name_changes TEXT DEFAULT '[]', updated_at INTEGER,
+    classe_tenue TEXT, directeur TEXT, circonscription TEXT)`).run();
+  /* Table créée avant décembre 2026 : on ajoute les colonnes manquantes (classe tenue, directeur, circonscription). */
+  try {
+    const info = await db.prepare('PRAGMA table_info(user_profiles)').all();
+    const have = new Set(((info && info.results) || []).map(c => c.name));
+    for (const col of ['classe_tenue', 'directeur', 'circonscription']) {
+      if (!have.has(col)) await db.prepare(`ALTER TABLE user_profiles ADD COLUMN ${col} TEXT`).run();
+    }
+  } catch (e) { /* colonne déjà ajoutée par un autre appel en parallèle : sans conséquence */ }
   ready = true;
 }
 
@@ -72,6 +84,9 @@ export function profileView(auth, row, contact) {
     ecole: r.ecole || '',
     fonction: r.fonction || '',
     ville: r.ville || '',
+    circ: r.circonscription || '',
+    classe: r.classe_tenue || '',
+    directeur: r.directeur || '',
     bio: r.bio || '',
     email: (contact && contact.email) || '',
     whatsapp: (contact && contact.whatsapp) || '',

@@ -1,8 +1,8 @@
 import { json, upsertUser, isAmbassadorUser } from './_shared.js';
 import { saveContact, getContact, normalizeWhatsApp, cleanEmailAddr } from './_notify.js';
-import { authAccount, ensureProfileTable, getProfileRow, profileView, cleanText, parseNameChanges, nameChangesLeft, NAME_CHANGES_WINDOW_MS } from './_profile.js';
+import { authAccount, ensureProfileTable, getProfileRow, profileView, cleanText, parseNameChanges, nameChangesLeft, NAME_CHANGES_WINDOW_MS, CLASSES_TENUES } from './_profile.js';
 
-/* POST /api/profile-update  { phone, code, nom?, prenom?, ecole?, fonction?, ville?, bio?, email?, whatsapp? }
+/* POST /api/profile-update  { phone, code, nom?, prenom?, ecole?, fonction?, ville?, circ?, directeur?, classe?, bio?, email?, whatsapp? }
    Seuls les champs envoyés sont modifiés. Le numéro de téléphone ne se change pas ici (il identifie le compte et les paiements).
    Nom/prénom : 3 changements par période de 30 jours ; figés pour un compte Ambassadeur ; le compte propriétaire garde sa gestion locale. */
 export async function onRequestPost(context) {
@@ -49,6 +49,14 @@ export async function onRequestPost(context) {
       if (body[k] !== undefined) { sets.push(k); vals.push(cleanText(body[k], fields[k])); }
     }
     if (body.bio !== undefined) { sets.push('bio'); vals.push(cleanText(body.bio, 500, true)); }
+    /* Informations reprises sur les PDF : circonscription, nom du Directeur, classe tenue cette année. */
+    if (body.circ !== undefined) { sets.push('circonscription'); vals.push(cleanText(body.circ, 80)); }
+    if (body.directeur !== undefined) { sets.push('directeur'); vals.push(cleanText(body.directeur, 80)); }
+    if (body.classe !== undefined) {
+      const c = cleanText(body.classe, 20);
+      if (c && !CLASSES_TENUES.includes(c)) return json({ ok: false, error: 'Classe invalide.' }, 400);
+      sets.push('classe_tenue'); vals.push(c);
+    }
     if (sets.length) {
       const cols = sets.join(', ');
       const ph = sets.map(() => '?').join(',');
