@@ -174,6 +174,20 @@ function prefill(f, m, cls){
 }
 
 var creating = false;
+/* Fiche d'intégration vierge (en-tête et rubriques pré-remplis) : utilisée par l'écran (create) ET par Mr KINVOS (INTEG.auto). */
+function makeFiche(m, cls){
+  var f = blankFiche(m.key, cls);
+  f.mode = 'manual';
+  f.integration = { classe:cls, niveau:0, notions:'', sel:{}, open:true, busy:false, err:'', hid:[] };
+  f.header.matiere = m.label;
+  f.header.cours = cls;
+  f.header.duree = m.duree;
+  f.header.titre = 'Intégration des acquis en '+m.en;
+  prefill(f, m, cls);
+  /* champs d'en-tête déjà remplis : non affichés à l'enseignant (restent dans la fiche et le PDF) */
+  f.integration.hid = Object.keys(f.header).filter(function(k){ return k!=='matiere' && String(f.header[k]||'').trim(); });
+  return f;
+}
 async function create(key){
   if(creating) return;
   var m = byKey(key), cls = state && state.classe; if(!m || !cls) return;
@@ -181,16 +195,7 @@ async function create(key){
   /* Niveaux de compte : fiches par jour + maximum de fiches d'intégration du niveau (réglés par l'admin). */
   if(typeof fpbTierFicheGate === 'function' && !(await fpbTierFicheGate('manual', true))){ creating = false; return; }
   try{
-    var f = blankFiche(key, cls);
-    f.mode = 'manual';
-    f.integration = { classe:cls, niveau:0, notions:'', sel:{}, open:true, busy:false, err:'', hid:[] };
-    f.header.matiere = m.label;
-    f.header.cours = cls;
-    f.header.duree = m.duree;
-    f.header.titre = 'Intégration des acquis en '+m.en;
-    prefill(f, m, cls);
-    /* champs d'en-tête déjà remplis : non affichés à l'enseignant (restent dans la fiche et le PDF) */
-    f.integration.hid = Object.keys(f.header).filter(function(k){ return k!=='matiere' && String(f.header[k]||'').trim(); });
+    var f = makeFiche(m, cls);
     fiches.push(f);
     saveFiches(fiches);
     if(typeof recordFicheCreated === 'function') await recordFicheCreated();
@@ -466,6 +471,26 @@ window.INTEG = {
     f.integration.notions = v;
     clearTimeout(saveTimer); saveTimer = setTimeout(function(){ try{ saveFiches(fiches); }catch(e){} }, 700);
   },
-  _epsFiche: epsFiche, _byKey: byKey
+  _epsFiche: epsFiche, _byKey: byKey,
+  /* ---- Mr KINVOS (mr-kinvos-taches.js) : fiche d'intégration rédigée sans ouvrir l'écran ---- */
+  classes: CLASSES.slice(),
+  levels: LV_LAB,
+  mats: function(){ return MATS.map(function(m){ return { key:m.key, nom:m.nom, label:m.label, type:m.type, en:m.en }; }); },
+  /* o = { key, classe, keys:[SA cochées], notions, lv (EPS : 1 à 3) } ; renvoie la fiche (déjà enregistrée), sinon lève une Error lisible. */
+  auto: async function(o){
+    var m = byKey(o && o.key), cls = o && o.classe;
+    if(!m || CLASSES.indexOf(cls) < 0) throw new Error('Classe ou matière inconnue.');
+    if(typeof blankFiche !== 'function') throw new Error('Le module des fiches n\u2019est pas chargé. Recharge la page puis réessaie.');
+    var f = makeFiche(m, cls);
+    f.integration.sel = {}; (o.keys || []).forEach(function(k){ f.integration.sel[k] = true; });
+    f.integration.notions = String(o.notions || '');
+    fiches.push(f); saveFiches(fiches);
+    await generate(f, o.lv || 0);
+    if(!f.integration.done){
+      var i = fiches.indexOf(f); if(i >= 0){ fiches.splice(i, 1); try{ saveFiches(fiches); }catch(e){} }
+      throw new Error(f.integration.err || 'Impossible de générer l\u2019épreuve pour le moment.');
+    }
+    return f;
+  }
 };
 })();

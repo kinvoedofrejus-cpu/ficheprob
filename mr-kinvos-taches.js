@@ -38,7 +38,19 @@
   (« Français 6, Maths 4… »), statistiques (évaluation / fin du mois), démarches, résumés et ressources. Chacune est une entrée AUTO avec generic:true
   (steps, recap, run) : le PDF de l'outil habituel est CAPTÉ (window.__fpbCapture) au lieu d'être téléchargé ; les saisies de l'enseignant dans les écrans
   habituels (planification, cases du point d'exécution, chiffres des statistiques) sont sauvegardées puis remises telles quelles. Démarches, résumés et
-  ressources gardent les règles de l'application (gratuits, achats, 1er téléchargement offert). Épreuves et fiche d'intégration : encore l'ouverture de l'écran.
+  ressources gardent les règles de l'application (gratuits, achats, 1er téléchargement offert).
+
+  ÉPREUVES ET FICHE D'INTÉGRATION (10/12/2026) : ces deux dernières fonctionnalités sont maintenant automatisées elles aussi — plus aucune n'ouvre
+  seulement l'écran. Mr KINVOS demande la classe, la matière et OÙ EN EST l'enseignant dans le programme (liste numérotée des SA : « 5 » = les 5
+  premières, « 1, 3, 4 », « tout », ou une leçon écrite à la main ; EPS : début / en cours / fin de programme), puis :
+   - ÉPREUVE (AUTO.epreuve) : demande aussi le mois, le type de texte (expression écrite) et l'en-tête (école, circonscription, mémorisés), appelle
+     EPH.auto (epreuves.js : même rédaction que le bouton « Générer l'épreuve », sans ouvrir l'écran), puis capte les DEUX PDF (épreuve et corrigé,
+     EPH.pdf). Le SERVEUR décompte l'épreuve (limite « épreuves par jour » du niveau) : Mr KINVOS ne la décompte donc pas lui-même ; si seul le PDF
+     échoue, « Réessayer » ne redécompte pas.
+   - FICHE D'INTÉGRATION (AUTO.integration, CE1 à CM2) : vérifie l'accès « Fiches » (+ plafond d'intégration) comme la création habituelle, appelle
+     INTEG.auto (integration.js : fiche créée, rubriques pré-remplies, épreuve d'intégration insérée), inscrit le nom du compte et la date, enregistre
+     la fiche dans l'historique (modifiable) et envoie le PDF (buildFichesMergedPdf).
+  Une demande qui contient « épreuve » est reconnue comme épreuve même si elle cite aussi « expression écrite », « résumés », etc.
 
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
@@ -46,7 +58,8 @@
   TIER_FEATURES_META, tiersEnabled, remainingQuota, sessionTierName, downloadPdfBlob, fpbLogDownload, fpbHelpPush, fpbHelpBusy,
   fpbHelpRender ;  pour les fiches : blankFiche, ASSISTED_GENERATORS, SUBJECTS, applyAiGeneratedFields, aiFieldStatus, fixTitrePlaceholder,
   fiches, saveFiches, recordFicheCreated, fpbTierFicheGate, fpbLastGateInfo, buildFichesMergedPdf, matiereShortLabel, canCreateFiche,
-  sessionHasAssisted, isPremium ;  et de liste-classe.js (window.LC).
+  sessionHasAssisted, isPremium, ensureResumesLoaded ;  de liste-classe.js (window.LC) ;  de epreuves.js (EPH.auto, EPH.pdf, EPH.entete, EPH.types,
+  EPH.textes, EPH.mois, EPH.integGroups) ;  et de integration.js (INTEG.auto, INTEG.mats, INTEG.levels).
 */
 (function(){
 'use strict';
@@ -58,17 +71,17 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 /* ------------------------------------------------------------------ */
 var FEATS = [
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
-  { key:'integration',    label:'Fiche d’intégration',           go:'integration',re:/int[ée]gration/i },
+  { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
   { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|dessin|eps|est|histoire|g[ée]ographie|morale|civisme)))/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
   { key:'assiste',        label:'Mode Assisté',                  go:'new',        re:/mode\s+assist[ée]/i },
   { key:'planification',  label:'Planification mensuelle',       go:'planif',     auto:true, re:/planification/i },
   { key:'pointExecution', label:'Point d’exécution du programme', go:'execution',  auto:true, re:/point\s+d.?ex[ée]cution|ex[ée]cution\s+du\s+programme/i },
-  { key:'statistiques',   label:'Statistiques de classe',        go:'stats',      auto:true, re:/statistiques?/i },
-  { key:'expression',     label:'Cahier d’expression écrite',    go:'expression', auto:true, re:/expression\s+[ée]crite|cahier\s+d.?expression/i },
-  { key:'demarchesDl',    label:'Téléchargement des démarches',  go:'demarches',  auto:true, re:/d[ée]marches?/i },
-  { key:'resumesDl',      label:'Téléchargement des résumés',    go:'resumes',    auto:true, re:/r[ée]sum[ée]s?/i },
-  { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  auto:true, re:/ressources?/i },
-  { key:'epreuve',        label:'Épreuves',                      go:'epreuves',   re:/[ée]preuves?/i },
+  { key:'statistiques',   label:'Statistiques de classe',        go:'stats',      auto:true, re:/statistiques?/i, not:/[ée]preuve/i },
+  { key:'expression',     label:'Cahier d’expression écrite',    go:'expression', auto:true, re:/expression\s+[ée]crite|cahier\s+d.?expression/i, not:/[ée]preuve/i },
+  { key:'demarchesDl',    label:'Téléchargement des démarches',  go:'demarches',  auto:true, re:/d[ée]marches?/i, not:/[ée]preuve/i },
+  { key:'resumesDl',      label:'Téléchargement des résumés',    go:'resumes',    auto:true, re:/r[ée]sum[ée]s?/i, not:/[ée]preuve/i },
+  { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  auto:true, re:/ressources?/i, not:/[ée]preuve/i },
+  { key:'epreuve',        label:'Épreuves',                      go:'epreuves',   auto:true, re:/[ée]preuves?/i },
 ];
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
 
@@ -814,6 +827,236 @@ AUTO.ressourcesDl = {
   }
 };
 
+/* ---------------- Épreuves et Fiche d'intégration (décembre 2026) ---------------- */
+/* Même parcours que les écrans « Épreuves » et « Fiche d'intégration » : Mr KINVOS demande la classe, la matière et OÙ EN EST l'enseignant  */
+/* dans le programme (SA déjà étudiées), puis appelle le même code (EPH.auto / INTEG.auto) sans ouvrir l'écran, et envoie le(s) PDF.          */
+function loadResumesFirst(){
+  return Promise.race([ (typeof ensureResumesLoaded === 'function' ? Promise.resolve(ensureResumesLoaded()) : Promise.resolve()).catch(function(){}), new Promise(function(r){ setTimeout(r, 8000); }) ]);
+}
+function avanceGroups(classe, type){ try{ return (window.EPH && EPH.integGroups && EPH.integGroups(classe, type)) || []; }catch(e){ return []; } }
+/* Question « Où en es-tu dans le programme ? » : la liste numérotée des SA de la classe et de la matière (mêmes groupes que l'écran Épreuves). */
+function avanceQ(classe, type){
+  var gs = avanceGroups(classe, type);
+  if(!gs.length) return 'Je n’ai trouvé aucune SA enregistrée pour cette matière en **' + classe + '**. Écris les **leçons à couvrir** (exemple : « Les fractions décimales »), une par ligne.';
+  var lines = gs.slice(0, 30).map(function(g, i){ return (i + 1) + '. ' + g.key; });
+  return 'Où en es-tu dans le programme ? Voici les SA de la matière en **' + classe + '** :\n' + lines.join('\n') + (gs.length > 30 ? '\n… (et ' + (gs.length - 30) + ' autres)' : '') +
+    '\n\nÉcris le **numéro de la dernière SA étudiée** (exemple : « 5 » = les 5 premières), ou une liste (« 1, 3, 4 »), ou **tout**. Tu peux aussi écrire une leçon à couvrir (sans chiffres).';
+}
+/* Réponse → { keys:[SA cochées], notions:'leçons libres' } ; null si le numéro n'existe pas. */
+function parseAvance(classe, type, q){
+  var gs = avanceGroups(classe, type), t = norm(q);
+  if(!t) return null;
+  if(!gs.length) return { keys:[], notions: clean(q).slice(0, 400) };
+  var nums = (t.match(/\d+/g) || []).map(Number);
+  if(!nums.length){
+    if(/\b(tout|toutes|tous|ensemble|termine|fini)\b/.test(t)) return { keys: gs.map(function(g){ return g.key; }), notions:'' };
+    return { keys:[], notions: clean(q).slice(0, 400) };   // leçon écrite à la main
+  }
+  var ok = nums.filter(function(n){ return n >= 1 && n <= gs.length; });
+  if(!ok.length) return null;
+  var idx = [], i;
+  if((ok.length === 1 && !/\b(seul\w*|uniquement)\b/.test(t)) || /\bjusqu/.test(t)){ var mx = Math.max.apply(null, ok); for(i = 1; i <= mx; i++) idx.push(i); }
+  else ok.forEach(function(n){ if(idx.indexOf(n) < 0) idx.push(n); });
+  return { keys: idx.map(function(n){ return gs[n - 1].key; }), notions:'' };
+}
+function avanceText(av){
+  if(!av) return '—';
+  var p = []; if(av.keys && av.keys.length) p.push('**' + av.keys.length + '** SA cochée' + (av.keys.length > 1 ? 's' : '') + ' (' + (av.keys.length > 3 ? av.keys.slice(0, 3).join(' ; ') + ' …' : av.keys.join(' ; ')) + ')');
+  if(av.notions) p.push('leçons : ' + av.notions);
+  return p.join(' + ') || '—';
+}
+function pdfLibsOk(){ return typeof html2pdf !== 'undefined' && typeof PDFLib !== 'undefined'; }
+var retryChips = function(){ return { chips:[ { l:'Réessayer', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }; };
+function isLimitMsg(m){ return /limite d.épreuves|limite de \d+ épreuve|pas incluse/i.test(m || ''); }
+
+/* ---- Épreuves (évaluations du mois) : l'épreuve ET son corrigé, en deux PDF ---- */
+function epTypes(){ try{ return EPH.types() || []; }catch(e){ return []; } }
+function epTypeOf(q, loose){
+  var raw = String(q || ''), t = ' ' + norm(q) + ' ';
+  if(/ (maths?|mathematiques?) /.test(t)) return 'maths';
+  if(/(^| )expressions?( |$)/.test(t) || / redaction /.test(t)) return 'ee';
+  if(/ (lecture|francais|grammaire|conjugaison|orthographe|vocabulaire) /.test(t)) return 'lecture';
+  if(/ (dessin|graphisme) /.test(t)) return 'dessin';
+  if(/ (education sociale|histoire|geographie|morale|civisme) /.test(t) || (loose ? / es /.test(t) : /(^|[^A-Za-z])ES([^A-Za-z]|$)/.test(raw))) return 'es';
+  if(/ (scientifique|sciences?) /.test(t) || (loose ? / est /.test(t) : /(^|[^A-Za-z])EST([^A-Za-z]|$)/.test(raw))) return 'est';
+  return '';
+}
+function epMois(q){
+  var t = ' ' + norm(q) + ' ', ms = (window.EPH && EPH.mois) || [], i;
+  for(i = 0; i < ms.length; i++) if(t.indexOf(' ' + norm(ms[i]) + ' ') >= 0) return ms[i];
+  return '';
+}
+function moisLabel(m){ m = String(m || ''); return m.charAt(0) + m.slice(1).toLowerCase(); }
+function epTypeLabel(k){ var x = epTypes().filter(function(t){ return t.key === k; })[0]; return x ? x.label : k; }
+AUTO.epreuve = {
+  kind:'epreuve', label:'ton épreuve et son corrigé', generic:true,
+  ready: function(){ return !!(window.EPH && EPH.auto && EPH.pdf && EPH.entete); },
+  intro: ' Je te demande la classe, la matière, où tu en es dans le programme, le mois et l’en-tête, puis je t’envoie **l’épreuve et son corrigé** en deux PDF (la génération compte dans ta limite d’épreuves du jour).',
+  init: function(t, q){
+    var e = EPH.entete(); t.data.ecole = clean(e.ecole); t.data.circ = clean(e.circ); t.data.annee = clean(e.annee);
+    t.pre = {};
+    var c = classOf(q); if(c){ t.data.classe = c; t.pre.classe = true; }
+    var ty = epTypeOf(q, false); if(ty){ t.data.type = ty; t.pre.type = true; }
+    var mo = epMois(q); if(mo){ t.data.mois = mo; t.pre.mois = true; }
+  },
+  steps: [
+    { k:'classe', q:'Pour quelle classe est l’épreuve ?', choices:CLASSES },
+    { k:'type', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.',
+      noMatch:'Je n’ai pas reconnu cette matière. Choisis-en une ci-dessous.',
+      chipsFn: function(){ return epTypes().map(function(t){ return { l:t.label, v:t.label }; }); },
+      resolve: function(q){ var k = epTypeOf(q, true); if(k) return k; var t = norm(q), ex = epTypes().filter(function(x){ return norm(x.label) === t; })[0]; return ex ? ex.key : null; } },
+    { k:'avance',
+      pre: function(){ return loadResumesFirst(); },
+      qFn: function(){ return avanceQ(T.data.classe, T.data.type); },
+      err: function(){ return 'Je n’ai pas compris. Écris un **numéro de SA** de la liste (exemple : 5), une liste (1, 3, 4), « tout », ou une leçon à couvrir.'; },
+      chipsFn: function(){ return avanceGroups(T.data.classe, T.data.type).length ? [ { l:'Toutes les SA', v:'tout' } ] : []; },
+      parse: function(q){ return parseAvance(T.data.classe, T.data.type, q); } },
+    { k:'ttype', q:'Quel **type de texte** veux-tu pour l’expression écrite ? Choisis ci-dessous (« Automatique » le déduit de tes SA).',
+      skip: function(){ return !(T && T.data && T.data.type === 'ee'); },
+      noMatch:'Je n’ai pas reconnu ce type de texte. Choisis-en un ci-dessous.',
+      chipsFn: function(){ return [ { l:'Automatique', v:'Automatique' } ].concat((EPH.textes() || []).map(function(x){ return { l:x.label, v:x.label }; })); },
+      resolve: function(q){ var t = norm(q); if(/auto|peu importe|pas de preference/.test(t)) return 'auto'; var l = EPH.textes() || [], ex = l.filter(function(x){ return norm(x.label) === t; })[0]; if(ex) return ex.key; var c = ranked(l, q, function(x){ return x.label; }); return c.length === 1 ? c[0].key : null; } },
+    { k:'mois', q:'Pour quel **mois** est l’évaluation ?',
+      noMatch:'Je n’ai pas reconnu ce mois. Choisis-en un ci-dessous.',
+      chipsFn: function(){ var ms = ['SEPTEMBRE','OCTOBRE','NOVEMBRE','DÉCEMBRE','JANVIER','FÉVRIER','MARS','AVRIL','MAI','JUIN','JUILLET'].filter(function(m){ return (EPH.mois || []).indexOf(m) >= 0; }); return ms.map(function(m){ return { l:moisLabel(m), v:m }; }); },
+      resolve: function(q){ return epMois(q) || null; } },
+    { k:'ecole', optional:true, q:'Quel est le nom de ton **école** ? (il s’affiche dans l’en-tête de l’épreuve ; touche « Passer » pour le laisser vide)' },
+    { k:'circ',  optional:true, q:'Quelle est ta **circonscription scolaire** ? (touche « Passer » pour la laisser vide)' }
+  ],
+  recap: function(){
+    var d = T.data;
+    var lines = ['• Classe : **' + d.classe + '**', '• Matière : **' + epTypeLabel(d.type) + '**', '• Programme : ' + avanceText(d.avance)];
+    if(d.type === 'ee') lines.push('• Type de texte : **' + (d.ttype && d.ttype !== 'auto' ? (((EPH.textes() || []).filter(function(x){ return x.key === d.ttype; })[0] || {}).label || d.ttype) : 'Automatique') + '**');
+    lines.push('• Mois : **' + moisLabel(d.mois) + '**', '• École : **' + (d.ecole || '—') + '**', '• Circonscription : **' + (d.circ || '—') + '**');
+    recapSay(lines, 'Si tout est bon, je rédige l’épreuve et son corrigé (cela peut prendre une minute). Chaque épreuve compte dans ta limite du jour.');
+  },
+  run: async function(){
+    var d = T.data, av = d.avance || { keys:[], notions:'' };
+    busy(true);
+    if(!pdfLibsOk()){ busy(false); T.phase = 'recap'; say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucune épreuve n’a été décomptée : réessaie dans un instant.', retryChips()); return; }
+    if(!d._done){   // 1. rédaction (le serveur décompte l'épreuve) ; si seul le PDF a échoué, on ne redécompte pas
+      try{
+        await EPH.auto({ classe:d.classe, type:d.type, keys:av.keys, notions:av.notions, mois:d.mois, ecole:d.ecole || '', circ:d.circ || '', annee:d.annee, texte:d.ttype });
+        d._done = true;
+      }catch(e){
+        busy(false);
+        var msg = clean(e && e.message) || 'Je n’ai pas réussi à rédiger l’épreuve. Réessaie dans un instant.';
+        if(isLimitMsg(msg)){ T = null; syncInput(); say(msg + '\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); return; }
+        T.phase = 'recap'; say(msg, retryChips()); return;
+      }
+    }
+    /* 2. PDF de l'épreuve puis du corrigé (même mise en page que l'écran Épreuves) */
+    var g1 = await capture(function(){ return EPH.pdf(false); });
+    var g2 = g1 ? await capture(function(){ return EPH.pdf(true); }) : null;
+    busy(false);
+    if(!g1){ T.phase = 'recap'; say('L’épreuve est rédigée (et déjà comptée), mais je n’ai pas pu créer le PDF. Touche « Réessayer » : je ne la redécompterai pas.', retryChips()); return; }
+    try{ await tierRefreshStatus(); }catch(e){}
+    var left = '';
+    try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf('epreuve'); left = x.lim < 0 ? ' Tes épreuves sont illimitées.' : (x.left === 0 ? ' Tu as maintenant **épuisé** tes épreuves du jour.' : ' Il te reste **' + x.left + ' épreuve' + (x.left > 1 ? 's' : '') + ' aujourd’hui**.'); } }catch(e){}
+    var lab = epTypeLabel(d.type) + ' · ' + d.classe + ' (' + moisLabel(d.mois) + ')';
+    var id1 = 'p' + Date.now(), id2 = 'q' + Date.now();
+    PDFS[id1] = g1; try{ fpbLogDownload('epreuve', 'Épreuve — ' + lab, 'epreuve', d.classe); }catch(e){}
+    if(g2){ PDFS[id2] = g2; try{ fpbLogDownload('epreuve', 'Corrigé — ' + lab, 'corrige', d.classe); }catch(e){} }
+    T = null; syncInput();
+    say('Voilà, ton **épreuve** de ' + lab + ' est prête : **' + g1.filename + '**. Appuie sur le bouton pour la télécharger.' + (g2 ? '' : left + '\n[[go:dlhistory]]\n[[go:access]]'), g2 ? { pdfId: id1 } : { pdfId: id1, chips:[ { l:'Faire une autre épreuve', a:'again:epreuve' } ] });
+    if(g2) say('Et son **corrigé** : **' + g2.filename + '**. Les deux sont dans ton **historique des téléchargements**.' + left + '\n[[go:dlhistory]]\n[[go:access]]', { pdfId: id2, chips:[ { l:'Faire une autre épreuve', a:'again:epreuve' } ] });
+  }
+};
+
+/* ---- Fiche d'intégration (CE1 à CM2) : une fiche complète (épreuve d'intégration dans « Activités de construction de nouveaux savoirs ») ---- */
+function intMats(){ try{ return INTEG.mats() || []; }catch(e){ return []; } }
+function intMat(k){ return intMats().filter(function(m){ return m.key === k; })[0] || null; }
+function intMatOf(q, loose){
+  var raw = String(q || ''), t = ' ' + norm(q) + ' ';
+  if(/ (maths?|mathematiques?) /.test(t)) return 'integrationMaths';
+  if(/(^| )expressions?( |$)/.test(t)) return 'integrationEE';
+  if(/ (lecture|francais) /.test(t)) return 'integrationLecture';
+  if(/ (dessin|graphisme) /.test(t)) return 'integrationDessin';
+  if(/ (eps|sport|physique) /.test(t)) return 'integrationEPS';
+  if(/ (education sociale|histoire|geographie|morale|civisme) /.test(t) || (loose ? / es /.test(t) : /(^|[^A-Za-z])ES([^A-Za-z]|$)/.test(raw))) return 'integrationES';
+  if(/ (scientifique|sciences?) /.test(t) || (loose ? / est /.test(t) : /(^|[^A-Za-z])EST([^A-Za-z]|$)/.test(raw))) return 'integrationEST';
+  return '';
+}
+function intIsEps(){ var m = intMat(T && T.data && T.data.matiere); return !!(m && m.type === 'eps'); }
+AUTO.integration = {
+  kind:'integration', label:'ta fiche d’intégration', generic:true,
+  ready: function(){ return !!(window.INTEG && INTEG.auto && INTEG.mats && window.EPH && typeof buildFichesMergedPdf === 'function' && typeof blankFiche === 'function'); },
+  intro: ' Je te demande la classe, la matière et où tu en es dans le programme, puis je rédige la fiche (épreuve d’intégration comprise) et je te l’envoie en PDF. Elle compte dans tes fiches et reste modifiable dans ton historique.',
+  init: function(t, q){
+    t.pre = {};
+    var c = classOf(q); if(c && CLASSES_EE.indexOf(c) >= 0){ t.data.classe = c; t.pre.classe = true; }
+    var k = intMatOf(q, false); if(k){ t.data.matiere = k; t.pre.matiere = true; }
+  },
+  steps: [
+    { k:'classe', q:'Pour quelle classe est la fiche d’intégration ?', choices:CLASSES_EE },
+    { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.',
+      noMatch:'Je n’ai pas reconnu cette matière. Choisis-en une ci-dessous.',
+      chipsFn: function(){ return intMats().map(function(m){ return { l:m.nom, v:m.nom }; }); },
+      resolve: function(q){ var k = intMatOf(q, true); if(k) return k; var t = norm(q), ex = intMats().filter(function(m){ return norm(m.nom) === t; })[0]; return ex ? ex.key : null; } },
+    { k:'avance', skip: function(){ return intIsEps(); },
+      pre: function(){ return loadResumesFirst(); },
+      qFn: function(){ var m = intMat(T.data.matiere); return avanceQ(T.data.classe, m ? m.type : ''); },
+      err: function(){ return 'Je n’ai pas compris. Écris un **numéro de SA** de la liste (exemple : 5), une liste (1, 3, 4), « tout », ou une leçon à couvrir.'; },
+      chipsFn: function(){ var m = intMat(T.data.matiere); return avanceGroups(T.data.classe, m ? m.type : '').length ? [ { l:'Toutes les SA', v:'tout' } ] : []; },
+      parse: function(q){ var m = intMat(T.data.matiere); return parseAvance(T.data.classe, m ? m.type : '', q); } },
+    { k:'niveau', skip: function(){ return !intIsEps(); },
+      q:'En EPS, il n’y a pas de SA : où en es-tu dans le programme ? Choisis ci-dessous.',
+      noMatch:'Je n’ai pas compris. Choisis un niveau ci-dessous.',
+      chipsFn: function(){ return [ { l:'Début de programme', v:'Début de programme' }, { l:'En cours de programme', v:'En cours de programme' }, { l:'Fin de programme', v:'Fin de programme' } ]; },
+      resolve: function(q){ var t = norm(q), n = /\b([1-3])\b/.exec(t); if(n) return parseInt(n[1], 10); if(/debut|premier|commenc/.test(t)) return 1; if(/cours|milieu|moiti/.test(t)) return 2; if(/fin|dernier|termin/.test(t)) return 3; return null; } }
+  ],
+  recap: function(){
+    var d = T.data, m = intMat(d.matiere), lines = ['• Classe : **' + d.classe + '**', '• Matière : **' + (m ? m.nom : d.matiere) + '**'];
+    if(intIsEps()) lines.push('• Niveau : **' + ((window.INTEG && INTEG.levels && INTEG.levels[d.niveau]) || d.niveau) + '**'); else lines.push('• Programme : ' + avanceText(d.avance));
+    lines.push('• Enseignant (« Par : » + filigrane) : **' + accountName() + '**');
+    recapSay(lines, 'Si tout est bon, je rédige la fiche d’intégration (cela peut prendre une minute) : elle sera décomptée de tes fiches.');
+  },
+  run: async function(){
+    var d = T.data, av = d.avance || { keys:[], notions:'' }, m = intMat(d.matiere);
+    busy(true);
+    if(!pdfLibsOk()){ busy(false); T.phase = 'recap'; say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retryChips()); return; }
+    try{ if(!d._gated && typeof canCreateFiche === 'function' && !canCreateFiche()){ busy(false); T = null; syncInput(); say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); return; } }catch(e){}
+    /* 1. Accès : « Fiches » (+ plafond d'intégration du niveau), décomptés comme à la création habituelle ; jamais deux fois pour la même demande. */
+    if(!d._gated){
+      var okGate = true;
+      try{ okGate = await fpbTierFicheGate('manual', true, true); }catch(e){ console.error(e); }
+      if(!okGate){
+        busy(false);
+        var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
+        if(!gi || !gi.feature){ T.phase = 'recap'; say('Une autre création de fiche est déjà en cours. Réessaie dans un instant.', retryChips()); return; }
+        T = null; syncInput();
+        var ri = gi.info || {}, a = { state: (ri.reason === 'not_in_tier' || ri.limit === 0) ? 'none' : 'out', lim: ri.limit || 0, perDay: (typeof tierFeatureMeta === 'function' && tierFeatureMeta(gi.feature).unit === 'jour') };
+        say(notifyText(featByKey(gi.feature) || featByKey('integration'), a)); return;
+      }
+      d._gated = true;
+    }
+    /* 2. Rédaction : même code que l'écran (fiche, rubriques pré-remplies, épreuve d'intégration) puis nom du compte et date. */
+    var f = null;
+    try{
+      f = await INTEG.auto({ key:d.matiere, classe:d.classe, keys:av.keys, notions:av.notions, lv:d.niveau || 0 });
+      var nm0 = accountName(); if(nm0 && String(f.header.enseignant || '').trim().length < 2) f.header.enseignant = nm0;
+      f._withDate = true; f.updatedAt = Date.now(); saveFiches(fiches);
+      try{ await recordFicheCreated(); }catch(e){}
+    }catch(e){
+      console.error(e); busy(false); T.phase = 'recap';
+      say((clean(e && e.message) || 'Je n’ai pas réussi à rédiger la fiche.') + '\n\nTes accès sont déjà décomptés pour cette création : « Réessayer » ne les décomptera pas une seconde fois.', retryChips()); return;
+    }
+    /* 3. PDF envoyé dans la conversation. */
+    var blob = null;
+    try{ blob = await buildFichesMergedPdf([f.id]); }catch(e){ console.error(e); }
+    busy(false);
+    try{ await tierRefreshStatus(); }catch(e){}
+    var left = '';
+    try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf('fiches'); left = x.lim < 0 ? ' Tes accès aux fiches sont illimités.' : ' Il te reste **' + x.left + ' accès** aux fiches.'; } }catch(e){}
+    T = null; syncInput();
+    var again = { l:'Faire une autre fiche d’intégration', a:'again:integration' };
+    if(!blob){ say('Ta fiche d’intégration est **rédigée et enregistrée** dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-la depuis l’historique pour la télécharger.' + left + '\n[[go:history]]', { chips:[ again ] }); return; }
+    var fname = ('Integration_' + d.classe + '_' + (m ? m.nom : 'fiche')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
+    var id = 'p' + Date.now(); PDFS[id] = { blob: blob, filename: fname };
+    say('Voilà, ta **fiche d’intégration** de ' + (m ? m.nom : '') + ' (' + d.classe + ') est prête : **' + fname + '**. Appuie sur le bouton pour la télécharger. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier.' + left + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+  }
+};
+
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
 async function generateFiche(){
   var d = T.data, key = d.matiere, titre = d.titre, classe = d.classe, label = subjectLabel(key);
@@ -1000,7 +1243,7 @@ async function runFeature(f, preList, rawQ){
   if(a.state === 'nologin'){ say('Pour que je t’aide, il faut un compte : mes tâches utilisent les accès de ton compte.\n[[go:login]]\n[[go:subscribe]]'); return; }
   if(a.state === 'none' || a.state === 'out'){ say(notifyText(f, a)); return; }
   if(f.auto && AUTO[f.key]){
-    if(f.key !== 'expression' && needName()) return;   // le nom du compte est écrit sur le PDF : jamais redemandé dans le chat
+    if(f.key !== 'expression' && f.key !== 'epreuve' && needName()) return;   // (l'épreuve ne porte pas le nom : seulement école/circonscription)   // le nom du compte est écrit sur le PDF : jamais redemandé dans le chat
     if(AUTO[f.key].generic){
       var A = AUTO[f.key];
       if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }

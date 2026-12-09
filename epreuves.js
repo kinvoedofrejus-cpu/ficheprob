@@ -1714,6 +1714,56 @@ function rasterSvgs(root){
   }, Promise.resolve());
 }
 
+/* Rédaction de l'épreuve d'après l'état S (classe, type, SA cochées, mois, graine, niveau) : remplit S.doc / S.pages ou lève une erreur
+   au message lisible. Utilisée par l'écran (EPH.generate) ET par Mr KINVOS (EPH.auto), sans aucun affichage. */
+async function produce(){
+  var doc;
+  if(S.type==='maths'){
+    // calculé dans le navigateur, mais compté dans les 3 épreuves du jour
+    try{
+      var rc = await fetch('/api/generate-epreuve', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ type:'maths', claim:true }, ident())) });
+      var dc = await rc.json().catch(function(){ return null; });
+      if(dc && dc.reason==='limit') throw new Error(limitMsg(dc));
+    }catch(ec){ if(ec && /limite d.épreuves|limite de \d+ épreuve|pas incluse/.test(ec.message)) throw ec; }   // réseau coupé : le calcul reste possible
+    await new Promise(function(r){ setTimeout(r,50); });
+    doc = mathsDoc(resumesText(), S.seed, S.classe, S.lv);
+  } else {
+    var body = {
+      type: S.type, classe: S.classe, mois: S.mois, seed: S.seed, niveau: S.lv, notions: S.notions.trim(),
+      texteType: S.type==='ee' ? (S.texte || texteAuto()) : '',
+      resumes: selectedResumes().map(function(r){ return { titre:r.titre, texte:plainText(r.texte).slice(0,600) }; })
+    };
+    var id = ident(); body.phone = id.phone; body.code = id.code; body.deviceId = id.deviceId;
+    var data = null;
+    for(var essai=0; essai<3; essai++){
+      var ctrl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+      var to = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 90000);
+      try{
+        body.seed = S.seed + essai*13;
+        var res = await fetch('/api/generate-epreuve', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined });
+        data = await res.json().catch(function(){ return null; });
+      } catch(netErr){
+        data = null;   // réseau coupé ou délai : on réessaie
+      } finally { clearTimeout(to); }
+      if(data && data.ok) break;
+      if(data && (data.reason==='no-content' || data.reason==='quota' || data.reason==='invalid-params' || data.reason==='limit')) break;
+      if(essai<2) await new Promise(function(r){ setTimeout(r, 3000*(essai+1)); });   // laisse passer une saturation passagère
+    }
+    if(!data || !data.ok){
+      var rs = data && data.reason;
+      throw new Error(rs==='limit' ? limitMsg(data)
+        : rs==='no-content' ? 'Coche au moins une SA ou écris une leçon à couvrir.'
+        : rs==='quota' ? 'Le forfait quotidien de la rédaction automatique est épuisé. Il se renouvelle chaque jour : réessaie plus tard.'
+        : !data ? 'La connexion a été interrompue. Vérifie ton réseau puis appuie de nouveau sur « Générer l\u2019épreuve ».'
+        : 'La rédaction automatique est très sollicitée en ce moment (ce n\u2019est pas une limite atteinte). Réessaie dans une minute.');
+    }
+    var e = data.epreuve;
+    doc = { type:S.type, support:e.support, tache:e.tache, items:e.items||[], consigne:e.consigne||[], corrige:(e.corrige&&e.corrige.length)?e.corrige:[] };
+    if(!doc.corrige.length) doc.corrige = [{ item:'Corrigé', lignes:['Réponses à valider par l\u2019enseignant selon les résumés de cours.'] }];
+  }
+  buildPages(doc);
+}
+
 var EPH = window.EPH = {
   classe: function(c){ if(!CLASSES_OK[c]) return; S.classe = c; S.sel = {}; S.saOpen = true; S.txtOpen = true; render(); },
   type: function(k){ S.type = k; S.saOpen = true; S.txtOpen = true; S.sel = {}; S.notions = ''; S.err = ''; S.step = 'config'; render(); window.scrollTo(0,0); },
@@ -1731,56 +1781,12 @@ var EPH = window.EPH = {
   f: function(k,v){ S[k] = v; saveEntete(); },
   generate: async function(){
     if(S.step==='wait') return;   // déjà en cours : évite le double envoi
-    var tp = T(S.type); saveEntete();
+    saveEntete();
     var manque = missing();
     if(manque){ S.err = manque; S.step = 'config'; render(); return; }
     S.seed = newSeed(); S.lv = niveauAuto(); S.err = ''; S.step = 'wait'; render(); window.scrollTo(0,0);
     try{
-      var doc;
-      if(S.type==='maths'){
-        // calculé dans le navigateur, mais compté dans les 3 épreuves du jour
-        try{
-          var rc = await fetch('/api/generate-epreuve', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ type:'maths', claim:true }, ident())) });
-          var dc = await rc.json().catch(function(){ return null; });
-          if(dc && dc.reason==='limit') throw new Error(limitMsg(dc));
-        }catch(ec){ if(ec && /limite d.épreuves|limite de \d+ épreuve|pas incluse/.test(ec.message)) throw ec; }   // réseau coupé : le calcul reste possible
-        await new Promise(function(r){ setTimeout(r,50); });
-        doc = mathsDoc(resumesText(), S.seed, S.classe, S.lv);
-      } else {
-        var body = {
-          type: S.type, classe: S.classe, mois: S.mois, seed: S.seed, niveau: S.lv, notions: S.notions.trim(),
-          texteType: S.type==='ee' ? (S.texte || texteAuto()) : '',
-          resumes: selectedResumes().map(function(r){ return { titre:r.titre, texte:plainText(r.texte).slice(0,600) }; })
-        };
-        var id = ident(); body.phone = id.phone; body.code = id.code; body.deviceId = id.deviceId;
-        var data = null;
-        for(var essai=0; essai<3; essai++){
-          var ctrl = (typeof AbortController!=='undefined') ? new AbortController() : null;
-          var to = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 90000);
-          try{
-            body.seed = S.seed + essai*13;
-            var res = await fetch('/api/generate-epreuve', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined });
-            data = await res.json().catch(function(){ return null; });
-          } catch(netErr){
-            data = null;   // réseau coupé ou délai : on réessaie
-          } finally { clearTimeout(to); }
-          if(data && data.ok) break;
-          if(data && (data.reason==='no-content' || data.reason==='quota' || data.reason==='invalid-params' || data.reason==='limit')) break;
-          if(essai<2) await new Promise(function(r){ setTimeout(r, 3000*(essai+1)); });   // laisse passer une saturation passagère
-        }
-        if(!data || !data.ok){
-          var rs = data && data.reason;
-          throw new Error(rs==='limit' ? limitMsg(data)
-            : rs==='no-content' ? 'Coche au moins une SA ou écris une leçon à couvrir.'
-            : rs==='quota' ? 'Le forfait quotidien de la rédaction automatique est épuisé. Il se renouvelle chaque jour : réessaie plus tard.'
-            : !data ? 'La connexion a été interrompue. Vérifie ton réseau puis appuie de nouveau sur « Générer l\u2019épreuve ».'
-            : 'La rédaction automatique est très sollicitée en ce moment (ce n\u2019est pas une limite atteinte). Réessaie dans une minute.');
-        }
-        var e = data.epreuve;
-        doc = { type:S.type, support:e.support, tache:e.tache, items:e.items||[], consigne:e.consigne||[], corrige:(e.corrige&&e.corrige.length)?e.corrige:[] };
-        if(!doc.corrige.length) doc.corrige = [{ item:'Corrigé', lignes:['Réponses à valider par l\u2019enseignant selon les résumés de cours.'] }];
-      }
-      buildPages(doc);
+      await produce();
       S.step = 'result';
     }catch(err){
       S.err = (err && err.name==='AbortError') ? 'Le délai est dépassé. Réessaie.' : ((err && err.message) || 'Impossible de générer l\u2019épreuve.');
@@ -1928,6 +1934,35 @@ EPH.docToFiche = async function(doc){
     }
   }catch(e){}
   return { consignes:L.join('\n\n'), resultats:R.join('\n\n'), images:imgs };
+};
+
+
+/* ------------------------------------------------------------------ */
+/* Passerelles pour Mr KINVOS (mr-kinvos-taches.js) : épreuve rédigée sans ouvrir l'écran. */
+/* ------------------------------------------------------------------ */
+/* En-tête mémorisé (école, circonscription, année scolaire) : sert de valeurs proposées dans le chat. */
+EPH.entete = function(){ loadEntete(); return { ecole:S.ecole, circ:S.circ, annee:S.annee }; };
+/* Matières proposées : [{ key, label }] ; textes d'expression écrite : [{ key, label }] ; mois : liste MOIS. */
+EPH.types = function(){ return TYPES.map(function(t){ return { key:t.key, label:t.label }; }); };
+EPH.textes = function(){ return TEXTES.map(function(t){ return { key:t.key, label:t.label }; }); };
+EPH.mois = MOIS.slice();
+/* Même parcours que le bouton « Générer l'épreuve » : o = { classe, type, keys:[SA cochées], notions, mois, ecole, circ, annee, texte }.
+   Lève une Error au message lisible (limite du jour, manque de contenu, réseau…). Le serveur décompte lui-même l'épreuve. */
+EPH.auto = async function(o){
+  loadEntete();
+  if(!CLASSES_OK[o.classe] || !T(o.type)) throw new Error('Classe ou matière inconnue.');
+  var oldE = S.ecole, oldC = S.circ;   // « Passer » dans le chat = en-tête vide pour CETTE épreuve, sans effacer ce qui est mémorisé
+  S.classe = o.classe; S.type = o.type; S.sel = {}; (o.keys || []).forEach(function(k){ S.sel[k] = true; });
+  S.notions = String(o.notions || ''); S.mois = String(o.mois || '');
+  if(o.ecole != null) S.ecole = String(o.ecole); if(o.circ != null) S.circ = String(o.circ); if(o.annee) S.annee = String(o.annee);
+  S.texte = o.texte && o.texte !== 'auto' ? o.texte : ''; S.saOpen = false; S.txtOpen = false; S.err = '';
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({ ecole:(S.ecole || oldE), circ:(S.circ || oldC), annee:S.annee })); }catch(e){}
+  var manque = missing(); if(manque) throw new Error(manque);
+  S.seed = newSeed(); S.lv = niveauAuto();
+  try{ await produce(); }
+  catch(err){ throw (err && err.name==='AbortError') ? new Error('Le délai est dépassé. Réessaie.') : (err || new Error('Impossible de générer l\u2019épreuve.')); }
+  S.step = 'result';
+  return { pages: S.pages.length, corriges: S.pagesCo.length, type: S.type, classe: S.classe, mois: S.mois };
 };
 
 EPH._groups = groups; EPH._S = S;
