@@ -1,7 +1,7 @@
 /* Service worker de l'APPLICATION ADMIN (installable). Il est enregistré avec la portée « /admin/ » uniquement :
    il ne touche jamais à l'application principale (qui a son propre service-worker.js). Les données admin (API) ne sont
    jamais mises en cache : seule la coque de la page l'est, pour un démarrage rapide et un secours hors-ligne. */
-const CACHE_NAME = 'ficheprobot-admin-cache-v5';
+const CACHE_NAME = 'ficheprobot-admin-cache-v6';
 const FILES_TO_CACHE = [
   '/admin/',
   '/admin-manifest.json',

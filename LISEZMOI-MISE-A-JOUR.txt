@@ -1,3 +1,45 @@
+MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS : chant, poesie, conte (toutes classes) + aide a jour
+  1) FICHES DE CHANT, DE POESIE ET DE CONTE avec Mr KINVOS : disponibles en Mode Assiste du CI au CM2 (jusqu'ici exclues au CI et au CP, et
+     « conte » n'etait pas reconnu dans la demande). Mr KINVOS demande le texte (paroles, poeme, conte ou resume) : l'enseignant l'ecrit, le colle ou
+     l'importe (photo, PDF, Word, .txt). CE1-CM2 : texte place dans « Activites de construction de nouveaux savoirs : texte du ... » (comme l'ecran).
+     CI-CP : texte inscrit en tete de la partie REALISATION du tableau. Le texte n'est jamais reecrit par l'IA ; la demarche est redigee autour.
+  2) BASE D'AIDE DE MR KINVOS (functions/api/_support-kb.js) mise a jour : epreuves et fiche d'integration faites par Mr KINVOS, classe du profil et
+     « Changer de classe », Maternelle, forme manuscrite (Maternelle, CE1-CM2, fiche d'integration), nouveaux champs du profil, chant/poesie/conte.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v184), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Classe du profil + fiche MANUSCRITE en Maternelle et en integration
+  1) CLASSE DES FICHES : PAS DE RESTRICTION. L'enseignant regle sa classe dans son PROFIL (« classe tenue cette annee ») : elle est reprise d'office
+     par Mr KINVOS (fiches et fiches d'integration) et signalee « Ma classe » au choix de la classe dans l'application. Il peut en changer a chaque
+     fiche (Mr KINVOS : bouton « Changer de classe » ou classe citee dans la demande ; application : choix de la classe a chaque fiche). Le compte ne
+     fige plus la tranche choisie a l'inscription. L'app reprend aussi la classe renvoyee par le serveur (correction).
+  2) MANUSCRITE EN MATERNELLE : Mr KINVOS demande « Dactylographie ou Manuscrite ? » aussi en Maternelle. Le format manuscrit (cahier a
+     carreaux, police Playwrite) a une mise en page Maternelle : « Domaine N : titre », Activite N°, Section, Duree, Composante, Theme,
+     Materiel, Competence(s), Capacite, Habiletes, Strategies, puis le deroulement (Domaine 2 : durees des phases et dosage). Vaut aussi
+     pour l'ecran « Mode Assiste > Manuscrite » de l'application. CI et CP : toujours dactylographie.
+  3) FICHE D'INTEGRATION MANUSCRITE (CE1 a CM2) : dans l'ecran de la fiche d'integration, bloc « Forme de la fiche » (Dactylographie / Manuscrite,
+     modifiable a tout moment). Le PDF manuscrit reprend l'epreuve decoupee comme le PDF tape (Support, Tache, un Item par ligne avec son corrige).
+     Mr KINVOS demande aussi la forme pour la fiche d'integration.
+  Fichiers : index.html, mr-kinvos-taches.js, integration.js, fiche-manuscrite.js (NOUVEAU dans ce zip), service-worker.js (cache v183), LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des mises a jour precedentes du 09/12 : cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS rédige aussi les fiches de MATERNELLE
+  Mr KINVOS demande la classe « Maternelle » puis le DOMAINE (1 à 5 : « domaine 3 » ou le nom d'une composante suffit : pré-écriture, conte, sieste...),
+  la COMPOSANTE (Domaine 2 : Éducation du mouvement, sans question), le titre, la SECTION (Petits / Moyens / Grands), puis le thème et la durée (facultatifs).
+  Même rédaction que l'écran de création (textes fixes + rédaction d'un seul bloc), mêmes accès (« Fiches » + « Mode Assisté »), PDF envoyé dans le chat
+  et fiche enregistrée dans l'historique (modifiable). Pas de résumé de cours ni de forme manuscrite en Maternelle.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v181), LISEZMOI-MISE-A-JOUR.txt
+
+MISE A JOUR FICHEPROBOT (09/12/2026) - Profil unique utilise sur tous les PDF
+  Le PROFIL de l'enseignant contient maintenant : ecole, circonscription scolaire, CLASSE TENUE CETTE ANNEE, nom du DIRECTEUR.
+  Ces informations s'ecrivent toutes seules (sans ressaisie) sur : planification mensuelle (ecole, cours, "Vu le Directeur"
+  avec le nom), point d'execution du programme, liste de la classe, statistiques de classe, epreuves (en-tete) et dans
+  Mr KINVOS (il ne pose plus ces questions). Le nom du compte est repris sur la planification sans demander.
+  Si une info manque au profil, le champ habituel reste saisissable + bandeau "Complete ton profil".
+  Fichiers : index.html, execution.js, epreuves.js, liste-classe.js, stats-classe.js, mr-kinvos-taches.js,
+  service-worker.js (cache v180), schema.sql, functions/api/_profile.js, functions/api/profile-update.js
+  Base de donnees : AUCUNE migration a lancer (3 colonnes ajoutees automatiquement a user_profiles au premier appel).
+
 MISE A JOUR FICHEPROBOT (08/11/2026) - Sauvegarde de l'historique + Rappels
   1) SAUVEGARDE / SYNCHRONISATION DE L'HISTORIQUE : les fiches sont copiees automatiquement sur le compte
      (numero + code). Nouveau telephone ou cache vide : on retrouve tout en se connectant. L'app reste utilisable

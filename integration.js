@@ -178,6 +178,7 @@ var creating = false;
 function makeFiche(m, cls){
   var f = blankFiche(m.key, cls);
   f.mode = 'manual';
+  f.sortie = 'dactylo';   // « Manuscrite » au choix (écran de la fiche ou Mr KINVOS)
   f.integration = { classe:cls, niveau:0, notions:'', sel:{}, open:true, busy:false, err:'', hid:[] };
   f.header.matiere = m.label;
   f.header.cours = cls;
@@ -285,7 +286,11 @@ window.integLevelHtml = function(f, it){
     go = '<button type="button" class="ig-go"'+(I.busy?' disabled':' onclick="INTEG.generate(\''+f.id+'\')"')+'>'+(I.done ? 'Générer une autre épreuve' : 'Générer l\u2019épreuve d\u2019intégration')+'</button>'
       + '<p class="ig-note" style="text-align:center">L\u2019épreuve complète est insérée ci-dessous, sans en-tête, avec son corrigé en « Résultats attendus ».</p>';
   }
-  return '<div class="ig-box"><div class="ig-tt" style="font-size:13.5px">Épreuve d\u2019intégration</div>'+body
+  var man = f.sortie === 'manuscrite';
+  var forme = '<div class="ig-tt" style="margin-top:10px">Forme de la fiche</div><div class="ig-chips">'
+    + '<button type="button" class="ig-chip'+(man?'':' on')+'"'+(locked ? ' disabled' : ' onclick="INTEG.sortie(\''+f.id+'\',\'dactylo\')"')+'>⌨️ Dactylographie<small>Fiche tapée</small></button>'
+    + '<button type="button" class="ig-chip'+(man?' on':'')+'"'+(locked ? ' disabled' : ' onclick="INTEG.sortie(\''+f.id+'\',\'manuscrite\')"')+'>✍️ Manuscrite<small>Cahier à carreaux</small></button></div>';
+  return '<div class="ig-box"><div class="ig-tt" style="font-size:13.5px">Épreuve d\u2019intégration</div>'+body+forme
     + go
     + (I.busy ? '<div class="ig-wait"><div class="ig-spin"></div>Rédaction de l\u2019épreuve…</div>' : '')
     + (I.err ? '<div class="ig-err">'+esc(I.err)+'</div>' : '')
@@ -462,6 +467,7 @@ window.INTEG = {
   create: create,
   level: function(id, lv){ var f = findF(id); if(f && f.integration) generate(f, lv); },
   generate: function(id){ var f = findF(id); if(f && f.integration) generate(f, 0); },
+  sortie: function(id, v){ var f = findF(id); if(!f || !f.integration) return; f.sortie = (v === 'manuscrite') ? 'manuscrite' : 'dactylo'; f.updatedAt = Date.now(); saveFiches(fiches); rerender(f); },
   open: function(id, v){ var f = findF(id); if(!f || !f.integration) return; f.integration.open = !!v; rerender(f); },
   toggle: function(id, i){ var f = findF(id), m = f && byKey(f.subjectKey); if(!m) return; var g = groupsOf(f, m)[i]; if(!g) return; var I = f.integration; I.sel = I.sel || {}; I.sel[g.key] = !I.sel[g.key]; saveFiches(fiches); rerender(f); },
   all: function(id, v){ var f = findF(id), m = f && byKey(f.subjectKey); if(!m) return; var I = f.integration; I.sel = {}; if(v) groupsOf(f, m).forEach(function(g){ I.sel[g.key] = true; }); saveFiches(fiches); rerender(f); },

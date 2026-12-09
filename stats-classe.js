@@ -60,8 +60,17 @@ function load(){
       if(se){ var nm = clean((se.prenom||'') + ' ' + (se.nom||'')); if(nm) S.info.enseignant = nm; }
     }catch(e){}
   }
+  applyProfile();
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({ info:S.info, ev:S.ev, mo:S.mo })); }catch(e){} }
+/* École, circonscription, classe et Directeur viennent du profil de l'enseignant (profil gagnant sur la saisie locale). */
+function applyProfile(){
+  if(typeof fpbPI !== 'function') return;
+  var e = fpbPI('ecole'), c = fpbPI('circ'), cl = fpbPI('classe'), d = fpbPI('directeur');
+  if(e) S.info.ecole = e; if(c) S.info.circ = c; if(d) S.info.directeur = d;
+  if(cl && CLASSES.indexOf(cl) >= 0) S.info.classe = cl;
+}
+function lk(k){ if(typeof fpbPI !== 'function') return ''; if(k === 'classe' && CLASSES.indexOf(fpbPI('classe')) < 0) return ''; return fpbPILock(k); }
 
 /* ------------------------------------------------------------------ */
 /* Calculs                                                              */
@@ -162,14 +171,16 @@ function renderStatsHub(){
 window.renderStatsHub = renderStatsHub;
 
 function infoBox(){
+  applyProfile();
   var i = S.info;
   var dl = '<datalist id="sc-cl">' + CLASSES.map(function(c){ return '<option value="'+c+'">'; }).join('') + '</datalist>';
   var done = clean(i.ecole) && clean(i.circ) && clean(i.classe);
   return '<details class="sc-box"' + (done ? '' : ' open') + '><summary><div class="sc-tt">1. Informations</div>' + (done ? ' <span class="sc-note">' + esc(i.classe + ', ' + i.ecole) + ' (modifier)</span>' : '') + '</summary>'
-    + '<label class="sc-lb" for="sc-ecole">Nom de l’école *</label><input id="sc-ecole" class="sc-in" value="'+esc(i.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="SC.info(\'ecole\',this.value)">'
-    + '<label class="sc-lb" for="sc-circ">Circonscription scolaire *</label><input id="sc-circ" class="sc-in" value="'+esc(i.circ)+'" placeholder="Ex. Adjarra" oninput="SC.info(\'circ\',this.value)">'
-    + '<label class="sc-lb" for="sc-classe">Classe *</label><input id="sc-classe" class="sc-in" list="sc-cl" value="'+esc(i.classe)+'" placeholder="Ex. CM1" oninput="SC.info(\'classe\',this.value)">'+dl
-    + '<div class="sc-two"><div><label class="sc-lb" for="sc-dir">Directeur / Directrice</label><input id="sc-dir" class="sc-in" value="'+esc(i.directeur)+'" oninput="SC.info(\'directeur\',this.value)"></div>'
+    + (typeof fpbPIBanner === 'function' ? fpbPIBanner(['ecole','circ','classe','directeur']) : '')
+    + '<label class="sc-lb" for="sc-ecole">Nom de l’école *</label><input id="sc-ecole" class="sc-in" value="'+esc(i.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="SC.info(\'ecole\',this.value)"'+lk('ecole')+'>'
+    + '<label class="sc-lb" for="sc-circ">Circonscription scolaire *</label><input id="sc-circ" class="sc-in" value="'+esc(i.circ)+'" placeholder="Ex. Adjarra" oninput="SC.info(\'circ\',this.value)"'+lk('circ')+'>'
+    + '<label class="sc-lb" for="sc-classe">Classe *</label><input id="sc-classe" class="sc-in" list="sc-cl" value="'+esc(i.classe)+'" placeholder="Ex. CM1" oninput="SC.info(\'classe\',this.value)"'+lk('classe')+'>'+dl
+    + '<div class="sc-two"><div><label class="sc-lb" for="sc-dir">Directeur / Directrice</label><input id="sc-dir" class="sc-in" value="'+esc(i.directeur)+'" oninput="SC.info(\'directeur\',this.value)"'+lk('directeur')+'></div>'
     + '<div><label class="sc-lb" for="sc-ens">Enseignant(e)</label><input id="sc-ens" class="sc-in" value="'+esc(i.enseignant)+'" oninput="SC.info(\'enseignant\',this.value)"></div></div>'
     + '<p class="sc-note">Les noms du Directeur et de l’enseignant sont facultatifs : sans nom, la place reste libre pour écrire à la main.</p></details>';
 }

@@ -327,6 +327,13 @@ const PLANS = [
   { label: 'Premium · 9 mois', quota: 2500 }
 ];
 
+/* Formules proposées à l'admin (générer un code, attribuer, promotions) : uniquement les types de compte actuels (Premium 1, 3 et 9 mois).
+   Les anciennes formules (Manuel, Assisté, Base, Standard) restent dans PLANS (les index ne changent jamais : ils sont stockés sur les comptes)
+   mais ne sont plus proposées. */
+function currentPlanOptionsHtml(){
+  return PLANS.map((p,i) => ({ p, i })).filter(o => /^Premium/.test(o.p.label))
+    .map(o => `<option value="${o.i}">${o.p.label} (${o.p.quota} fiches)</option>`).join('');
+}
 let token = sessionStorage.getItem('fpb_admin_token') || null;
 /* « Voir » une ressource : le PDF n'est servi qu'aux comptes (et à l'admin via cet en-tête) ; on le récupère puis on l'ouvre. */
 async function viewResourcePdf(id){
@@ -1678,7 +1685,7 @@ function renderBulkBar(){
   const host = document.getElementById('bulkHost');
   if(!host) return;
   if(!selectedPhones.size){ host.innerHTML = ''; return; }
-  const opts = PLANS.map((p,i) => `<option value="${i}">${p.label} (${p.quota} fiches)</option>`).join('');
+  const opts = currentPlanOptionsHtml();
   host.innerHTML = `
     <div class="bulkbar">
       <b style="font-size:13px;">${selectedPhones.size} sélectionné(s)</b>
@@ -1907,7 +1914,7 @@ function replacePlanTo(phone){
 /* ---------- Générer un code / Attribuer un abonnement ---------- */
 let genPrefill = null;
 function renderGenerateTab(box){
-  const planOptions = PLANS.map((p,i)=>`<option value="${i}">${p.label} (${p.quota} fiches)</option>`).join('');
+  const planOptions = currentPlanOptionsHtml();
   const pre = genPrefill || { nom:'', prenom:'', phone:'', classe:'' };
   box.innerHTML = `
     <div class="card">
@@ -2648,7 +2655,7 @@ async function renderPromoTab(box){
 function renderPromoList(box){
   const now = Date.now();
   const list = [...cache.promos].sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-  const planOptions = PLANS.map((p,i)=>`<option value="${i}">${p.label} (${p.quota} fiches)</option>`).join('');
+  const planOptions = currentPlanOptionsHtml();
 
   const cards = list.map(p => {
     const status = promoStatusOf(p, now);

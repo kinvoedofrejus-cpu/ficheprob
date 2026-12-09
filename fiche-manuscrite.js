@@ -102,14 +102,23 @@
     var G = U;                                      // abréviation
     // ---------- bandeau de titre ----------
     var matiere = clean(h.matiere || '');
+    var MAT = o.maternelle || null;                  // Maternelle : « Domaine N : titre » + cartouche propre à la Maternelle
     y = 9.2;
     box(X0, y, TW, 13.8, C.title);
-    text('Fiche de préparation de ' + matiere, PAGE_W / 2, y + 9.2, 16, C.red, 'center');
+    {
+      var btxt = MAT ? clean('Domaine ' + MAT.numero + ' : ' + MAT.titre) : 'Fiche de préparation de ' + matiere, bsz = 16;
+      while(width(btxt, bsz) > TW - 4 && bsz > 8) bsz -= 0.5;
+      text(btxt, PAGE_W / 2, y + 9.2, bsz, C.red, 'center');
+    }
 
     // ---------- cartouche ----------
     y = 27.6;
     var third = !o.hideDossier ? ['Dossier : ', h.dossier] : (!o.hideUnite ? ['Unité : ', h.theme] : null);
-    var cells = [
+    var cells = MAT ? [
+      [['Activité N° : ', h.activiteNumero], null],
+      [['Section : ', h.section], null],
+      [['Durée : ', h.duree], null]
+    ] : [
       [['Fiche N° : ', h.fn], ['SA N° : ', h.saNumero]],
       [['Cours : ', h.cours], ['Séance N° : ', h.seanceNumero]],
       [['Durée : ', h.duree], third]
@@ -117,10 +126,21 @@
     cells.forEach(function(col, ci){
       col.forEach(function(c, ri){
         var cx = X0 + ci * 46, cy = y + ri * 9.2;
+        if(MAT && ri === 1) return;                   // Maternelle : 2e ligne = composante sur toute la largeur (dessinée plus bas)
         strokeR(cx, cy, 46, 9.2);
-        if(c) text(clean(c[0] + (c[1] || '')), cx + PAD, cy + G, SZ, C.red);
+        if(c){
+          var ctxt = clean(c[0] + (c[1] || '')), csz = SZ;
+          while(width(ctxt, csz) > 46 - 2 * PAD && csz > 5.5) csz -= 0.3;
+          text(ctxt, cx + PAD, cy + G, csz, C.red);
+        }
       });
     });
+    if(MAT){
+      strokeR(X0, y + 9.2, 138, 9.2);
+      var ktxt = clean('Composante : ' + (h.composante || '')), ksz = SZ;
+      while(width(ktxt, ksz) > 138 - 2 * PAD && ksz > 5.5) ksz -= 0.3;
+      text(ktxt, X0 + PAD, y + 9.2 + G, ksz, C.red);
+    }
     strokeR(X0 + 138, y, 46, 18.4);
     {
       var nw = 46 - 2 * PAD, nsz = SZ, nl = wrap('Par : ' + clean(h.enseignant || ''), nsz, nw);
@@ -143,7 +163,8 @@
 
     // ---------- informations pédagogiques ----------
     y = 64.4;
-    var info = [['Compétence disciplinaire', h.competenceDisciplinaire], ['Compétences TV-CTD', h.competencesTvCtd],
+    var info = MAT ? [['Thème', h.theme], ['Matériel', h.materiel], ['Compétence(s)', h.competences], ['Capacité', h.capacite], ['Habiletés', h.habiletes],
+      ["Stratégies d'enseignement / apprentissage / évaluation", h.strategies]] : [['Compétence disciplinaire', h.competenceDisciplinaire], ['Compétences TV-CTD', h.competencesTvCtd],
       ['Connaissances et techniques', h.connaissancesTechniques], ["Stratégies d'Ens/App/Eval", h.strategies], ['Matériel', h.materiel]];
     if(h.objectif) info.push(['Objectif(s) de la séquence', h.objectif]);
     if(h.resultatsAttendus) info.push(['Résultats attendus', h.resultatsAttendus]);
@@ -176,18 +197,45 @@
       y += 9.2;
     }
 
+    /* Fiche d'intégration : l'épreuve (consignes) et son corrigé (résultats attendus) sont découpés en lignes — Support, Tâche, puis un Item par ligne
+       avec son corrigé — comme dans le PDF dactylographié ; l'étiquette n'est écrite que sur la 1re ligne, les images sous la dernière. */
+    function integSplit(it){
+      var blocks = function(t){ return String(t || '').split(/\n\s*\n/).map(function(b){ return b.trim(); }).filter(Boolean); };
+      var L = blocks(it.consignes), R = blocks(it.resultats);
+      if(L.length < 2) return [it];
+      var units = [], lastItem = null;
+      L.forEach(function(b){
+        if(/^Item\s*\d+/i.test(b)){ lastItem = { left: b, right: '', item: true }; units.push(lastItem); }
+        else if(lastItem){ lastItem.left += '\n\n' + b; }
+        else units.push({ left: b, right: '', item: false });
+      });
+      var its = units.filter(function(u){ return u.item; });
+      if(its.length){
+        its.forEach(function(u, i){ u.right = R[i] || ''; });
+        if(R.length > its.length) its[its.length - 1].right += '\n\n' + R.slice(its.length).join('\n\n');
+      } else units[units.length - 1].right = R.join('\n\n');
+      return units.map(function(u, i){
+        var last = (its.length ? u === its[its.length - 1] : i === units.length - 1);
+        return { label: i === 0 ? it.label : '', consignes: u.left, resultats: u.right, images: last ? (it.images || []) : [] };
+      });
+    }
+
     // phases (les lignes « Résumé » sont regroupées à la fin)
     var phases = [], resumes = [];
     (f.phases || []).forEach(function(p){
       var items = [];
-      (p.items || []).forEach(function(it){ (it.label === 'Résumé' ? resumes : items).push(it); });
+      (p.items || []).forEach(function(it){
+        if(it.label === 'Résumé'){ resumes.push(it); return; }
+        if(it._integ){ integSplit(it).forEach(function(x){ items.push(x); }); return; }   // fiche d'intégration : épreuve découpée (Support, Tâche, Item 1…)
+        items.push(it);
+      });
       if(items.length) phases.push({ phase: clean(p.phase || ''), titre: p.titre && String(p.titre).trim() ? clean(String(p.titre).trim()) : '', items: items });
     });
 
     function itemRow(it){
       var l1 = wrap(clean(it.label || ''), SZ, COL[0].w - 2 * PAD);
       var l2 = paraLines(it.consignes, COL[1].w - 2 * PAD, true);
-      var res = clean(it.resultats || '').split('\n').map(function(s){ return s.replace(/^•\s*/, '').trim(); }).filter(Boolean).join('\n');
+      var res = clean((it.resultats || '') + (it.dosage ? '\nDosage : ' + it.dosage : '')).split('\n').map(function(s){ return s.replace(/^•\s*/, '').trim(); }).filter(Boolean).join('\n');
       var l3 = wrap(res, SZ, COL[2].w - 2 * PAD);
       // images : placées sous le texte, hauteur arrondie au carreau
       var imgs = [];
@@ -256,7 +304,7 @@
       var rows = p.items.map(itemRow);
       var bandUnits = (p.phase ? 2 : 0) + (p.titre ? 2 : 0), firstNeed = bandUnits * G + (Math.min(rows[0].N, 8) + 1) * G;
       if(y + firstNeed > LIMIT){ newPage(); y = 9.2; tableHead(); }
-      if(p.phase) band(p.phase);
+      if(p.phase) band(p.phase + (o.phaseDurees && o.phaseDurees[p.phase] ? ' (' + o.phaseDurees[p.phase] + ')' : ''));
       if(p.titre) band(p.titre);
       rows.forEach(function(rw){
         var need = (rw.N + 1) * G;
@@ -322,7 +370,7 @@
 
   function supports(f){
     if(!f || !f.header || !Array.isArray(f.phases) || !f.phases.length) return false;
-    if(f.format === 'freeTable' || f.integration) return false;
+    if(f.format === 'freeTable') return false;
     return true;
   }
   global.FPBManuscrit = { build: build, supports: supports, loadFont: loadFont, registerFont: registerFont, _clean: clean };

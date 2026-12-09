@@ -23,7 +23,9 @@
   que l'écran de création (générateur de la matière + IA), l'enregistre dans l'historique des fiches (elle reste modifiable) et
   envoie le PDF dans la conversation.
 
-  FORME DE LA FICHE (décembre 2026) : après le titre, Mr KINVOS demande « Dactylographie ou Manuscrite ? » (CE1 à CM2 ; question sautée pour
+  FICHE D'INTÉGRATION (10/12/2026) : Mr KINVOS demande aussi « Dactylographie ou Manuscrite ? » (f.sortie) ; classe du profil reprise d'office.
+
+  FORME DE LA FICHE (décembre 2026) : après le titre, Mr KINVOS demande « Dactylographie ou Manuscrite ? » (Maternelle et CE1 à CM2 ; question sautée pour
   CI et CP, dont le format manuscrit n'existe pas). Le choix règle f.sortie, comme l'écran « Quelle forme de fiche ? » du Mode Assisté.
   Si l'enseignant l'a déjà dit dans sa demande (« fiche manuscrite de… »), la question n'est pas reposée.
 
@@ -52,6 +54,15 @@
      la fiche dans l'historique (modifiable) et envoie le PDF (buildFichesMergedPdf).
   Une demande qui contient « épreuve » est reconnue comme épreuve même si elle cite aussi « expression écrite », « résumés », etc.
 
+  CLASSE (10/12/2026) : plus de restriction par tranche. La classe du PROFIL (« classe tenue cette année ») est reprise d'office pour les fiches et les fiches
+  d'intégration ; l'enseignant peut la changer (« Changer de classe ») ou citer une autre classe dans sa demande.
+
+  MATERNELLE (09/12/2026) : « Création de fiches » accepte aussi la classe Maternelle. Mr KINVOS demande le DOMAINE (1 à 5 : « domaine 3 » ou le nom
+  d'une composante suffit), la COMPOSANTE (Domaine 2 : Éducation du mouvement, automatique), le titre, la SECTION (Petits / Moyens / Grands), puis, au choix,
+  le thème et la durée. Même rédaction que l'écran de création (applyMaternelleFixed + IA « maternelle » d'un seul bloc), mêmes accès (« Fiches » + « Mode
+  Assisté »), pas de résumé de cours en Maternelle ; forme Dactylographie ou Manuscrite (10/12/2026). Compétence proposée selon la composante, Activité N°3 retirée
+  pour Pré-lecture, Activités libres et le Domaine 1, comme à l'écran.
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
@@ -72,7 +83,7 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 var FEATS = [
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
   { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
-  { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|dessin|eps|est|histoire|g[ée]ographie|morale|civisme)))/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
+  { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(maternelle|grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|conte|dessin|eps|est|histoire|g[ée]ographie|morale|civisme))|fiche\b[^.!?]{0,40}\bmaternelle|fiche\s+(du\s+)?domaine\s*[1-5])/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
   { key:'assiste',        label:'Mode Assisté',                  go:'new',        re:/mode\s+assist[ée]/i },
   { key:'planification',  label:'Planification mensuelle',       go:'planif',     auto:true, re:/planification/i },
   { key:'pointExecution', label:'Point d’exécution du programme', go:'execution',  auto:true, re:/point\s+d.?ex[ée]cution|ex[ée]cution\s+du\s+programme/i },
@@ -172,6 +183,12 @@ function loadStored(){
     ['ecole','circ','groupe','classe','directeur','enseignant'].forEach(function(k){ if(typeof o[k] === 'string') s[k] = o[k]; });
     if(Array.isArray(o.eleves)) s.eleves = o.eleves.filter(function(e){ return e && e.n; }).map(function(e, i){ return { id: uidBase + i, n: clean(e.n), f: !!e.f }; });
   }catch(e){}
+  try{   // le profil de l'enseignant l'emporte sur la saisie locale
+    if(typeof fpbPI === 'function'){
+      ['ecole','circ','directeur'].forEach(function(k){ var v = fpbPI(k); if(v) s[k] = v; });
+      var pc = fpbPI('classe'); if(pc && CLASSES.indexOf(pc) >= 0) s.classe = pc;
+    }
+  }catch(e){}
   if(!s.enseignant){
     try{ var se = getSession(); if(se){ var nm = clean((se.prenom || '') + ' ' + (se.nom || '')); if(nm) s.enseignant = nm; } }catch(e){}
   }
@@ -200,14 +217,118 @@ var AUTO = {
   }
 };
 /* ---- Rédaction de fiches (Mode Assisté) : matières proposées = celles de CE1–CM2 qui ont un générateur assisté ---- */
-var FICHE_CLASSES = ['CI','CP','CE1','CE2','CM1','CM2'];
-var TEXTE_MAT = { chant:'les **paroles du chant**', poesie:'le **texte du poème**', conte:'le **texte du conte** (ou son résumé)' };
-var FICHE_EXCLUDE = ['cicpChant','cicpPoesie','cicpConte'];   // le texte du chant / de la poésie / du conte doit être saisi par l'enseignant dans la fiche
+var FICHE_CLASSES = ['Maternelle','CI','CP','CE1','CE2','CM1','CM2'];
+var TEXTE_MAT = { chant:'les **paroles du chant**', poesie:'le **texte du poème**', conte:'le **texte du conte** (ou son résumé)',
+                  cicpChant:'les **paroles du chant**', cicpPoesie:'le **texte du poème**', cicpConte:'le **texte du conte** (ou son résumé)' };
+var TEXTE_LABEL = { chant:'Texte du chant', poesie:'Texte du poème', conte:'Texte du conte', cicpChant:'Texte du chant', cicpPoesie:'Texte du poème', cicpConte:'Texte du conte' };
+var FICHE_EXCLUDE = [];   // chant / poésie / conte : proposés à toutes les classes ; l'enseignant saisit le texte, Mr KINVOS rédige la démarche autour
 function isCicp(c){ return c === 'CI' || c === 'CP'; }
+function isMat(c){ return c === 'Maternelle'; }
+/* Classe du profil (« classe tenue cette année ») : proposée d'office pour les fiches, mais l'enseignant peut en changer à tout moment
+   (« Changer de classe ») ou citer une autre classe dans sa demande. Aucune restriction par tranche. */
+function profileFicheClasse(list){
+  try{ var c = typeof fpbPI === 'function' ? clean(fpbPI('classe')) : ''; return (c && list.indexOf(c) >= 0) ? c : ''; }catch(e){ return ''; }
+}
+function useProfileClasse(list){
+  if(!T || !T.data || T.data.classe || T.noProfClasse) return false;
+  var c = profileFicheClasse(list); if(!c) return false;
+  T.data.classe = c; T.fromProfile = true; return true;
+}
+/* ---- Maternelle : 5 domaines, chacun avec ses composantes (mêmes listes que l'écran de création) ---- */
+var MAT_DOMAINES = [
+  { key:'domaine1', label:'Domaine 1 – Bien-être (santé et environnement)',   chip:'D1 · Santé et environnement' },
+  { key:'domaine2', label:'Domaine 2 – Bien-être physique et moteur',          chip:'D2 · Éducation du mouvement' },
+  { key:'domaine3', label:'Domaine 3 – Aptitudes cognitives et intellectuelles', chip:'D3 · Pré-apprentissages' },
+  { key:'domaine4', label:'Domaine 4 – Sentiments et émotions',                chip:'D4 · Sentiments et émotions' },
+  { key:'domaine5', label:'Domaine 5 – Relations et interactions sociales',    chip:'D5 · Relations sociales' }
+];
+var MAT_MOUVEMENT = 'Éducation du mouvement';
+function matComposantes(key){
+  if(key === 'domaine2') return [MAT_MOUVEMENT];
+  try{
+    var l = (typeof composantesOf === 'function') ? composantesOf(key) : [];
+    return l.filter(function(c){ return typeof composanteAssistee !== 'function' || composanteAssistee(key, c); });
+  }catch(e){ return []; }
+}
+function matCompOf(){ var d = (T && T.data) || {}; return d.composante || (d.matiere === 'domaine2' ? MAT_MOUVEMENT : ''); }
+/* Domaine et/ou composante cités dans un texte : « domaine 3 », « pré-écriture », « conte »… → { key, comp } ou null. */
+function matParse(text){
+  var q = norm(text); if(!q) return null;
+  var padded = ' ' + q + ' ';
+  var m = /(?:^| )domaine\s*([1-5])(?: |$)/.exec(q) || /(?:^| )d\s*([1-5])(?: |$)/.exec(q);
+  var key = m ? 'domaine' + m[1] : '', comp = '', all = [];
+  MAT_DOMAINES.forEach(function(d){ matComposantes(d.key).forEach(function(c){ all.push({ d:d.key, c:c, n:norm(c) }); }); });
+  all.sort(function(a, b){ return b.n.length - a.n.length; });
+  for(var i = 0; i < all.length; i++){
+    if(padded.indexOf(' ' + all[i].n + ' ') >= 0 && (!key || key === all[i].d)){ comp = all[i].c; key = all[i].d; break; }
+  }
+  if(!key){
+    if(/mouvement|physique|moteur|corporel/.test(q)) key = 'domaine2';
+    else if(/sante|environnement|hygiene/.test(q)) key = 'domaine1';
+    else if(/cognitif|intellectuel|pre apprentissage/.test(q)) key = 'domaine3';
+    else if(/emotion|sentiment/.test(q)) key = 'domaine4';
+    else if(/relation|interaction|socio/.test(q)) key = 'domaine5';
+  }
+  if(key === 'domaine2' && !comp) comp = MAT_MOUVEMENT;
+  return key ? { key:key, comp:comp } : null;
+}
+function matiereResolve(q){
+  var cl = T && T.data && T.data.classe;
+  if(!isMat(cl)) return findSubjectIn(q, cl);
+  var mp = matParse(q); if(!mp) return null;
+  if(T){
+    if(mp.comp) T.data.composante = mp.comp;
+    else if(T.data.composante && matComposantes(mp.key).indexOf(T.data.composante) < 0) delete T.data.composante;   // composante d'un autre domaine
+  }
+  return mp.key;
+}
+function composanteResolve(q){
+  var key = T && T.data && T.data.matiere, nq = norm(q);
+  var list = matComposantes(key).slice().sort(function(a, b){ return norm(b).length - norm(a).length; }), i;
+  for(i = 0; i < list.length; i++) if((' ' + nq + ' ').indexOf(' ' + norm(list[i]) + ' ') >= 0) return list[i];
+  if(nq.length >= 4){ var part = list.filter(function(c){ return (' ' + norm(c) + ' ').indexOf(' ' + nq + ' ') >= 0; }); if(part.length === 1) return part[0]; }
+  return null;
+}
+function sectionOf(q){
+  var t = norm(q);
+  if(/\bpetit|\bps\b/.test(t)) return 'Petits';
+  if(/\bmoyen|\bms\b/.test(t)) return 'Moyens';
+  if(/\bgrand|\bgs\b/.test(t)) return 'Grands';
+  return '';
+}
+function notMat(){ return !(T && T.data && isMat(T.data.classe)); }
+function matRecap(){
+  var d = T.data, out = '';
+  if(matCompOf()) out += '\n• Composante : **' + matCompOf() + '**';
+  return out;
+}
+function matRecapEnd(){
+  var d = T.data, out = '';
+  if(d.section) out += '\n• Section : **' + d.section + '**';
+  if(d.theme) out += '\n• Thème : **' + d.theme + '**';
+  if(d.duree) out += '\n• Durée : **' + d.duree + '**';
+  return out;
+}
+/* Prépare l'en-tête d'une fiche de Maternelle comme l'écran de création (composante, compétence proposée, Activité N°3 retirée si besoin). */
+function matPrepare(f, d){
+  var comp = d.composante || (d.matiere === 'domaine2' ? MAT_MOUVEMENT : '');
+  if(comp){
+    f.header.composante = comp;
+    try{ if(typeof COMPOSANTES_D3_COMPETENCE !== 'undefined' && COMPOSANTES_D3_COMPETENCE[comp]) f.header.competences = COMPOSANTES_D3_COMPETENCE[comp]; }catch(e){}
+    try{ if(typeof sansActivite3 === 'function' && sansActivite3(d.matiere, comp)) f.phases.forEach(function(p){ p.items = p.items.filter(function(it){ return it.label !== 'Activité N°3'; }); }); }catch(e){}
+  }
+  if(d.section) f.header.section = d.section;
+  if(d.theme) f.header.theme = d.theme;
+  if(d.duree) f.header.duree = d.duree;
+}
 function norm(x){ return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 function ficheSubjects(classe){
   var out = [];
   try{
+    if(isMat(classe)){
+      MAT_DOMAINES.forEach(function(d){ out.push({ key:d.key, label:d.label, n:norm(d.label), chip:d.chip }); });
+      return out;
+    }
     if(isCicp(classe)){
       /* CI-CP : mêmes matières assistées que l'écran de création (CI : immersion + systématique ; CP : systématique + ES du CP). */
       Object.keys(CICP_ASSISTED).forEach(function(k){
@@ -229,6 +350,7 @@ function shortSubject(label){ try{ return matiereShortLabel(label); }catch(e){ r
 /* Retrouve une matière dans un texte : le libellé complet y figure (le plus long d'abord), ou le texte est un morceau du libellé et désigne une seule matière. */
 function findSubjectIn(text, classe){
   var q = norm(text); if(!q) return null;
+  if(isMat(classe)){ var mp = matParse(text); return mp ? mp.key : null; }
   var list = ficheSubjects(classe).sort(function(a, b){ return b.n.length - a.n.length; }), i;
   for(i = 0; i < list.length; i++){
     if(list[i].n.length <= 3 && q !== list[i].n) continue;   // « est » (EST) : seulement si c'est exactement ce qui est écrit
@@ -249,18 +371,30 @@ function subjectLabel(key){
   if(l) return l.label;
   try{ return SUBJECTS[key].label; }catch(e){ return key; }
 }
-function subjectChips(){ return ficheSubjects(T && T.data && T.data.classe).map(function(m){ return { l: shortSubject(m.label), v: m.label }; }); }
+function subjectChips(){ return ficheSubjects(T && T.data && T.data.classe).map(function(m){ return { l: m.chip || shortSubject(m.label), v: m.label }; }); }
 AUTO.fiches = {
   kind: 'fiche', label: 'fiche pédagogique (Mode Assisté)',
   steps: [
-    { k:'classe',  q:'Pour quelle classe est la fiche ?', choices: FICHE_CLASSES },
-    { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.', resolve: function(q){ return findSubjectIn(q, T && T.data && T.data.classe); } },
+    { k:'classe',  q:'Pour quelle classe est la fiche ?', choices: FICHE_CLASSES, skip: function(){ return useProfileClasse(FICHE_CLASSES); } },
+    { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.',
+      qFn: function(){ return notMat() ? 'Dans quelle matière ? Choisis ci-dessous ou écris son nom.' : 'Dans quel **domaine** ? Choisis ci-dessous, ou écris par exemple « domaine 3 » ou le nom de la composante (pré-écriture, conte…).'; },
+      noMatch: 'Je n’ai pas reconnu cette matière (ou ce domaine). Choisis-en une ci-dessous, ou écris son nom.',
+      resolve: function(q){ return matiereResolve(q); } },
+    /* Maternelle : composante du domaine (Domaine 2 = Éducation du mouvement, sans question). */
+    { k:'composante', q:'Quelle **composante** ? Choisis ci-dessous.', noMatch:'Je n’ai pas reconnu cette composante. Choisis-en une ci-dessous.',
+      resolve: function(q){ return composanteResolve(q); },
+      chipsFn: function(){ return matComposantes(T && T.data && T.data.matiere).map(function(c){ return { l:c, v:c }; }); },
+      skip: function(){ return notMat() || (T && T.data && T.data.matiere === 'domaine2'); } },
     { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)' },
+    /* Maternelle : section, puis thème et durée (facultatifs, comme dans l'en-tête de la fiche). */
+    { k:'section', q:'Pour quelle **section** ?', quick:['Petits','Moyens','Grands'], parse: sectionOf, err: function(){ return 'Je n’ai pas compris. Choisis la section : Petits, Moyens ou Grands.'; }, skip: notMat },
+    { k:'theme',   q:'Quel est le **thème** ? (exemple : Mon cadre scolaire) Tu peux passer.', optional:true, skip: notMat },
+    { k:'duree',   q:'Quelle est la **durée** de la séance ?', quick:['20 min','25 min','30 min'], optional:true, skip: notMat },
     /* Chant, poésie, conte : le texte vient de l'enseignant, jamais de l'IA. */
     { k:'texte', q:'', skip: function(){ return !(T && T.data && TEXTE_MAT[T.data.matiere]); } },
-    /* Forme de la fiche (comme l'écran « Quelle forme de fiche ? ») : seulement CE1 à CM2 — le format manuscrit n'existe pas pour CI et CP. */
+    /* Forme de la fiche (comme l'écran « Quelle forme de fiche ? ») : Maternelle et CE1 à CM2 — le format manuscrit n'existe pas pour CI et CP. */
     { k:'sortie',  q:'Tu veux ta fiche en **Dactylographie** (fiche tapée, prête à imprimer) ou **Manuscrite** (fiche à écrire à la main, sur papier à carreaux) ?',
-      choices: ['Dactylographie','Manuscrite'], skip: function(){ return isCicp(T && T.data && T.data.classe); } }
+      choices: ['Dactylographie','Manuscrite'], skip: function(){ var c = T && T.data && T.data.classe; return isCicp(c); } }
     /* Le nom (« Par : » + filigrane) est celui du compte : il n'est plus demandé. */
   ]
 };
@@ -283,13 +417,29 @@ function needName(){
   say('Ton compte n’a pas encore de nom, or je l’écris sur tes PDF. Complète ton profil, puis redemande-moi.\n[[go:profile]]');
   T = null; syncInput(); return true;
 }
+/* Profil de l'enseignant : école, circonscription, classe et Directeur déjà renseignés → jamais redemandés dans le chat (valeurs recopiées dans la tâche). */
+var PI_STEPKEYS = { ecole:1, circ:1, classe:1, directeur:1 };
+var PI_FEATS = ['listeAlpha','pointExecution','statistiques','planification','epreuve'];
+function profStep(st){
+  try{
+    if(!T || !st || !PI_STEPKEYS[st.k] || PI_FEATS.indexOf(T.feat) < 0 || typeof fpbPI !== 'function') return false;
+    var v = clean(fpbPI(st.k)); if(!v) return false;
+    if(st.k === 'classe' && st.choices && st.choices.indexOf(v) < 0) return false;   // classe du profil non proposée pour cette tâche (ex. Maternelle) : on la demande
+    if(T.feat === 'listeAlpha'){ var s0 = S(); if(s0 && clean(s0[st.k] || '') !== v) window.LC.set(st.k, v); return true; }
+    if(!T.data) return false;
+    if(st.k === 'classe' && T.data.classe && T.data.classe !== v) return true;   // classe citée dans la demande (« point d'exécution du CM1 ») : elle l'emporte
+    T.data[st.k] = v; return true;
+  }catch(e){ return false; }
+}
 function stepSkipped(st){
   try{
+    if(profStep(st)) return true;
     if(st && st.skip && st.skip()) return true;
     return !!(T && T.pre && st && T.pre[st.k] && T.data && T.data[st.k]);   // déjà dit dans la demande (« point d'exécution du CM1 »)
   }catch(e){ return false; }
 }
 function classOf(q){
+  if(/maternelle/i.test(q || '') || /(?:^|[^A-Za-z0-9])domaine\s*[1-5](?![0-9])/i.test(q || '')) return 'Maternelle';
   var m = /(?:^|[^A-Za-z0-9])(CE1|CE2|CM1|CM2)(?![A-Za-z0-9])/i.exec(q || '') || /(?:^|[^A-Za-z0-9])(CI|CP)(?![A-Za-z0-9-])/.exec(q || '');
   return m ? m[1].toUpperCase() : '';
 }
@@ -297,6 +447,7 @@ function prefillFiche(t, q){
   var cl = classOf(q);
   if(cl) t.data.classe = cl;
   var k = findSubjectIn(q, t.data.classe); if(k) t.data.matiere = k;
+  if(isMat(t.data.classe)){ var mp0 = matParse(q); if(mp0 && mp0.comp && mp0.key === t.data.matiere) t.data.composante = mp0.comp; var sc = sectionOf(q); if(sc) t.data.section = sc; }
   var so = sortieOf(q); if(so) t.data.sortie = so;
   var steps = AUTO.fiches.steps; t.i = 0;
   while(t.i < steps.length && (t.data[steps[t.i].k] || stepSkipped(steps[t.i]))) t.i++;
@@ -338,9 +489,11 @@ async function askStep(){
     if(al.length) chips.push({ l:'Garder la liste de ma classe (' + al.length + ' élèves)', a:'keep' });
     if(T.feat === 'expression') chips.push({ l:'Sans liste (page vierge, gratuit)', a:'blank' });
   }
+  if(T.fromProfile && st.k === 'matiere') chips.push({ l:'Changer de classe', a:'chclasse' });
   if(st.optional) chips.push({ l:'Passer', a:'skip' });
   chips.push({ l:'Annuler', a:'cancel' });
   var qq = st.k === 'texte' ? 'Envoie-moi ' + TEXTE_MAT[T.data.matiere] + ' : écris ou colle le texte ici, ou importe un fichier (photo, PDF, Word, .txt).' : (st.qFn ? st.qFn() : st.q);
+  if(T.fromProfile && st.k === 'matiere' && T.data.classe) qq = 'Classe : **' + T.data.classe + '** (celle de ton profil). ' + qq;
   say(qq, { chips: chips, fileBtn: st.k === 'eleves' || st.k === 'texte' });
 }
 function advance(){
@@ -370,7 +523,7 @@ function counts(){
 function recap(){
   if(AUTO[T.feat] && AUTO[T.feat].recap){ AUTO[T.feat].recap(); return; }
   if(T.feat === 'fiches'){
-    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• Matière : **' + subjectLabel(T.data.matiere) + '**\n• Titre : **' + T.data.titre + '**' + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + accountName() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + '\n• Titre : **' + T.data.titre + '**' + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + accountName() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
       { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
     return;
   }
@@ -428,7 +581,7 @@ async function handleStepText(q, raw){
   if(!q && !st.optional){ say('Cette information est nécessaire pour préparer le PDF. ' + st.q); return true; }
   storeVal(st.k, st.choices ? (st.choices.filter(function(c){ return c.toLowerCase() === q.toLowerCase().replace(/\s+/g, ''); })[0] || q) : q);
   if(T.feat === 'fiches' && st.k === 'classe' && T.data.matiere && !ficheSubjects(T.data.classe).some(function(m){ return m.key === T.data.matiere; })){
-    delete T.data.matiere; T.i = 0;   // (advance() passera ensuite à la matière)
+    delete T.data.matiere; delete T.data.composante; T.i = 0;   // (advance() passera ensuite à la matière)
   }
   advance(); return true;
 }
@@ -986,9 +1139,10 @@ AUTO.integration = {
     t.pre = {};
     var c = classOf(q); if(c && CLASSES_EE.indexOf(c) >= 0){ t.data.classe = c; t.pre.classe = true; }
     var k = intMatOf(q, false); if(k){ t.data.matiere = k; t.pre.matiere = true; }
+    var so = sortieOf(q); if(so){ t.data.sortie = so; t.pre.sortie = true; }
   },
   steps: [
-    { k:'classe', q:'Pour quelle classe est la fiche d’intégration ?', choices:CLASSES_EE },
+    { k:'classe', q:'Pour quelle classe est la fiche d’intégration ?', choices:CLASSES_EE, skip: function(){ return useProfileClasse(CLASSES_EE); } },
     { k:'matiere', q:'Dans quelle matière ? Choisis ci-dessous ou écris son nom.',
       noMatch:'Je n’ai pas reconnu cette matière. Choisis-en une ci-dessous.',
       chipsFn: function(){ return intMats().map(function(m){ return { l:m.nom, v:m.nom }; }); },
@@ -1003,11 +1157,15 @@ AUTO.integration = {
       q:'En EPS, il n’y a pas de SA : où en es-tu dans le programme ? Choisis ci-dessous.',
       noMatch:'Je n’ai pas compris. Choisis un niveau ci-dessous.',
       chipsFn: function(){ return [ { l:'Début de programme', v:'Début de programme' }, { l:'En cours de programme', v:'En cours de programme' }, { l:'Fin de programme', v:'Fin de programme' } ]; },
-      resolve: function(q){ var t = norm(q), n = /\b([1-3])\b/.exec(t); if(n) return parseInt(n[1], 10); if(/debut|premier|commenc/.test(t)) return 1; if(/cours|milieu|moiti/.test(t)) return 2; if(/fin|dernier|termin/.test(t)) return 3; return null; } }
+      resolve: function(q){ var t = norm(q), n = /\b([1-3])\b/.exec(t); if(n) return parseInt(n[1], 10); if(/debut|premier|commenc/.test(t)) return 1; if(/cours|milieu|moiti/.test(t)) return 2; if(/fin|dernier|termin/.test(t)) return 3; return null; } },
+    /* Forme de la fiche : comme l'écran de la fiche d'intégration (Dactylographie ou Manuscrite). */
+    { k:'sortie', q:'Tu veux ta fiche en **Dactylographie** (fiche tapée, prête à imprimer) ou **Manuscrite** (fiche à écrire à la main, sur papier à carreaux) ?',
+      choices: ['Dactylographie','Manuscrite'] }
   ],
   recap: function(){
     var d = T.data, m = intMat(d.matiere), lines = ['• Classe : **' + d.classe + '**', '• Matière : **' + (m ? m.nom : d.matiere) + '**'];
     if(intIsEps()) lines.push('• Niveau : **' + ((window.INTEG && INTEG.levels && INTEG.levels[d.niveau]) || d.niveau) + '**'); else lines.push('• Programme : ' + avanceText(d.avance));
+    lines.push('• Forme : **' + (d.sortie || 'Dactylographie') + '**');
     lines.push('• Enseignant (« Par : » + filigrane) : **' + accountName() + '**');
     recapSay(lines, 'Si tout est bon, je rédige la fiche d’intégration (cela peut prendre une minute) : elle sera décomptée de tes fiches.');
   },
@@ -1035,6 +1193,7 @@ AUTO.integration = {
     try{
       f = await INTEG.auto({ key:d.matiere, classe:d.classe, keys:av.keys, notions:av.notions, lv:d.niveau || 0 });
       var nm0 = accountName(); if(nm0 && String(f.header.enseignant || '').trim().length < 2) f.header.enseignant = nm0;
+      f.sortie = (d.sortie === 'Manuscrite') ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS
       f._withDate = true; f.updatedAt = Date.now(); saveFiches(fiches);
       try{ await recordFicheCreated(); }catch(e){}
     }catch(e){
@@ -1060,12 +1219,13 @@ AUTO.integration = {
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
 async function generateFiche(){
   var d = T.data, key = d.matiere, titre = d.titre, classe = d.classe, label = subjectLabel(key);
+  var subjShort = isMat(classe) ? (matCompOf() || shortSubject(label)) : shortSubject(label);   // nom court dans le message et le fichier
   var retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
   if(typeof blankFiche !== 'function' || typeof buildFichesMergedPdf !== 'function' || !ficheSubjects(classe).some(function(m){ return m.key === key; })){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.', retry); return; }
   if(typeof html2pdf === 'undefined' || typeof PDFLib === 'undefined'){ say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retry); return; }
   /* Résumé : comme dans l'application, les résumés de cours sont chargés en entier AVANT la rédaction ; si aucun ne correspond au
      titre, l'enseignant choisit celui de sa leçon (ou continue sans). */
-  if(!isCicp(classe) && !T.resumeDone){
+  if(!isCicp(classe) && !isMat(classe) && !T.resumeDone){   // pas de résumé de cours en Maternelle
     try{
       busy(true); try{ await ensureResumesLoaded(); }catch(e){} busy(false);
       var tmp = blankFiche(key, classe); tmp.header.cours = classe; tmp.header.titre = titre;
@@ -1089,10 +1249,6 @@ async function generateFiche(){
     if(isPremium() && !sessionHasAssisted()){ say('Le **Mode Assisté** n’est pas inclus dans ton abonnement actuel.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
   }catch(e){}
   T.phase = 'work'; busy(true);
-  try{   // comme au choix de la classe dans l'application : le compte retient le groupe de classes utilisé
-    var se0 = getSession(), grp = isCicp(classe) ? 'ci-cp' : 'ce1-cm2';
-    if(se0 && !se0.unlimited && se0.classe !== grp && typeof isPremium === 'function' && isPremium() && typeof syncClasseToAccount === 'function') await syncClasseToAccount(grp);
-  }catch(e){}
   /* 1. Accès : « Fiches » + « Mode Assisté », vérifiés puis décomptés comme à la création habituelle. */
   var okGate = true;
   try{ okGate = await fpbTierFicheGate('assisted', false, true); }catch(e){ console.error(e); }
@@ -1108,11 +1264,11 @@ async function generateFiche(){
   var f = null, aiFailed = false;   // (CI-CP : le tableau « Je fais / Nous faisons / Tu fais » est rédigé étape par étape par l'IA)
   try{
     f = blankFiche(key, classe);
-    f.header.cours = classe;
+    if(!isMat(classe)) f.header.cours = classe;
     if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;   // CI-CP : certaines matières ont « thème » au lieu de « titre »
     f.mode = 'assisted'; f.sortie = (d.sortie === 'Manuscrite' && !isCicp(classe)) ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS (CI/CP : toujours dactylographiée)
     if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
-    else ASSISTED_GENERATORS[key](f);
+    else { if(isMat(classe)) matPrepare(f, d); ASSISTED_GENERATORS[key](f); }
     if(String(f.header.enseignant || '').trim().length < 2){ var nm0 = accountName(); if(nm0) f.header.enseignant = nm0; }   // nom du compte (« Par : » + filigrane), jamais redemandé
     f._withDate = true;   // « Fiche élaborée le … » / cellule Date remplie, même sur le compte administrateur
     if(T.resumeId && !isCicp(classe)){
@@ -1120,7 +1276,17 @@ async function generateFiche(){
       if(rr && ri2){ ri2.consignes = stripResumeStars(rr.texte).trim(); ri2._resumeManual = rr.id; }
     }
     try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
-    var putTexte = function(){ if(!TEXTE_MAT[key] || !d.texte) return; (f.phases || []).forEach(function(p){ p.items.forEach(function(it){ if(/: texte du (poème|conte|chant)$/.test(it.label || '')) it.consignes = d.texte; }); }); };
+    var putTexte = function(){
+      if(!TEXTE_MAT[key] || !d.texte) return;
+      if(isCicp(classe)){   // CI-CP : tableau libre → le texte de l'enseignant est inscrit en tête de la Réalisation (une seule fois)
+        var rows = f.rows || [], lab = TEXTE_LABEL[key] || 'Texte';
+        if(rows.some(function(r){ return r && r.type === 'caption' && r.label === lab; })) return;
+        for(var ri = 0; ri < rows.length; ri++){
+          if(rows[ri] && rows[ri].type === 'section' && /^R[ÉE]ALISATION/i.test(rows[ri].text || '')){ rows.splice(ri + 1, 0, { type:'caption', label: lab, text: d.texte }); break; }
+        }
+        return;
+      }
+      (f.phases || []).forEach(function(p){ p.items.forEach(function(it){ if(/: texte du (poème|conte|chant)$/.test(it.label || '')) it.consignes = d.texte; }); }); };
     putTexte();
     await applyAiGeneratedFields(f);
     if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
@@ -1149,10 +1315,10 @@ async function generateFiche(){
     say('Ta fiche est **rédigée et enregistrée** dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-la depuis l’historique pour la télécharger.' + left + warn + '\n[[go:history]]', { chips:[ again ] });
     return;
   }
-  var fname = ('Fiche_' + classe + '_' + shortSubject(label) + '_' + titre).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
+  var fname = ('Fiche_' + classe + '_' + subjShort + '_' + titre).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
   var id = 'p' + Date.now();
   PDFS[id] = { blob: blob, filename: fname };
-  say('Voilà, ta fiche de **' + shortSubject(label) + '** (' + classe + ') « ' + titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.' + left + warn + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+  say('Voilà, ta fiche de **' + subjShort + '** (' + classe + ') « ' + titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.' + left + warn + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
 }
 async function generate(){
   if(T && T.feat === 'fiches') return generateFiche();
@@ -1293,6 +1459,7 @@ function runAction(a){
     try{ if(typeof buyCahierEE === 'function') buyCahierEE(c); }catch(e){ console.error(e); }
   }
   else if(a === 'edit'){ T.i = AUTO[T.feat].steps.length - 1; T.phase = 'ask'; say('D’accord, renvoie-moi la liste complète (un élève par ligne).', { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true }); }
+  else if(a === 'chclasse'){ T.noProfClasse = true; T.fromProfile = false; delete T.data.classe; delete T.data.matiere; delete T.data.composante; if(T.pre) delete T.pre.classe; T.i = 0; T.phase = 'ask'; askStep(); }
   else if(a === 'restart'){ T.i = 0; T.phase = 'ask'; T.data = {}; T.pre = {}; if(AUTO[T.feat] && AUTO[T.feat].init){ try{ AUTO[T.feat].init(T, ''); }catch(e){} } say('On reprend depuis le début.'); askStep(); }
 }
 

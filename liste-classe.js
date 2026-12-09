@@ -41,7 +41,16 @@ function load(){
       if(se){ var nm = cleanName(((se.prenom||'') + ' ' + (se.nom||''))); if(nm) S.enseignant = nm; }
     }catch(e){}
   }
+  applyProfile();
 }
+/* École, circonscription, classe et Directeur viennent du profil de l'enseignant (profil gagnant sur la saisie locale). */
+function applyProfile(){
+  if(typeof fpbPI !== 'function') return;
+  var e = fpbPI('ecole'), c = fpbPI('circ'), cl = fpbPI('classe'), d = fpbPI('directeur');
+  if(e) S.ecole = e; if(c) S.circ = c; if(d) S.directeur = d;
+  if(cl && CLASSES.indexOf(cl) >= 0) S.classe = cl;
+}
+function lk(k){ if(typeof fpbPI !== 'function') return ''; if(k === 'classe' && CLASSES.indexOf(fpbPI('classe')) < 0) return ''; return fpbPILock(k); }
 function save(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({ ecole:S.ecole, circ:S.circ, groupe:S.groupe, classe:S.classe, directeur:S.directeur, enseignant:S.enseignant,
@@ -235,7 +244,7 @@ function addHtml(){
 }
 
 function renderListeClasse(){
-  ensureStyle(); load();
+  ensureStyle(); load(); applyProfile();
   var vp = document.getElementById('viewport'); if(!vp) return;
   var dl = '<datalist id="lc-cl">' + CLASSES.map(function(c){ return '<option value="'+c+'">'; }).join('') + '</datalist>';
   var done = ['ecole','circ','groupe','classe'].every(function(k){ return cleanName(S[k]); });
@@ -243,11 +252,12 @@ function renderListeClasse(){
     + '<div class="masthead" style="border-bottom:none;margin-bottom:10px"><div><span class="eyebrow">Document de classe</span><h1>Liste <em>de la classe</em></h1></div></div>'
     + '<p class="lc-note" style="margin:0 0 12px">Liste alphabétique des élèves, filles en rouge, avec statistiques et signatures du Directeur et de l’enseignant. À télécharger en PDF.</p>'
     + '<details class="lc-box"' + (done ? '' : ' open') + '><summary><div class="lc-tt">1. Informations</div>' + (done ? ' <span class="lc-note">' + esc(S.classe + ', ' + S.ecole) + ' (modifier)</span>' : '') + '</summary>'
-    +   '<label class="lc-lb" for="lc-ecole">Nom de l’école *</label><input id="lc-ecole" class="lc-in" value="'+esc(S.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="LC.set(\'ecole\',this.value)">'
-    +   '<label class="lc-lb" for="lc-circ">Circonscription scolaire *</label><input id="lc-circ" class="lc-in" value="'+esc(S.circ)+'" placeholder="Ex. Adjarra" oninput="LC.set(\'circ\',this.value)">'
+    +   (typeof fpbPIBanner === 'function' ? fpbPIBanner(['ecole','circ','classe','directeur']) : '')
+    +   '<label class="lc-lb" for="lc-ecole">Nom de l’école *</label><input id="lc-ecole" class="lc-in" value="'+esc(S.ecole)+'" placeholder="Ex. EPP Adjarra-Centre" oninput="LC.set(\'ecole\',this.value)"'+lk('ecole')+'>'
+    +   '<label class="lc-lb" for="lc-circ">Circonscription scolaire *</label><input id="lc-circ" class="lc-in" value="'+esc(S.circ)+'" placeholder="Ex. Adjarra" oninput="LC.set(\'circ\',this.value)"'+lk('circ')+'>'
     +   '<div class="lc-two"><div><label class="lc-lb" for="lc-groupe">Groupe pédagogique *</label><input id="lc-groupe" class="lc-in" value="'+esc(S.groupe)+'" placeholder="Ex. 3" oninput="LC.set(\'groupe\',this.value)"></div>'
-    +   '<div><label class="lc-lb" for="lc-classe">Classe *</label><input id="lc-classe" class="lc-in" list="lc-cl" value="'+esc(S.classe)+'" placeholder="Ex. CM1" oninput="LC.set(\'classe\',this.value)">'+dl+'</div></div>'
-    +   '<label class="lc-lb" for="lc-dir">Nom du Directeur / de la Directrice (facultatif)</label><input id="lc-dir" class="lc-in" value="'+esc(S.directeur)+'" oninput="LC.set(\'directeur\',this.value)">'
+    +   '<div><label class="lc-lb" for="lc-classe">Classe *</label><input id="lc-classe" class="lc-in" list="lc-cl" value="'+esc(S.classe)+'" placeholder="Ex. CM1" oninput="LC.set(\'classe\',this.value)"'+lk('classe')+'>'+dl+'</div></div>'
+    +   '<label class="lc-lb" for="lc-dir">Nom du Directeur / de la Directrice (facultatif)</label><input id="lc-dir" class="lc-in" value="'+esc(S.directeur)+'" oninput="LC.set(\'directeur\',this.value)"'+lk('directeur')+'>'
     +   '<label class="lc-lb" for="lc-ens">Nom de l’enseignant(e) (facultatif)</label><input id="lc-ens" class="lc-in" value="'+esc(S.enseignant)+'" oninput="LC.set(\'enseignant\',this.value)">'
     + '</details>'
     + '<div class="lc-bar" id="lc-stats">'+statsHtml()+'</div>'
@@ -398,7 +408,7 @@ async function addPage(pageEl, doc, first){
 function fileSlug(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''); }
 
 async function pdf(){
-  errMsg = '';
+  load(); applyProfile(); errMsg = '';
   var manque = [];
   if(!cleanName(S.ecole)) manque.push('le nom de l’école');
   if(!cleanName(S.circ)) manque.push('la circonscription scolaire');

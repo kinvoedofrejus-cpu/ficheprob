@@ -87,7 +87,16 @@ function loadEntete(){
   if(S.loaded) return; S.loaded = true;
   var o = {}; try{ o = JSON.parse(localStorage.getItem(LS_KEY)||'{}') || {}; }catch(e){}
   S.ecole = o.ecole || ''; S.circ = o.circ || ''; S.annee = o.annee || defAnnee(); S.mois = '';
+  applyProfileEntete();
+  try{ var pc = (typeof fpbPI === 'function') ? fpbPI('classe') : ''; if(pc && CLASSES_OK[pc]) S.classe = pc; }catch(e){}   // classe tenue (profil) choisie d'office
 }
+/* École et circonscription de l'en-tête viennent du profil de l'enseignant (profil gagnant sur la saisie locale). */
+function applyProfileEntete(){
+  if(typeof fpbPI !== 'function') return;
+  var e = fpbPI('ecole'), c = fpbPI('circ');
+  if(e) S.ecole = e; if(c) S.circ = c;
+}
+function lk(k){ return (typeof fpbPILock === 'function') ? fpbPILock(k) : ''; }
 function saveEntete(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify({ ecole:S.ecole, circ:S.circ, annee:S.annee })); }catch(e){}
 }
@@ -1604,6 +1613,7 @@ function screenConfig(){
   }
   var hint = S.type==='maths' ? '<p class="ep-note">Les exercices sont choisis selon tes SA et le programme de '+esc(S.classe)+' ; plus tu as avancé dans le programme (SA cochées), plus l\u2019épreuve est exigeante.</p>' : '';
   var need = goOff();
+  applyProfileEntete();
   return '<button class="backbtn" onclick="EPH.back()">← Retour</button>'
     + '<div class="masthead" style="border-bottom:none;margin-bottom:8px"><div><span class="eyebrow">Épreuves — '+esc(S.classe)+'</span><h1>'+esc(tp.label)+'</h1></div></div>'
     + '<div class="ep-cfg">'
@@ -1611,8 +1621,9 @@ function screenConfig(){
     + '<span class="ep-lbl">Autres leçons à couvrir (facultatif, une par ligne)</span><textarea oninput="EPH.notions(this.value)" placeholder="Ex. Les fractions décimales">'+esc(S.notions)+'</textarea>'
     + texteChoix()
     + '<span class="ep-lbl">2. En-tête de l\u2019épreuve</span>'
-    + '<input type="text" placeholder="École (ex. EPP Zogbodomey)" value="'+esc(S.ecole)+'" oninput="EPH.f(\'ecole\',this.value)">'
-    + '<div style="height:8px"></div><input type="text" placeholder="Circonscription scolaire (ex. Zogbodomey)" value="'+esc(S.circ)+'" oninput="EPH.f(\'circ\',this.value)">'
+    + (typeof fpbPIBanner === 'function' ? fpbPIBanner(['ecole','circ']) : '')
+    + '<input type="text" placeholder="École (ex. EPP Zogbodomey)" value="'+esc(S.ecole)+'" oninput="EPH.f(\'ecole\',this.value)"'+lk('ecole')+'>'
+    + '<div style="height:8px"></div><input type="text" placeholder="Circonscription scolaire (ex. Zogbodomey)" value="'+esc(S.circ)+'" oninput="EPH.f(\'circ\',this.value)"'+lk('circ')+'>'
     + '<div style="height:8px"></div><div style="display:flex;gap:8px"><input type="text" placeholder="Année scolaire" value="'+esc(S.annee)+'" oninput="EPH.f(\'annee\',this.value)"></div>'
     + '<span class="ep-lbl">Mois de l\u2019évaluation</span>'
     + '<select class="ep-sel" onchange="EPH.mois(this.value)"><option value="">Choisis le mois…</option>'+MOIS.map(function(m){ return '<option value="'+m+'"'+(S.mois===m?' selected':'')+'>'+m.charAt(0)+m.slice(1).toLowerCase()+'</option>'; }).join('')+'</select>'

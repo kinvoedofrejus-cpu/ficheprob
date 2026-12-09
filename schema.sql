@@ -246,5 +246,9 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   avatar TEXT, cover TEXT,                 -- clés R2 (FPB_IMAGES)
   gallery TEXT DEFAULT '[]',               -- JSON : clés R2 (8 photos max)
   name_changes TEXT DEFAULT '[]',          -- JSON : dates des changements de nom (3 par 30 jours)
-  updated_at INTEGER
+  updated_at INTEGER,
+  classe_tenue TEXT,                       -- classe tenue cette année (reprise sur les PDF)
+  directeur TEXT,                          -- nom du Directeur / de la Directrice (repris sur les PDF)
+  circonscription TEXT                     -- circonscription scolaire (reprise sur les PDF)
 );
+-- Colonnes ajoutées automatiquement aux tables existantes au premier appel de /api/profile-* (ALTER TABLE ... ADD COLUMN).

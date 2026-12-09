@@ -58,8 +58,19 @@ function load(){
   if(!S.id.nom){   // pré-remplissage avec le nom du compte, s'il est connu
     try{ if(typeof knownTeacherName === 'function'){ var n = knownTeacherName(); if(n) S.id.nom = n; } }catch(e){}
   }
+  applyProfile();
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({ id:S.id, classe:S.classe, sel:S.sel })); }catch(e){} }
+/* École et circonscription viennent du profil de l'enseignant ; sa classe tenue est choisie d'office à l'ouverture (modifiable). */
+var lastProfClass = null;
+function applyProfile(){
+  if(typeof fpbPI !== 'function') return;
+  var e = fpbPI('ecole'), c = fpbPI('circ'), cl = fpbPI('classe');
+  if(e) S.id.ecole = e; if(c) S.id.circ = c;
+  if(cl !== lastProfClass){ lastProfClass = cl; if(cl && CLASSES.indexOf(cl) >= 0) S.classe = cl; }   // classe du profil choisie d'office (à l'ouverture, puis si le profil change)
+}
+function lk(k){ return (typeof fpbPILock === 'function') ? fpbPILock(k) : ''; }
+
 
 /* ------------------------------------------------------------------ */
 /* Données de planification                                             */
@@ -185,7 +196,7 @@ window.openExecution = function(){
 
 var errMsg = '';
 function renderExecution(keepScroll){
-  ensureStyle(); load();
+  ensureStyle(); load(); applyProfile();
   var vp = document.getElementById('viewport'); if(!vp) return;
   var y = keepScroll ? (window.pageYOffset || 0) : 0;
   var c = S.classe;
@@ -238,9 +249,10 @@ function renderExecution(keepScroll){
     + '<div class="masthead" style="border-bottom:none;margin-bottom:10px"><div><span class="eyebrow">Suivi du programme</span><h1>Point d\u2019exécution <em>du programme</em></h1></div></div>'
     + '<p class="ex-note" style="margin:0 0 12px">Coche les SA, unités et dossiers déjà faits : l\u2019application les compare au projet de planification et calcule ton taux d\u2019exécution par matière.</p>'
     + '<div class="ex-box"><div class="ex-tt">1. Tes informations</div>'
+    + (typeof fpbPIBanner === 'function' ? fpbPIBanner(['ecole','circ','classe']) : '')
     + '<label class="ex-lbl">Nom et prénom(s)</label><input type="text" autocomplete="name" value="'+esc(S.id.nom)+'" oninput="EXEC.f(\'nom\',this.value)" placeholder="Ex. ADJOVI Koffi Marc">'
-    + '<label class="ex-lbl">École</label><input type="text" value="'+esc(S.id.ecole)+'" oninput="EXEC.f(\'ecole\',this.value)" placeholder="Ex. EPP Zogbodomey">'
-    + '<label class="ex-lbl">Circonscription scolaire</label><input type="text" value="'+esc(S.id.circ)+'" oninput="EXEC.f(\'circ\',this.value)" placeholder="Ex. Zogbodomey">'
+    + '<label class="ex-lbl">École</label><input type="text" value="'+esc(S.id.ecole)+'" oninput="EXEC.f(\'ecole\',this.value)" placeholder="Ex. EPP Zogbodomey"'+lk('ecole')+'>'
+    + '<label class="ex-lbl">Circonscription scolaire</label><input type="text" value="'+esc(S.id.circ)+'" oninput="EXEC.f(\'circ\',this.value)" placeholder="Ex. Zogbodomey"'+lk('circ')+'>'
     + '<label class="ex-lbl">Classe</label><div class="ex-chips">'+chips+'</div></div>'
     + body + '<div style="height:16px"></div>';
   if(keepScroll){ try{ window.scrollTo(0,y); }catch(e){} }

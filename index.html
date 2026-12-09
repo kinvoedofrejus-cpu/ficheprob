@@ -565,7 +565,14 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   }
   .field input:focus, .field textarea:focus{ border-color:var(--blue); }
   .field textarea{ resize:vertical; min-height:46px; font-family:inherit; }
+  .field select{ font-family:'Inter', sans-serif; font-size:14.5px; color:var(--ink); border:none; border-bottom:1.5px solid var(--line); background:transparent; padding:7px 2px; outline:none; width:100%; }
+  .field select:focus{ border-color:var(--blue); }
 
+  /* ---------- Informations du profil reprises sur les PDF ---------- */
+  .pi-banner{ display:flex; align-items:center; gap:10px; background:#EAF1FF; border:1.5px solid #BBD0FF; border-radius:10px; padding:9px 12px; margin:0 0 12px; font-size:12px; color:#1E3A8A; line-height:1.4; }
+  .pi-banner span{ flex:1; }
+  .pi-banner button{ flex:none; background:#2563EB; color:#fff; border:none; border-radius:8px; padding:7px 12px; font-family:'Poppins',sans-serif; font-weight:600; font-size:12px; cursor:pointer; }
+  input[readonly][title="Vient de ton profil"]{ background:#F1F5F9 !important; color:#475569; cursor:not-allowed; }
   /* ---------- Profil enrichi : couverture, photo, informations, galerie ---------- */
   .pf-hero{ background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:18px; box-shadow:0 2px 10px rgba(16,38,63,.04); }
   .pf-cover{ position:relative; height:116px; background:linear-gradient(135deg,#0A72E0,#0757B0 55%,#FF8A00); background-size:cover; background-position:center; }
@@ -6465,6 +6472,57 @@ function getProfile(){
 }
 function saveProfile(p){ localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
 
+/* =========================================================================
+   INFORMATIONS DU PROFIL REPRISES SUR LES PDF (décembre 2026)
+   L'enseignant remplit son profil une seule fois (école, circonscription, classe tenue cette année, nom du Directeur) ;
+   ces informations sont recopiées sur les PDF (planification mensuelle, point d'exécution, liste de classe, statistiques,
+   épreuves…) à la place d'une nouvelle saisie. Copie locale (lecture instantanée, même hors connexion), rafraîchie à
+   chaque ouverture de l'appli et à chaque enregistrement du profil. Tant qu'une information manque au profil, l'outil
+   garde son champ de saisie habituel.
+   ========================================================================= */
+const PROFINFO_KEY = 'fpb_profinfo_v1';
+const PROFINFO_CLASSES = ['Maternelle','CI','CP','CE1','CE2','CM1','CM2'];
+function fpbProfInfo(){
+  try{
+    const s = getSession(), o = JSON.parse(localStorage.getItem(PROFINFO_KEY) || 'null');
+    if(s && s.phone && o && o.phone === s.phone) return o;
+  }catch(e){}
+  return {};
+}
+/* Valeur du profil (texte propre) : 'ecole' | 'circ' | 'classe' | 'directeur' | 'fonction' | 'ville'. Vide si non renseignée. */
+function fpbPI(key){ return String(fpbProfInfo()[key] || '').replace(/\s+/g, ' ').trim(); }
+function fpbProfInfoStore(p){
+  const s = getSession(); if(!s || !s.phone || !p) return;
+  const o = { phone: s.phone, ecole: p.ecole || '', circ: p.circ || '', classe: p.classe || '', directeur: p.directeur || '', fonction: p.fonction || '', ville: p.ville || '' };
+  try{ localStorage.setItem(PROFINFO_KEY, JSON.stringify(o)); }catch(e){}
+}
+/* Rafraîchit la copie locale depuis le serveur (silencieux ; sans effet hors connexion). */
+let fpbProfInfoBusy = false;
+async function fpbProfInfoRefresh(){
+  const s = getSession(); if(!s || !s.phone || !s.code || ADMIN_BRIDGE || fpbProfInfoBusy) return;
+  fpbProfInfoBusy = true;
+  try{
+    const r = await fetch(`${PAYMENT_API_BASE}/api/profile-get`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ phone: s.phone, code: s.code }) });
+    const d = await r.json().catch(() => ({}));
+    if(r.ok && d.ok && d.profile) fpbProfInfoStore(d.profile);
+  }catch(e){}
+  fpbProfInfoBusy = false;
+}
+/* Bandeau placé en tête des outils qui produisent un PDF : dit d'où viennent l'école / la classe / le Directeur. */
+function fpbPIBanner(keys){
+  if(!getSession()) return '';
+  const lab = { ecole:'ton école', circ:'ta circonscription', classe:'ta classe', directeur:'le nom du Directeur' };
+  const missing = (keys || []).filter(k => !fpbPI(k));
+  const have = (keys || []).filter(k => fpbPI(k));
+  if(!have.length && !missing.length) return '';
+  const msg = missing.length
+    ? 'Complète ton profil (' + missing.map(k => lab[k]).join(', ') + ') : ces informations s\u2019écriront toutes seules sur tes PDF, sans les ressaisir.'
+    : 'Ces informations viennent de ton profil. Pour les changer, modifie ton profil.';
+  return '<div class="pi-banner"><span>' + escapeHtml(msg) + '</span><button type="button" onclick="goProfile()">Mon profil</button></div>';
+}
+/* Attribut à ajouter à un champ dont la valeur vient du profil : il devient non modifiable ici (on le change dans le profil). */
+function fpbPILock(key){ return fpbPI(key) ? ' readonly title="Vient de ton profil"' : ''; }
+
 /* Nom/prénom personnalisés du compte administrateur illimité (surchargent
    la valeur codée en dur côté serveur, conservés sur cet appareil). */
 const OWNER_NAME_KEY = 'ficheprobot_owner_name_v1';
@@ -6717,6 +6775,7 @@ function saveSession(session){
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   try{ fpbSyncOnSession(); }catch(e){}
   try{ fpbNotifOnSession(); }catch(e){}
+  try{ if(!fpbProfInfo().phone) fpbProfInfoRefresh(); }catch(e){}   // nouveau compte sur cet appareil : on récupère son profil (école, classe, Directeur…)
 }
 function clearSession(){
   if(ADMIN_BRIDGE) return;
@@ -6842,10 +6901,10 @@ async function syncClasseToAccount(classeKey){
     });
     const data = await res.json();
     if(data && data.ok){
-      session.classe = classeKey;
+      session.classe = data.classe || classeKey;   // le serveur garde la classe déjà fixée à l'inscription : on la reprend (jamais celle demandée)
       saveSession(session);
       clearPendingClasse();
-      return true;
+      return session.classe === classeKey;
     }
   } catch(err){ /* pas grave, on réessaiera plus tard */ }
   return false;
@@ -7579,8 +7638,16 @@ function mpFresh(){
   const d = new Date(), mi = d.getMonth();
   return { ecole:'', mi, yr: mi >= 8 ? mpSchoolYear() : mpSchoolYear() + 1, mois: mpMonthLabel(mi, mi >= 8 ? mpSchoolYear() : mpSchoolYear() + 1), cours:'', titulaire:'', cells:{}, src:{}, sel:{} };
 }
+/* École, classe (Cours) et nom du Directeur viennent du profil de l'enseignant quand ils y sont renseignés. */
+function mpApplyProfile(p, withClass){
+  const ec = fpbPI('ecole'), cl = fpbPI('classe'), dir = fpbPI('directeur');
+  if(ec) p.ecole = ec;
+  if(withClass && cl && ['CI','CP','CE1','CE2','CM1','CM2'].indexOf(cl) >= 0) p.cours = cl;   // la classe n'est imposée qu'à l'ouverture de l'écran (Mr KINVOS peut préparer une autre classe)
+  p.directeur = dir || '';
+  return p;
+}
 function mpLoad(){
-  if(mpPlan) return mpPlan;
+  if(mpPlan){ mpApplyProfile(mpPlan); return mpPlan; }
   let saved = null;
   try{ saved = JSON.parse(localStorage.getItem(MP_KEY) || 'null'); }catch(e){}
   mpPlan = Object.assign(mpFresh(), saved || {});
@@ -7596,6 +7663,7 @@ function mpLoad(){
     if(i >= 0){ mpPlan.mi = i; mpPlan.yr = +m[2]; } else { const f = mpFresh(); mpPlan.mi = f.mi; mpPlan.yr = f.yr; }
   }
   mpPlan.mois = mpMonthLabel(mpPlan.mi, mpPlan.yr);
+  mpApplyProfile(mpPlan, true);
   return mpPlan;
 }
 function mpSave(){ try{ localStorage.setItem(MP_KEY, JSON.stringify(mpPlan)); }catch(e){} }
@@ -7808,18 +7876,19 @@ function mpAutoPanel(p, gk){
 
 function renderMonthlyPlan(keep){
   const y = window.scrollY;
-  const p = mpLoad();
+  const p = mpLoad(); mpApplyProfile(p, true);
   const real = mpWeeksOf(p.yr, p.mi), weeks = mpSlots(p.yr, p.mi);
   if(mpWeek >= weeks.length) mpWeek = 0;
   const filled = w => MP_GROUPS.some(g => mpCount(p, g, w).n);
   const headOpen = mpHeadOpen === null ? !(p.cours && p.ecole) : mpHeadOpen;
   const head = headOpen ? `
     <div class="mp-card mp-pad">
+      ${fpbPIBanner(['ecole','classe','directeur'])}
       <label class="amb-label">École primaire</label>
-      <input class="amb-input" type="text" value="${escapeHtml(p.ecole)}" placeholder="Nom de l'école" onfocus="mpHeadOpen=true" oninput="mpSetHead('ecole', this.value)">
+      <input class="amb-input" type="text" value="${escapeHtml(p.ecole)}" placeholder="Nom de l'école" onfocus="mpHeadOpen=true" oninput="mpSetHead('ecole', this.value)"${fpbPILock('ecole')}>
       <div class="mp-two">
         <div><label class="amb-label">Mois</label><select class="amb-input" onchange="mpHeadOpen=true; mpSetMonth(this.value)">${MP_MONTH_ORDER.map(i => `<option value="${i}" ${p.mi===i?'selected':''}>${mpMonthLabel(i, mpMonthYear(i))}</option>`).join('')}</select></div>
-        <div><label class="amb-label">Cours</label><select class="amb-input" onchange="mpHeadOpen=true; mpSetHead('cours', this.value); renderMonthlyPlan(true);"><option value="">Choisir</option>${['CI','CP','CE1','CE2','CM1','CM2'].map(c => `<option value="${c}" ${p.cours===c?'selected':''}>${c}</option>`).join('')}</select></div>
+        <div><label class="amb-label">Cours</label><select ${(['CI','CP','CE1','CE2','CM1','CM2'].indexOf(fpbPI('classe')) >= 0) ? 'disabled title="Vient de ton profil"' : ''} class="amb-input" onchange="mpHeadOpen=true; mpSetHead('cours', this.value); renderMonthlyPlan(true);"><option value="">Choisir</option>${['CI','CP','CE1','CE2','CM1','CM2'].map(c => `<option value="${c}" ${p.cours===c?'selected':''}>${c}</option>`).join('')}</select></div>
       </div>
       <p class="mp-note">Ce mois compte ${real.length} semaines. Le tableau garde toujours ${MP_NW} colonnes.</p>
       <button type="button" class="mp-link" onclick="mpToggleHead(false)">Valider l’en-tête</button>
@@ -7911,7 +7980,7 @@ function mpBuildPdfElement(p, W, K){
       <tbody>${body}</tbody>
     </table>
     <div data-sig="1" style="display:flex; justify-content:space-between; align-items:flex-end; margin:${s(8)}px 4px 0; font-size:${s(12)}px; color:#0F172A;">
-      <div style="text-align:center; width:240px;"><div style="border-bottom:1px dotted #475569; height:${s(26)}px;"></div><div style="font-weight:700; margin-top:3px;">Vu le Directeur</div></div>
+      <div style="text-align:center; width:240px;"><div style="border-bottom:1px dotted #475569; height:${s(26)}px;"></div><div style="font-weight:700; margin-top:3px;">Vu le Directeur</div>${String(p.directeur || '').trim() ? `<div style="font-weight:600; margin-top:1px;">${e(String(p.directeur).trim())}</div>` : ''}</div>
       <div style="text-align:center; width:240px;"><div style="border-bottom:1px dotted #475569; height:${s(26)}px;"></div><div style="font-weight:700; margin-top:3px;">${String(p.titulaire || '').trim() ? e(String(p.titulaire).trim()) : 'Le Titulaire'}</div></div>
     </div>`;
   return el;
@@ -7949,6 +8018,8 @@ function mpFitElement(p, m){
 /* Demande le nom de l'enseignant avant le téléchargement ; il remplace « Le Titulaire » dans le PDF. */
 function downloadMonthlyPlanPdf(){
   const p = mpLoad();
+  const known = getSession() ? knownTeacherName() : '';
+  if(known && known.length >= 2){ p.titulaire = known; mpSave(); mpDoDownloadPdf(); return; }   // le nom du compte est repris tel quel, sans le redemander
   const old = document.getElementById('mpNameModal'); if(old) old.remove();
   const box = document.createElement('div');
   box.id = 'mpNameModal';
@@ -8652,23 +8723,8 @@ function chooseFicheMode(mode){
 }
 /* Suite du parcours (classe → matière…) une fois le mode — et, en assisté, la forme de sortie — choisis. */
 function continueAfterModeChoice(){
-  if(isPremium()){
-    const session = getSession();
-    if(isAssistedDisabledFor(session.classe)){
-      state = { view:'comingsoon', assistedOff:true, classe:session.classe };
-    } else if(session.classe === 'ce1-cm2'){
-      state = { view:'picker' };
-    } else if(session.classe === 'maternelle'){
-      state = { view:'domainpicker' };
-    } else if(session.classe === 'ci-cp'){
-      state = { view:'cicpsub' };
-    } else {
-      // Compte sans classe enregistrée (ancien compte) : on la demande une fois.
-      state = { view:'classpicker' };
-    }
-  } else {
-    state = { view:'classpicker' };
-  }
+  /* Plus de restriction par tranche : l'enseignant choisit la classe à chaque fiche (la classe de son profil est signalée « Ma classe »). */
+  state = { view:'classpicker' };
   render();
 }
 
@@ -9494,12 +9550,6 @@ async function chooseClasse(classeKey){
     state = { view:'comingsoon', assistedOff:true, classe:classeKey };
     render();
     return;
-  }
-  if(isPremium() && !(getSession() || {}).unlimited){
-    const session = getSession();
-    if(session.classe !== classeKey){
-      await syncClasseToAccount(classeKey);
-    }
   }
   if(classeKey === 'ce1-cm2') state = { view:'picker' };
   else if(classeKey === 'maternelle') state = { view:'domainpicker' };
@@ -12727,6 +12777,15 @@ function closeResumeBuyStatus(){
 }
 
 
+/* Tranche (clé du sélecteur) qui contient la classe du profil de l'enseignant. */
+function profilTranche(){
+  const c = (typeof fpbPI === 'function' ? fpbPI('classe') : '');
+  if(!c) return '';
+  return c === 'Maternelle' ? 'maternelle' : (c === 'CI' || c === 'CP') ? 'ci-cp' : 'ce1-cm2';
+}
+function maClasseBadge(key){
+  return profilTranche() === key ? `<p style="font-size:11.5px; font-weight:700; color:var(--orange-dark); margin:6px 0 0;">Ma classe : ${escapeHtml(fpbPI('classe'))}</p>` : '';
+}
 function renderClassPicker(){
   document.getElementById('viewport').innerHTML = `
     <button class="backbtn" onclick="backToList()">← Retour</button>
@@ -12740,16 +12799,19 @@ function renderClassPicker(){
       <div class="fichecard pc-nf picker-card picker-card--orange" onclick="chooseClasse('maternelle')">
         <div class="picker-icon">${PICKER_ICONS.maternelle}</div>
         <h3>Maternelle</h3>
+        ${maClasseBadge('maternelle')}
         ${isAssistedDisabledFor('maternelle') ? '<p style="color:var(--ink-soft);">Bientôt en Mode Assisté</p>' : ''}
       </div>
       <div class="fichecard pc-nf picker-card picker-card--blue" onclick="chooseClasse('ci-cp')">
         <div class="picker-icon">${PICKER_ICONS.ciCp}</div>
         <h3>CI – CP</h3>
+        ${maClasseBadge('ci-cp')}
         ${isAssistedDisabledFor('ci-cp') ? '<p style="color:var(--ink-soft);">Bientôt en Mode Assisté</p>' : ''}
       </div>
       <div class="fichecard pc-nf picker-card picker-card--green" onclick="chooseClasse('ce1-cm2')">
         <div class="picker-icon">${PICKER_ICONS.ce1cm2}</div>
         <h3>CE1 – CM2</h3>
+        ${maClasseBadge('ce1-cm2')}
       </div>
     </div>
   `;
@@ -13417,6 +13479,7 @@ async function fpbProfLoad(){
     const d = await r.json().catch(() => ({}));
     if(!r.ok || !d.ok) throw new Error(fpbProfReason(d));
     fpbProf = d.profile;
+    fpbProfInfoStore(fpbProf);
     fpbProfSyncSession();
     fpbProfRender();
   }catch(e){
@@ -13434,7 +13497,7 @@ function fpbProfInit(){
 }
 
 function fpbProfCompletion(p){
-  const checks = [!!p.avatar, !!p.cover, !!p.ecole, !!p.fonction, !!p.ville, !!p.bio, !!p.email, !!p.whatsapp, (p.gallery || []).length > 0];
+  const checks = [!!p.avatar, !!p.cover, !!p.ecole, !!p.circ, !!p.classe, !!p.directeur, !!p.fonction, !!p.ville, !!p.bio, !!p.email, !!p.whatsapp, (p.gallery || []).length > 0];
   const done = checks.filter(Boolean).length;
   return { pct: Math.round(done * 100 / checks.length), done, total: checks.length };
 }
@@ -13448,7 +13511,7 @@ function fpbProfRenderHero(){
   const s = getSession() || {};
   const p = fpbProf, comp = fpbProfCompletion(p);
   const full = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || 'Mon compte';
-  const sub = [p.fonction, p.ecole].filter(Boolean).join(' · ');
+  const sub = [p.fonction, p.classe, p.ecole].filter(Boolean).join(' · ');
   const where = [p.ville].filter(Boolean).join('');
   el.innerHTML = `
     <div class="pf-hero">
@@ -13471,7 +13534,7 @@ function fpbProfRenderHero(){
         <div class="pf-meter">
           <div class="pf-meter-top"><span>Profil complété à ${comp.pct} %</span><span>${comp.done}/${comp.total}</span></div>
           <div class="pf-bar"><i style="width:${comp.pct}%"></i></div>
-          ${comp.pct < 100 ? `<p class="pf-hint">Ajoute ta photo, ton école et ta présentation pour un profil complet.</p>` : ''}
+          ${(!p.ecole || !p.circ || !p.classe || !p.directeur) ? `<p class="pf-hint"><b>Important :</b> renseigne ton école, ta circonscription, ta classe et le nom du Directeur : ils s'écrivent automatiquement sur tes PDF.</p>` : (comp.pct < 100 ? `<p class="pf-hint">Ajoute ta photo et ta présentation pour un profil complet.</p>` : '')}
         </div>
       </div>
       <input type="file" id="fpbPfFileAvatar" accept="image/*" hidden onchange="fpbProfUpload('avatar', this.files); this.value=''">
@@ -13500,12 +13563,12 @@ function fpbProfRenderForm(){
   const v = (k) => escapeAttr(d[k] !== undefined ? d[k] : (p[k] || ''));
   const s = getSession() || {};
   const locked = true;   // nom et prénom fixés à l'inscription (ils figurent sur les fiches)
-  const hasInfo = !!(p.ecole || p.fonction || p.ville || p.bio || p.email || p.whatsapp);
+  const hasInfo = !!(p.ecole && p.circ && p.classe && p.directeur);   // le formulaire reste ouvert tant que les informations des PDF manquent
   const isOpen = fpbProfEditing === null ? !hasInfo : fpbProfEditing;
   if(!isOpen){
     el.innerHTML = `<div class="panel">
       <button type="button" class="newbtn" id="fpbPfOpen" style="width:100%;" onclick="fpbProfOpenForm()">✏️ Mes informations</button>
-      <p class="pf-hint" style="margin:8px 0 0; text-align:center;">École, fonction, ville, e-mail, WhatsApp, présentation : touche pour modifier.</p>
+      <p class="pf-hint" style="margin:8px 0 0; text-align:center;">École, circonscription, classe, Directeur, fonction, ville, e-mail, WhatsApp, présentation : touche pour modifier.</p>
       <div class="pf-msg" id="fpbProfMsg"></div>
     </div>`;
     return;
@@ -13513,7 +13576,7 @@ function fpbProfRenderForm(){
   const left = p.nameChangesLeft;
   el.innerHTML = `
     <div class="panel">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;"><h2 style="margin:0;">Mes informations</h2>${hasInfo ? `<button type="button" class="pf-link" onclick="fpbProfCloseForm()">Fermer</button>` : ''}</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;"><h2 style="margin:0;">Mes informations</h2><button type="button" class="pf-link" onclick="fpbProfCloseForm()">Fermer</button></div>
       <div class="fieldgrid" style="margin-bottom:12px;">
         ${owner ? '' : `
         <div class="field"><label>Nom</label><input id="fpbPfNom" maxlength="60" value="${escapeAttr(d.nom !== undefined ? d.nom : (s.nom || ''))}" ${locked ? 'disabled' : ''}></div>
@@ -13521,7 +13584,11 @@ function fpbProfRenderForm(){
         <p class="full pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">Ton nom est celui de ton inscription : il apparaît sur tes fiches (« Par : ») et en filigrane, donc il ne peut pas être modifié ici. Pour le changer, contacte l'équipe FicheProBot sur WhatsApp.</p>`}
         <div class="field full"><label>Numéro de téléphone</label><input value="${escapeAttr(p.phone)}" disabled></div>
         <p class="pf-hint" style="grid-column:1/-1; margin:-4px 0 0;">Le numéro identifie ton compte : pour le changer, contacte l'équipe FicheProBot sur WhatsApp.</p>
+        <div class="full pi-banner" style="grid-column:1/-1; margin:0;"><span>Les informations ci-dessous s'écrivent <b>automatiquement sur tes PDF</b> (planification mensuelle, point d'exécution, liste de classe, statistiques, épreuves…).</span></div>
         <div class="field"><label>École / établissement</label><input id="fpbPfEcole" maxlength="120" placeholder="Ex : EPP Houéli" value="${v('ecole')}"></div>
+        <div class="field"><label>Circonscription scolaire</label><input id="fpbPfCirc" maxlength="80" placeholder="Ex : Avrankou" value="${v('circ')}"></div>
+        <div class="field"><label>Classe tenue cette année</label><select id="fpbPfClasse">${['<option value="">Choisir…</option>'].concat(PROFINFO_CLASSES.map(c => `<option value="${c}" ${v('classe') === c ? 'selected' : ''}>${c === 'Maternelle' ? 'Maternelle' : c}</option>`)).join('')}</select></div>
+        <div class="field"><label>Nom du Directeur / de la Directrice</label><input id="fpbPfDirecteur" maxlength="80" placeholder="Ex : M. ADJOVI Koffi" value="${v('directeur')}"></div>
         <div class="field"><label>Fonction</label><input id="fpbPfFonction" maxlength="80" list="fpbPfFonctions" placeholder="Ex : Enseignant(e)" value="${v('fonction')}"></div>
         <datalist id="fpbPfFonctions"><option value="Enseignant(e)"><option value="Instituteur / Institutrice"><option value="Directeur / Directrice d'école"><option value="Enseignant(e) stagiaire"><option value="Conseiller(ère) pédagogique"><option value="Maître / Maîtresse de maternelle"></datalist>
         <div class="field"><label>Ville / commune</label><input id="fpbPfVille" maxlength="80" placeholder="Ex : Cotonou" value="${v('ville')}"></div>
@@ -13560,7 +13627,7 @@ function fpbProfRender(){ if(!fpbProfEnsureBox()) return; fpbProfRenderHero(); f
 function fpbProfCapture(){
   if(!document.getElementById('fpbPfEcole')) return;
   const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
-  const d = { ecole: g('fpbPfEcole'), fonction: g('fpbPfFonction'), ville: g('fpbPfVille'), email: g('fpbPfEmail'), whatsapp: g('fpbPfWa'), bio: g('fpbPfBio') };
+  const d = { ecole: g('fpbPfEcole'), circ: g('fpbPfCirc'), classe: g('fpbPfClasse'), directeur: g('fpbPfDirecteur'), fonction: g('fpbPfFonction'), ville: g('fpbPfVille'), email: g('fpbPfEmail'), whatsapp: g('fpbPfWa'), bio: g('fpbPfBio') };
   if(document.getElementById('fpbPfNom')){ d.nom = g('fpbPfNom'); d.prenom = g('fpbPfPrenom'); }
   fpbProfDraft = d;
 }
@@ -13569,7 +13636,7 @@ async function fpbProfSave(){
   const c = fpbProfCreds(); if(!c || fpbProfBusy) return;
   fpbProfCapture();
   const d = fpbProfDraft || {};
-  const body = Object.assign({}, c, { ecole: d.ecole, fonction: d.fonction, ville: d.ville, bio: d.bio, email: d.email, whatsapp: d.whatsapp });
+  const body = Object.assign({}, c, { ecole: d.ecole, circ: d.circ, classe: d.classe, directeur: d.directeur, fonction: d.fonction, ville: d.ville, bio: d.bio, email: d.email, whatsapp: d.whatsapp });
   const btn = document.getElementById('fpbPfSave');
   fpbProfBusy = true; if(btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
   try{
@@ -13577,6 +13644,7 @@ async function fpbProfSave(){
     const j = await r.json().catch(() => ({}));
     if(!r.ok || !j.ok){ fpbProfMsg(fpbProfReason(j), false); return; }
     fpbProf = j.profile; fpbProfDraft = null;
+    fpbProfInfoStore(fpbProf);
     fpbProfSyncSession();
     fpbProfEditing = false;
     fpbProfRender();
@@ -18799,7 +18867,7 @@ function loadFicheManuscrit(){
   if(ficheManuscritPromise) return ficheManuscritPromise;
   ficheManuscritPromise = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = '/fiche-manuscrite.js?v=2';
+    sc.src = '/fiche-manuscrite.js?v=4';
     sc.onload = () => resolve();
     sc.onerror = () => { ficheManuscritPromise = null; reject(new Error('fiche-manuscrite')); };
     document.head.appendChild(sc);
@@ -18822,7 +18890,11 @@ async function buildFichePdfManuscrite(f){
   const hideUnite = f.subjectKey === MATIERE_DOSSIER_SEULE || MATIERES_SANS_UNITE.includes(f.subjectKey);
   const hideDossier = f.subjectKey !== MATIERE_DOSSIER_SEULE;
   const noDate = !!(session && session.unlimited && !session.ambassador) && !f._withDate;   // (fiches rédigées par Mr KINVOS : toujours datées)
-  window.FPBManuscrit.build(pdf, f, { hideDossier, hideUnite, images, dateText: noDate ? '' : formatDateFR(new Date()) });
+  /* Maternelle : « Domaine N : titre », cartouche (Activité N°, Section, Durée, Composante) et rubriques propres à la Maternelle. */
+  const matSubj = (ALL_MATIERES[f.subjectKey] && ALL_MATIERES[f.subjectKey].headerVariant === 'maternelle') ? ALL_MATIERES[f.subjectKey] : null;
+  window.FPBManuscrit.build(pdf, f, { hideDossier, hideUnite, images, dateText: noDate ? '' : formatDateFR(new Date()),
+    maternelle: matSubj ? { numero: matSubj.numero, titre: matSubj.titre } : null,
+    phaseDurees: (matSubj && f.subjectKey === 'domaine2') ? MOUVEMENT_DUREES : null });
   {
     const wmName = ((f.header && f.header.enseignant) || '').trim() || downloadNameToStamp();
     if(wmName && !skipFicheWatermark) stampFicheWatermark(pdf, wmName);
@@ -20634,6 +20706,7 @@ async function fpbSessionSync(){
 }
 document.addEventListener('visibilitychange', () => { const s = getSession(); if(!document.hidden && s && !s.unlimited && Date.now() >= s.expiryTs) fpbSessionSync(); });
 
+try{ fpbProfInfoRefresh(); }catch(e){}   // copie locale du profil (école, classe, Directeur…) rafraîchie à chaque ouverture
 render();
 fpbSessionSync();
 fpbSyncSchedule(1500);
