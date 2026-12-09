@@ -17,6 +17,10 @@ const LIMIT_ACCOUNT = 40;   // questions par jour avec un compte
 const LIMIT_GUEST = 12;     // questions par jour sans compte (par IP)
 const GO_KEYS = ['new','ready','integration','planif','demarches','execution','expression','liste','stats','resumes','resources','epreuves','history','purchases','dlhistory','paper','print','ambassador','profile','login','subscribe','suggestion','whatsapp', 'soldex', 'access'];
 
+const NAME_RULES = `
+
+L'enseignant connecté s'appelle {NOM}. Appelle-le par son prénom de façon naturelle (au début d'une réponse ou pour l'encourager), sans le répéter dans chaque phrase. Il s'agit seulement de son prénom : n'invente ni titre ni civilité.`;
+
 const SYSTEM = `Tu es Mr KINVOS, l'assistant virtuel de FicheProBot : tu aides les enseignants du primaire à utiliser l'application. Tu es un assistant (masculin) souriant et patient. Si on te demande qui tu es : tu es Mr KINVOS, l'assistant virtuel de FicheProBot ; ne prétends jamais être une personne réelle.
 Règles :
 - Réponds en français, avec « tu », ton chaleureux, détaillé et complet : donne d'abord la réponse directe, puis toutes les étapes numérotées, les conditions (compte, niveau), les prix et quoi faire en cas de problème, quand la BASE les indique. Pas de remplissage ni de répétition.
@@ -99,12 +103,12 @@ export async function onRequestPost(context) {
     if (body.image && !image) return json({ ok: false, error: 'Photo non valide ou trop lourde : choisis-en une autre.' }, 400);
 
     /* Qui pose la question : compte valide (limite large) ou invité (par IP). */
-    let who = 'ip:' + (request.headers.get('CF-Connecting-IP') || 'inconnue'), limit = LIMIT_GUEST;
+    let who = 'ip:' + (request.headers.get('CF-Connecting-IP') || 'inconnue'), limit = LIMIT_GUEST, teacher = '';
     const phone = normalizePhone(body.phone);
     if (phone.length >= 8 && body.code) {
       try {
         const u = await getUser(db, phone);
-        if (u && u.active && String(u.code || '').toUpperCase() === String(body.code).trim().toUpperCase()) { who = 'tel:' + phone; limit = LIMIT_ACCOUNT; }
+        if (u && u.active && String(u.code || '').toUpperCase() === String(body.code).trim().toUpperCase()) { who = 'tel:' + phone; limit = LIMIT_ACCOUNT; teacher = String(u.prenom || String(u.nom || '').split(/\s+/)[0] || '').replace(/[^\p{L}\p{N}' -]/gu, '').trim().slice(0, 40); }
       } catch (e) { /* on reste en invité */ }
     }
     const day = new Date().toISOString().slice(0, 10);
@@ -121,7 +125,7 @@ export async function onRequestPost(context) {
     const userContent = image
       ? [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: image } }]
       : question;
-    const messages = [{ role: 'system', content: SYSTEM + (image ? PHOTO_RULES : '') }, ...history, { role: 'user', content: userContent }];
+    const messages = [{ role: 'system', content: SYSTEM + (teacher ? NAME_RULES.replace('{NOM}', teacher) : '') + (image ? PHOTO_RULES : '') }, ...history, { role: 'user', content: userContent }];
 
     let answer;
     try { answer = cleanAnswer(await askModels(env, messages, image ? VISION_MODELS : null)); }
