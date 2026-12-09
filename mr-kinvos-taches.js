@@ -63,6 +63,11 @@
   Assisté »), pas de résumé de cours en Maternelle ; forme Dactylographie ou Manuscrite (10/12/2026). Compétence proposée selon la composante, Activité N°3 retirée
   pour Pré-lecture, Activités libres et le Domaine 1, comme à l'écran.
 
+  PLUSIEURS FICHES (10/12/2026) : à l'étape « titre », l'enseignant peut envoyer jusqu'à MAX_FICHES (5) titres de la même classe et matière (un par
+  ligne ou séparés par « ; »). Mr KINVOS les rédige l'une après l'autre (1 accès « Fiches » + 1 « Mode Assisté » par fiche, vérifiés à chaque fiche), puis
+  envoie UN PDF fusionné. Moins d'accès que de titres → seules les premières sont faites ; accès épuisés ou échec en cours de route → les fiches déjà
+  rédigées sont conservées (T.done) et « Réessayer » reprend à la suivante sans redécompter. Chant/poésie/conte (texte fourni) : une fiche à la fois.
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
@@ -218,6 +223,7 @@ var AUTO = {
 };
 /* ---- Rédaction de fiches (Mode Assisté) : matières proposées = celles de CE1–CM2 qui ont un générateur assisté ---- */
 var FICHE_CLASSES = ['Maternelle','CI','CP','CE1','CE2','CM1','CM2'];
+var MAX_FICHES = 5;   // fiches rédigées ensemble par demande (même classe, même matière)
 var TEXTE_MAT = { chant:'les **paroles du chant**', poesie:'le **texte du poème**', conte:'le **texte du conte** (ou son résumé)',
                   cicpChant:'les **paroles du chant**', cicpPoesie:'le **texte du poème**', cicpConte:'le **texte du conte** (ou son résumé)' };
 var TEXTE_LABEL = { chant:'Texte du chant', poesie:'Texte du poème', conte:'Texte du conte', cicpChant:'Texte du chant', cicpPoesie:'Texte du poème', cicpConte:'Texte du conte' };
@@ -385,7 +391,7 @@ AUTO.fiches = {
       resolve: function(q){ return composanteResolve(q); },
       chipsFn: function(){ return matComposantes(T && T.data && T.data.matiere).map(function(c){ return { l:c, v:c }; }); },
       skip: function(){ return notMat() || (T && T.data && T.data.matiere === 'domaine2'); } },
-    { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)' },
+    { k:'titre',   q:'Quel est le **titre de la séance** ? (exemple : Le nom propre et le nom commun)\nTu peux aussi m’envoyer **plusieurs titres de la même matière** (jusqu’à ' + MAX_FICHES + ', un par ligne) : je rédige toutes les fiches ensemble.' },
     /* Maternelle : section, puis thème et durée (facultatifs, comme dans l'en-tête de la fiche). */
     { k:'section', q:'Pour quelle **section** ?', quick:['Petits','Moyens','Grands'], parse: sectionOf, err: function(){ return 'Je n’ai pas compris. Choisis la section : Petits, Moyens ou Grands.'; }, skip: notMat },
     { k:'theme',   q:'Quel est le **thème** ? (exemple : Mon cadre scolaire) Tu peux passer.', optional:true, skip: notMat },
@@ -523,7 +529,7 @@ function counts(){
 function recap(){
   if(AUTO[T.feat] && AUTO[T.feat].recap){ AUTO[T.feat].recap(); return; }
   if(T.feat === 'fiches'){
-    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + '\n• Titre : **' + T.data.titre + '**' + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + accountName() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés**.',
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + (T.data.titres ? '\n• Titres (' + T.data.titres.length + ' fiches) :\n' + T.data.titres.map(function(x, i){ return '   ' + (i + 1) + '. **' + x + '**'; }).join('\n') : '\n• Titre : **' + T.data.titre + '**') + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + accountName() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **' + (T.data.titres ? T.data.titres.length + ' accès « Fiches » et ' + T.data.titres.length + ' accès « Mode Assisté » seront décomptés (un par fiche)' : '1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés') + '**.',
       { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
     return;
   }
@@ -570,8 +576,16 @@ async function handleStepText(q, raw){
     storeVal(st.k, rk); advance(); return true;
   }
   if(st.k === 'titre' && T.feat === 'fiches'){
-    if(q.length < 3){ say('Le titre est trop court. ' + st.q); return true; }
-    storeVal(st.k, q.slice(0, 200)); advance(); return true;
+    /* Un titre par ligne (ou séparés par « ; ») : jusqu'à MAX_FICHES fiches de la même matière rédigées ensemble. */
+    var tl = String(raw != null ? raw : q).split(/\r?\n|;/).map(function(x){ return clean(x.replace(/^\s*(?:\d+\s*[.)\-:]|[-•*])\s*/, '')).slice(0, 200); }).filter(function(x){ return x.length >= 3; });
+    var seenT = {}; tl = tl.filter(function(x){ var k = norm(x); if(seenT[k]) return false; seenT[k] = 1; return true; });
+    if(!tl.length){ say('Le titre est trop court. ' + st.q); return true; }
+    var extra = '';
+    if(tl.length > 1 && TEXTE_MAT[T.data.matiere]){ tl = tl.slice(0, 1); extra = 'Pour cette matière, le texte vient de toi : je fais **une fiche à la fois**. Je garde le premier titre.'; }
+    else if(tl.length > MAX_FICHES){ tl = tl.slice(0, MAX_FICHES); extra = 'Je fais **' + MAX_FICHES + ' fiches au maximum** par demande : je garde les ' + MAX_FICHES + ' premiers titres. Tu pourras me donner les autres ensuite.'; }
+    T.data.titre = tl[0]; T.data.titres = tl.length > 1 ? tl : null; T.done = [];
+    if(extra) say(extra);
+    advance(); return true;
   }
   if(st.choices && st.choices.indexOf(q.toUpperCase().replace(/\s+/g, '')) < 0 && st.choices.indexOf(q) < 0){
     var m = st.choices.filter(function(c){ return c.toLowerCase() === q.toLowerCase().replace(/\s+/g, ''); })[0];
@@ -1218,27 +1232,32 @@ AUTO.integration = {
 
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
 async function generateFiche(){
-  var d = T.data, key = d.matiere, titre = d.titre, classe = d.classe, label = subjectLabel(key);
+  var d = T.data, key = d.matiere, classe = d.classe, label = subjectLabel(key);
+  var titres = (d.titres && d.titres.length > 1) ? d.titres.slice(0, MAX_FICHES) : [d.titre];
+  var multi = titres.length > 1;
   var subjShort = isMat(classe) ? (matCompOf() || shortSubject(label)) : shortSubject(label);   // nom court dans le message et le fichier
   var retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
   if(typeof blankFiche !== 'function' || typeof buildFichesMergedPdf !== 'function' || !ficheSubjects(classe).some(function(m){ return m.key === key; })){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.', retry); return; }
   if(typeof html2pdf === 'undefined' || typeof PDFLib === 'undefined'){ say('Les outils de création du PDF n’ont pas pu se charger (réseau ?). Aucun accès n’a été décompté : réessaie dans un instant.', retry); return; }
-  /* Résumé : comme dans l'application, les résumés de cours sont chargés en entier AVANT la rédaction ; si aucun ne correspond au
-     titre, l'enseignant choisit celui de sa leçon (ou continue sans). */
+  if(!T.done) T.done = [];   // fiches déjà rédigées (un « Réessayer » reprend où on s'est arrêté, sans redécompter)
+  /* Résumé : comme dans l'application, les résumés de cours sont chargés en entier AVANT la rédaction. Une seule fiche : si aucun résumé ne
+     correspond au titre, l'enseignant choisit celui de sa leçon. Plusieurs fiches : seuls les résumés qui correspondent sont repris. */
   if(!isCicp(classe) && !isMat(classe) && !T.resumeDone){   // pas de résumé de cours en Maternelle
     try{
       busy(true); try{ await ensureResumesLoaded(); }catch(e){} busy(false);
-      var tmp = blankFiche(key, classe); tmp.header.cours = classe; tmp.header.titre = titre;
-      if(findResumeItem(tmp) && Array.isArray(resumesCache)){
-        var mt = findResumeForFiche(tmp);
-        if(mt && !mt.text){ T.resumeId = mt.r.id; }   // le titre est une partie d'un résumé sans partie identifiable : résumé complet
-        else if(!mt){
-          var cands = sortResumes(resumeCandidatesFor(tmp));
-          if(cands.length){
-            T.phase = 'recap';
-            say('Aucun résumé ne correspond exactement à ce titre. **Choisis le résumé de ta leçon** (il sera repris dans le champ « Résumé » de ta fiche) :',
-              { chips: cands.slice(0, 14).map(function(r){ return { l: r.titre, a: 'resume:' + r.id }; }).concat([ { l:'Sans résumé (je le saisirai moi-même)', a:'resume:none' }, { l:'Annuler', a:'cancel' } ]) });
-            return;
+      if(!multi){
+        var tmp = blankFiche(key, classe); tmp.header.cours = classe; tmp.header.titre = titres[0];
+        if(findResumeItem(tmp) && Array.isArray(resumesCache)){
+          var mt = findResumeForFiche(tmp);
+          if(mt && !mt.text){ T.resumeId = mt.r.id; }   // le titre est une partie d'un résumé sans partie identifiable : résumé complet
+          else if(!mt){
+            var cands = sortResumes(resumeCandidatesFor(tmp));
+            if(cands.length){
+              T.phase = 'recap';
+              say('Aucun résumé ne correspond exactement à ce titre. **Choisis le résumé de ta leçon** (il sera repris dans le champ « Résumé » de ta fiche) :',
+                { chips: cands.slice(0, 14).map(function(r){ return { l: r.titre, a: 'resume:' + r.id }; }).concat([ { l:'Sans résumé (je le saisirai moi-même)', a:'resume:none' }, { l:'Annuler', a:'cancel' } ]) });
+              return;
+            }
           }
         }
       }
@@ -1248,77 +1267,119 @@ async function generateFiche(){
     if(typeof canCreateFiche === 'function' && !canCreateFiche()){ say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
     if(isPremium() && !sessionHasAssisted()){ say('Le **Mode Assisté** n’est pas inclus dans ton abonnement actuel.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; }
   }catch(e){}
-  T.phase = 'work'; busy(true);
-  /* 1. Accès : « Fiches » + « Mode Assisté », vérifiés puis décomptés comme à la création habituelle. */
-  var okGate = true;
-  try{ okGate = await fpbTierFicheGate('assisted', false, true); }catch(e){ console.error(e); }
-  if(!okGate){
-    busy(false);
-    var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
-    if(!gi || !gi.feature){ T.phase = 'recap'; say('Une autre création de fiche est déjà en cours. Réessaie dans un instant.', retry); return; }
-    T = null; syncInput();
-    var ri = gi.info || {}, a = { state: (ri.reason === 'not_in_tier' || ri.limit === 0) ? 'none' : 'out', lim: ri.limit || 0, perDay: (typeof tierFeatureMeta === 'function' && tierFeatureMeta(gi.feature).unit === 'jour') };
-    say(notifyText(FEATS.filter(function(f){ return f.key === gi.feature; })[0] || FEATS.filter(function(f){ return f.key === 'fiches'; })[0], a)); return;
-  }
-  /* 2. Rédaction : même code que l'écran de création (générateur de la matière, puis IA pour les champs rédigés). */
-  var f = null, aiFailed = false;   // (CI-CP : le tableau « Je fais / Nous faisons / Tu fais » est rédigé étape par étape par l'IA)
-  try{
-    f = blankFiche(key, classe);
-    if(!isMat(classe)) f.header.cours = classe;
-    if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;   // CI-CP : certaines matières ont « thème » au lieu de « titre »
-    f.mode = 'assisted'; f.sortie = (d.sortie === 'Manuscrite' && !isCicp(classe)) ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS (CI/CP : toujours dactylographiée)
-    if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
-    else { if(isMat(classe)) matPrepare(f, d); ASSISTED_GENERATORS[key](f); }
-    if(String(f.header.enseignant || '').trim().length < 2){ var nm0 = accountName(); if(nm0) f.header.enseignant = nm0; }   // nom du compte (« Par : » + filigrane), jamais redemandé
-    f._withDate = true;   // « Fiche élaborée le … » / cellule Date remplie, même sur le compte administrateur
-    if(T.resumeId && !isCicp(classe)){
-      var rr = (resumesCache || []).filter(function(x){ return x.id === T.resumeId; })[0], ri2 = findResumeItem(f);
-      if(rr && ri2){ ri2.consignes = stripResumeStars(rr.texte).trim(); ri2._resumeManual = rr.id; }
-    }
-    try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
-    var putTexte = function(){
-      if(!TEXTE_MAT[key] || !d.texte) return;
-      if(isCicp(classe)){   // CI-CP : tableau libre → le texte de l'enseignant est inscrit en tête de la Réalisation (une seule fois)
-        var rows = f.rows || [], lab = TEXTE_LABEL[key] || 'Texte';
-        if(rows.some(function(r){ return r && r.type === 'caption' && r.label === lab; })) return;
-        for(var ri = 0; ri < rows.length; ri++){
-          if(rows[ri] && rows[ri].type === 'section' && /^R[ÉE]ALISATION/i.test(rows[ri].text || '')){ rows.splice(ri + 1, 0, { type:'caption', label: lab, text: d.texte }); break; }
+  /* Plusieurs fiches : on n'en rédige pas plus que les accès restants (une fiche = 1 accès « Fiches » + 1 accès « Mode Assisté »). */
+  if(multi && !T.done.length){
+    try{
+      var se0 = getSession();
+      if(se0 && !(se0.unlimited && !se0.ambassador)){
+        var lf = [ statusOf('fiches').left, statusOf('assiste').left ].filter(function(x){ return isFinite(x); });
+        var lmin = lf.length ? Math.min.apply(null, lf) : Infinity;
+        if(lmin >= 1 && lmin < titres.length){
+          titres = titres.slice(0, lmin);
+          say('Il ne te reste que **' + lmin + ' accès** : je rédige seulement les **' + lmin + ' premières fiches**.');
+          multi = titres.length > 1;
         }
-        return;
       }
-      (f.phases || []).forEach(function(p){ p.items.forEach(function(it){ if(/: texte du (poème|conte|chant)$/.test(it.label || '')) it.consignes = d.texte; }); }); };
-    putTexte();
-    await applyAiGeneratedFields(f);
-    if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
-    aiFailed = aiFieldStatus[f.id] === 'error';
-    putTexte();
-    f.updatedAt = Date.now();
-    fiches.push(f); saveFiches(fiches);
-    try{ await recordFicheCreated(); }catch(e){}
-  }catch(e){
-    console.error(e);
-    busy(false); T.phase = 'recap';
-    say('Je n’ai pas réussi à rédiger la fiche. Tes accès ont déjà été décomptés pour cette création : réessaie, ou crée-la depuis l’écran « Nouvelle fiche ».', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] });
-    return;
+    }catch(e){}
   }
-  /* 3. PDF envoyé dans la conversation. */
+  T.phase = 'work'; busy(true);
+  var aiFailedAny = false, stopMsg = '';
+  for(var n = T.done.length; n < titres.length; n++){
+    var titre = titres[n], tag = multi ? ' (fiche ' + (n + 1) + '/' + titres.length + ')' : '';
+    if(multi) say('✍️ Je rédige la fiche ' + (n + 1) + ' sur ' + titres.length + ' : « ' + titre + ' »…');
+    /* 1. Accès : « Fiches » + « Mode Assisté », vérifiés puis décomptés comme à la création habituelle (un par fiche). */
+    var okGate = true;
+    try{ okGate = await fpbTierFicheGate('assisted', false, true); }catch(e){ console.error(e); }
+    if(!okGate){
+      busy(false);
+      var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
+      if(!gi || !gi.feature){
+        if(!T.done.length){ T.phase = 'recap'; say('Une autre création de fiche est déjà en cours. Réessaie dans un instant.', retry); return; }
+        stopMsg = 'Je me suis arrêté après ' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + ' : une autre création de fiche était en cours.'; break;
+      }
+      var ri = gi.info || {}, a = { state: (ri.reason === 'not_in_tier' || ri.limit === 0) ? 'none' : 'out', lim: ri.limit || 0, perDay: (typeof tierFeatureMeta === 'function' && tierFeatureMeta(gi.feature).unit === 'jour') };
+      var nt = notifyText(FEATS.filter(function(f){ return f.key === gi.feature; })[0] || FEATS.filter(function(f){ return f.key === 'fiches'; })[0], a);
+      if(!T.done.length){ T = null; syncInput(); say(nt); return; }
+      stopMsg = 'Je me suis arrêté après **' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + '** (accès épuisés).\n' + nt.replace(/^Je ne peux pas faire cette tâche : /, ''); break;
+    }
+    busy(true);
+    /* 2. Rédaction : même code que l'écran de création (générateur de la matière, puis IA pour les champs rédigés). */
+    var f = null, aiFailed = false;   // (CI-CP : le tableau « Je fais / Nous faisons / Tu fais » est rédigé étape par étape par l'IA)
+    try{
+      f = blankFiche(key, classe);
+      if(!isMat(classe)) f.header.cours = classe;
+      if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;   // CI-CP : certaines matières ont « thème » au lieu de « titre »
+      f.mode = 'assisted'; f.sortie = (d.sortie === 'Manuscrite' && !isCicp(classe)) ? 'manuscrite' : 'dactylo';   // forme choisie auprès de Mr KINVOS (CI/CP : toujours dactylographiée)
+      if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
+      else { if(isMat(classe)) matPrepare(f, d); ASSISTED_GENERATORS[key](f); }
+      if(String(f.header.enseignant || '').trim().length < 2){ var nm0 = accountName(); if(nm0) f.header.enseignant = nm0; }   // nom du compte (« Par : » + filigrane), jamais redemandé
+      f._withDate = true;   // « Fiche élaborée le … » / cellule Date remplie, même sur le compte administrateur
+      var rid = null;
+      if(!isCicp(classe) && !isMat(classe)){
+        if(!multi) rid = T.resumeId;
+        else { try{ var tmp2 = blankFiche(key, classe); tmp2.header.cours = classe; tmp2.header.titre = titre; if(findResumeItem(tmp2) && Array.isArray(resumesCache)){ var mt2 = findResumeForFiche(tmp2); if(mt2 && !mt2.text) rid = mt2.r.id; } }catch(e){} }
+      }
+      if(rid){
+        var rr = (resumesCache || []).filter(function(x){ return x.id === rid; })[0], ri2 = findResumeItem(f);
+        if(rr && ri2){ ri2.consignes = stripResumeStars(rr.texte).trim(); ri2._resumeManual = rr.id; }
+      }
+      try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
+      var putTexte = function(){
+        if(!TEXTE_MAT[key] || !d.texte) return;
+        if(isCicp(classe)){   // CI-CP : tableau libre → le texte de l'enseignant est inscrit en tête de la Réalisation (une seule fois)
+          var rows = f.rows || [], lab = TEXTE_LABEL[key] || 'Texte';
+          if(rows.some(function(r){ return r && r.type === 'caption' && r.label === lab; })) return;
+          for(var ri = 0; ri < rows.length; ri++){
+            if(rows[ri] && rows[ri].type === 'section' && /^R[ÉE]ALISATION/i.test(rows[ri].text || '')){ rows.splice(ri + 1, 0, { type:'caption', label: lab, text: d.texte }); break; }
+          }
+          return;
+        }
+        (f.phases || []).forEach(function(p){ p.items.forEach(function(it){ if(/: texte du (poème|conte|chant)$/.test(it.label || '')) it.consignes = d.texte; }); }); };
+      putTexte();
+      await applyAiGeneratedFields(f);
+      if(aiFieldStatus[f.id] === 'error') await applyAiGeneratedFields(f, { onlyMissing:true });   // un second essai pour les champs manquants
+      aiFailed = aiFieldStatus[f.id] === 'error';
+      putTexte();
+      f.updatedAt = Date.now();
+      fiches.push(f); saveFiches(fiches);
+      try{ await recordFicheCreated(); }catch(e){}
+    }catch(e){
+      console.error(e);
+      busy(false); T.phase = 'recap';
+      if(!T.done.length){
+        say('Je n’ai pas réussi à rédiger la fiche' + tag + '. Tes accès ont déjà été décomptés pour cette création : réessaie, ou crée-la depuis l’écran « Nouvelle fiche ».', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] });
+      } else {
+        say('J’ai rédigé **' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + ' sur ' + titres.length + '** et je n’ai pas réussi la suivante (« ' + titre + ' »). Touche **Réessayer** : je reprends à cette fiche, sans redécompter les précédentes.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] });
+      }
+      return;
+    }
+    if(aiFailed) aiFailedAny = true;
+    T.done.push({ id: f.id, titre: titre, aiFailed: aiFailed });
+  }
+  /* 3. PDF envoyé dans la conversation (un seul PDF, les fiches à la suite). */
+  var doneList = T.done.slice();
   var blob = null;
-  try{ blob = await buildFichesMergedPdf([f.id]); }catch(e){ console.error(e); }
+  try{ blob = await buildFichesMergedPdf(doneList.map(function(x){ return x.id; })); }catch(e){ console.error(e); }
   busy(false);
   try{ await tierRefreshStatus(); }catch(e){}
   var left = '';
   try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf('fiches'); left = x.lim < 0 ? ' Tes accès aux fiches sont illimités.' : ' Il te reste **' + x.left + ' accès** aux fiches.'; } }catch(e){}
-  var warn = aiFailed ? '\n\n⚠️ Certains champs n’ont pas pu être rédigés complètement : ouvre la fiche dans ton historique pour les compléter ou les relancer.' : '';
+  var warn = aiFailedAny ? '\n\n⚠️ Certains champs n’ont pas pu être rédigés complètement' + (doneList.length > 1 ? ' (' + doneList.filter(function(x){ return x.aiFailed; }).map(function(x){ return '« ' + x.titre + ' »'; }).join(', ') + ')' : '') + ' : ouvre la fiche dans ton historique pour les compléter ou les relancer.' : '';
+  var nbDone = doneList.length, titresTxt = doneList.map(function(x, i){ return (i + 1) + '. ' + x.titre; }).join('\n');
   T = null; syncInput();
-  var again = { l:'Faire une autre fiche', a:'again-fiche' };
+  var again = { l:'Faire d’autres fiches', a:'again-fiche' };
+  var stopTxt = stopMsg ? '\n\n' + stopMsg : '';
   if(!blob){
-    say('Ta fiche est **rédigée et enregistrée** dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-la depuis l’historique pour la télécharger.' + left + warn + '\n[[go:history]]', { chips:[ again ] });
+    say((nbDone > 1 ? 'Tes **' + nbDone + ' fiches** sont **rédigées et enregistrées**' : 'Ta fiche est **rédigée et enregistrée**') + ' dans ton **historique des fiches**, mais je n’ai pas pu créer le PDF ici. Ouvre-les depuis l’historique pour les télécharger.' + left + warn + stopTxt + '\n[[go:history]]', { chips:[ again ] });
     return;
   }
-  var fname = ('Fiche_' + classe + '_' + subjShort + '_' + titre).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
+  var fname = (nbDone > 1 ? ('Fiches_' + classe + '_' + subjShort + '_' + nbDone + '_fiches') : ('Fiche_' + classe + '_' + subjShort + '_' + doneList[0].titre)).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf';
   var id = 'p' + Date.now();
   PDFS[id] = { blob: blob, filename: fname };
-  say('Voilà, ta fiche de **' + subjShort + '** (' + classe + ') « ' + titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.' + left + warn + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+  say((nbDone > 1
+      ? 'Voilà, tes **' + nbDone + ' fiches** de **' + subjShort + '** (' + classe + ') sont prêtes, dans un seul PDF :\n' + titresTxt + '\nAppuie sur le bouton pour télécharger le PDF. Elles sont aussi dans ton **historique des fiches** : tu peux les y ouvrir pour les modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés (un par fiche).'
+      : 'Voilà, ta fiche de **' + subjShort + '** (' + classe + ') « ' + doneList[0].titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.')
+    + left + warn + stopTxt + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
 }
 async function generate(){
   if(T && T.feat === 'fiches') return generateFiche();
@@ -1460,7 +1521,7 @@ function runAction(a){
   }
   else if(a === 'edit'){ T.i = AUTO[T.feat].steps.length - 1; T.phase = 'ask'; say('D’accord, renvoie-moi la liste complète (un élève par ligne).', { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true }); }
   else if(a === 'chclasse'){ T.noProfClasse = true; T.fromProfile = false; delete T.data.classe; delete T.data.matiere; delete T.data.composante; if(T.pre) delete T.pre.classe; T.i = 0; T.phase = 'ask'; askStep(); }
-  else if(a === 'restart'){ T.i = 0; T.phase = 'ask'; T.data = {}; T.pre = {}; if(AUTO[T.feat] && AUTO[T.feat].init){ try{ AUTO[T.feat].init(T, ''); }catch(e){} } say('On reprend depuis le début.'); askStep(); }
+  else if(a === 'restart'){ T.i = 0; T.phase = 'ask'; T.data = {}; T.done = []; T.pre = {}; if(AUTO[T.feat] && AUTO[T.feat].init){ try{ AUTO[T.feat].init(T, ''); }catch(e){} } say('On reprend depuis le début.'); askStep(); }
 }
 
 /* ------------------------------------------------------------------ */
