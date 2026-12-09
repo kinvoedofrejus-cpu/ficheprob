@@ -19,7 +19,7 @@
   Les questions libres restent possibles à tout moment (elles vont au serveur d'aide, puis Mr KINVOS reprend la tâche en cours).
 
   RÉDACTION DE FICHES (Mode Assisté) : « Création de fiches » est maintenant une tâche automatisée. Mr KINVOS demande la classe
-  (CE1 à CM2), la matière et le titre de la séance, vérifie les accès « Fiches » ET « Mode Assisté », rédige la fiche avec le même code
+  (Maternelle, CI, CP, CE1 à CM2 ; classe du profil reprise d'office), la matière et le titre de la séance, vérifie les accès « Fiches » ET « Mode Assisté », rédige la fiche avec le même code
   que l'écran de création (générateur de la matière + IA), l'enregistre dans l'historique des fiches (elle reste modifiable) et
   envoie le PDF dans la conversation.
 

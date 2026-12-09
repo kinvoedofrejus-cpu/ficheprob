@@ -1,3 +1,8 @@
+MISE A JOUR FICHEPROBOT (09/12/2026) - Corrections de l'aide de Mr KINVOS
+  Base d'aide (functions/api/_support-kb.js) : liste de la classe, planification et point d'execution reprennent ecole, circonscription, classe et
+  directeur du PROFIL (ils ne sont plus decrits comme demandes dans le chat). Commentaire d'en-tete de mr-kinvos-taches.js : classes des fiches a jour.
+  Fichiers : functions/api/_support-kb.js, mr-kinvos-taches.js, LISEZMOI-MISE-A-JOUR.txt. Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS : chant, poesie, conte (toutes classes) + aide a jour
   1) FICHES DE CHANT, DE POESIE ET DE CONTE avec Mr KINVOS : disponibles en Mode Assiste du CI au CM2 (jusqu'ici exclues au CI et au CP, et
      « conte » n'etait pas reconnu dans la demande). Mr KINVOS demande le texte (paroles, poeme, conte ou resume) : l'enseignant l'ecrit, le colle ou
@@ -5,7 +10,7 @@ MISE A JOUR FICHEPROBOT (09/12/2026) - Mr KINVOS : chant, poesie, conte (toutes 
      CI-CP : texte inscrit en tete de la partie REALISATION du tableau. Le texte n'est jamais reecrit par l'IA ; la demarche est redigee autour.
   2) BASE D'AIDE DE MR KINVOS (functions/api/_support-kb.js) mise a jour : epreuves et fiche d'integration faites par Mr KINVOS, classe du profil et
      « Changer de classe », Maternelle, forme manuscrite (Maternelle, CE1-CM2, fiche d'integration), nouveaux champs du profil, chant/poesie/conte.
-  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v184), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v185), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
   Base de donnees : rien a lancer.
 
 MISE A JOUR FICHEPROBOT (10/12/2026) - Classe du profil + fiche MANUSCRITE en Maternelle et en integration
