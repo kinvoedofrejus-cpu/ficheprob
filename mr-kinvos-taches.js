@@ -1995,6 +1995,210 @@ AUTO.suggestion = {
   }
 };
 
+/* ---------------- Devenir Ambassadeur, suivi de la demande et suivi de la commande papier, entièrement dans le chat (10/12/2026) ---------------- */
+var AMB_RE = /(devenir|d[ée]poser|faire|envoyer|soumettre|candidat)[^.!?]{0,30}\bambassad|\bambassad\w*[^.!?]{0,25}(inscri|candidature|demande)|candidature[^.!?]{0,25}ambassad/i;
+var AMB_TRACK_RE = /(suivi|suivre|statut|[ée]tat|avancement|o[uù]\s+en\s+est)[^.!?]{0,60}ambassad|ambassad[^.!?]{0,60}(suivi|suivre|statut|[ée]tat|avancement|o[uù]\s+en\s+est|accept[ée]|valid[ée]|r[ée]ponse)/i;
+var PAP_TRACK_RE = /(suivi|suivre|statut|[ée]tat|avancement|o[uù]\s+en\s+est|livraison|re[çc]u)[^.!?]{0,60}(\bcommandes?\b|impression)|(\bcommandes?\b|impression)[^.!?]{0,60}(suivi|suivre|statut|[ée]tat|avancement|o[uù]\s+en\s+est|livr[ée]e?\b|re[çc]u\b|pr[êe]te)/i;
+function trackIntent(q){
+  q = String(q || ''); if(q.length > 160) return null;
+  if(AMB_TRACK_RE.test(q)) return 'amb';
+  if(PAP_TRACK_RE.test(q)) return 'paper';
+  return null;
+}
+function parseAmbNum(q){ var m = /amb\D*(\d{4})\D*(\d{1,6})/i.exec(String(q || '')); return m ? 'AMB-' + m[1] + '-' + String(m[2]).padStart(4, '0') : ''; }
+function parsePapNum(q){ var m = /(pap|imp)\D*(\d{4})\D*(\d{1,6})/i.exec(String(q || '')); return m ? m[1].toUpperCase() + '-' + m[2] + '-' + String(m[3]).padStart(4, '0') : ''; }
+function dateFr(ts){ try{ return ts ? new Date(ts).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }) : ''; }catch(e){ return ''; } }
+function emailOk(q){ var t = clean(q); if(/^(non|sans|aucun|passer)/i.test(t)) return '-'; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t.slice(0, 120) : null; }
+function textLong(q){ var t = clean(q); return t.length >= 2 ? t.slice(0, 120) : null; }
+
+/* --- Devenir Ambassadeur : même enregistrement que l'écran (/api/submit-ambassador), numéro de traitement, PDF récapitulatif, message WhatsApp --- */
+AUTO.ambassadeur = {
+  gated:false, kind:'ambassadeur', label:'ta demande d’Ambassadeur', generic:true,
+  init: function(t){
+    var s = null, p = null;
+    try{ s = getSession(); }catch(e){}
+    try{ p = getProfile(); }catch(e){}
+    s = s || {}; p = p || {};
+    if(s.nom) t.data.nom = clean(s.nom).slice(0, 60);
+    if(s.prenom) t.data.prenoms = clean(s.prenom).slice(0, 60);
+    if(s.phone) t.data.phone = String(s.phone).replace(/\D/g, '');
+    if(p.email) t.data.email = clean(p.email).slice(0, 120);
+  },
+  steps: [
+    { k:'nom', free:true, q:'Quel est ton **nom** de famille ?', err: function(){ return 'Écris ton nom (au moins 2 lettres).'; }, parse: textOk },
+    { k:'prenoms', free:true, q:'Quels sont tes **prénoms** ?', err: function(){ return 'Écris tes prénoms (au moins 2 lettres).'; }, parse: textOk },
+    { k:'statut', q:'Quel est ton **statut** ?', noMatch:'Choisis ton statut ci-dessous.',
+      chipsFn: function(){ return AMBASSADOR_STATUTS.map(function(x){ return { l:x, v:x }; }); },
+      resolve: function(q){ var n = norm(q).replace(/ /g, ''); return AMBASSADOR_STATUTS.filter(function(x){ return norm(x) === n; })[0] || null; } },
+    { k:'fonction', q:'Quelle est ta **fonction** ?', noMatch:'Choisis ta fonction ci-dessous.',
+      chipsFn: function(){ return AMBASSADOR_FONCTIONS.map(function(x){ return { l: x === 'CP' ? 'CP (conseiller pédagogique)' : x, v:x }; }); },
+      resolve: function(q){
+        var n = norm(q), ex = AMBASSADOR_FONCTIONS.filter(function(x){ return norm(x) === n; })[0];
+        if(ex) return ex;
+        var pick = function(re){ return AMBASSADOR_FONCTIONS.filter(function(x){ return re.test(x); })[0] || null; };
+        if(/enseignant|classe/.test(n)) return pick(/^enseignant/i);
+        if(/directeur|directrice/.test(n)) return pick(/^directeur/i);
+        if(/inspect/.test(n)) return pick(/^inspecteur/i);
+        if(/conseiller|pedagog/.test(n)) return pick(/^cp$/i);
+        return null;
+      } },
+    { k:'residence', free:true, q:'Où **habites-tu** (ta résidence) ?', err: function(){ return 'Écris ton lieu de résidence.'; }, parse: textLong },
+    { k:'lieu', free:true, q:'Tu veux devenir Ambassadeur de **quel lieu** ? (commune, circonscription scolaire, école…)', err: function(){ return 'Précise le lieu (commune, circonscription, école…).'; }, parse: textLong },
+    { k:'phone', q:'Ton **numéro WhatsApp** ? (c’est là que l’équipe t’enverra ton code si ta demande est acceptée)', err: function(){ return 'Numéro invalide : au moins 8 chiffres.'; }, parse: digitsOk },
+    { k:'email', free:true, optional:true, q:'Ton **email** ? (facultatif)', err: function(){ return 'Adresse email invalide. Écris-la correctement, ou touche **Passer**.'; }, parse: emailOk }
+  ],
+  recap: function(){
+    var d = T.data;
+    say('Voici ta demande d’Ambassadeur :\n• Nom : **' + d.nom + '**\n• Prénoms : **' + d.prenoms + '**\n• Statut : **' + d.statut + '**\n• Fonction : **' + d.fonction + '**\n• Résidence : **' + d.residence + '**\n• Ambassadeur de : **' + d.lieu + '**\n• WhatsApp : **' + d.phone + '**' + (d.email && d.email !== '-' ? '\n• Email : **' + d.email + '**' : ''),
+      { chips:[ { l:'📨 Envoyer ma demande', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var task = T, d = T.data, retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
+    busy(true);
+    try{
+      var res = await fetch(PAYMENT_API_BASE + '/api/submit-ambassador', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ nom:d.nom, prenoms:d.prenoms, statut:d.statut, fonction:d.fonction, residence:d.residence, lieu:d.lieu, phone:d.phone, email: d.email && d.email !== '-' ? d.email : '' }) });
+      var j = await res.json().catch(function(){ return {}; });
+      if(!res.ok || !j.ok) throw new Error(j.error || 'Impossible d’enregistrer la demande.');
+      var a = j.ambassador || {};
+      try{ localStorage.setItem(AMB_TRACK_KEY, JSON.stringify({ numero:a.numero, phone:a.phone || d.phone })); }catch(e){}
+      var pdfId = null;
+      try{
+        var bytes = await buildAmbassadorPdf(a);
+        pdfId = 'p' + Date.now();
+        PDFS[pdfId] = { blob:new Blob([bytes], { type:'application/pdf' }), filename:'Ambassadeur-FicheProBot-' + a.numero + '.pdf' };
+      }catch(e){ console.error(e); pdfId = null; }
+      busy(false); if(T !== task) return;
+      T = null; syncInput();
+      var extra = { chips:[ { l:'🔎 Suivre ma demande', a:'amb-track' } ] };
+      try{ extra.waLink = ambassadorWhatsAppUrl(a); }catch(e){}
+      if(pdfId) extra.pdfId = pdfId;
+      say((j.already ? 'Ta demande avait déjà été envoyée il y a un instant, je ne l’ai pas dupliquée. ' : 'Ta demande d’Ambassadeur est **enregistrée** ✅ ') + 'Merci' + hi() + ' ! Ton **numéro de traitement** : **' + a.numero + '**.\nTouche **Ouvrir WhatsApp** et envoie le message tel quel : ta demande arrive directement chez l’équipe. ' + (pdfId ? 'Ton récapitulatif PDF est téléchargeable ci-dessous. ' : '') + 'Tu peux me demander à tout moment « Où en est ma demande d’Ambassadeur ? ».', extra);
+    }catch(e){ console.error(e); busy(false); if(T === task){ T.phase = 'recap'; say((e.message || 'L’envoi n’a pas abouti.') + ' Tes réponses sont conservées.', retry); } }
+  }
+};
+
+/* --- Suivi de la demande d'Ambassadeur (/api/ambassador-status : statut seulement, jamais le code d'accès) --- */
+function savedAmb(){ try{ return JSON.parse(localStorage.getItem(AMB_TRACK_KEY) || 'null') || {}; }catch(e){ return {}; } }
+AUTO.ambSuivi = {
+  gated:false, kind:'ambSuivi', label:'le suivi de ta demande d’Ambassadeur', generic:true,
+  init: function(t){ var sv = savedAmb(); if(sv.numero || sv.phone){ t.data.ref = sv.numero || sv.phone; t.data.phone = sv.phone || ''; } },
+  steps: [
+    { k:'ref', free:true, q:'Donne-moi ton **numéro de traitement** (exemple : AMB-2026-0001) ou le **numéro WhatsApp** utilisé dans ta demande.',
+      err: function(){ return 'Je n’ai pas reconnu ce numéro. Écris le numéro de traitement (AMB-AAAA-NNNN) ou ton numéro WhatsApp (8 chiffres au moins).'; },
+      parse: function(q){ return parseAmbNum(q) || digitsOk(q); } }
+  ],
+  recap: function(){ if(T.data.failed){ say('Touche **Réessayer**, ou **Corriger** pour changer le numéro.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Corriger', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); } else generate(); },
+  run: async function(){
+    var task = T, d = T.data, ref = String(d.ref || ''), numero = /^AMB-/i.test(ref) ? ref : '', phone = numero ? String(d.phone || '') : ref;
+    d.failed = false; busy(true);
+    try{
+      var res = await fetch(PAYMENT_API_BASE + '/api/ambassador-status', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ numero:numero, phone:phone }) });
+      var j = await res.json().catch(function(){ return {}; });
+      busy(false); if(T !== task) return;
+      if(!res.ok || !j.ok){ d.failed = true; T.phase = 'recap'; say((j.error || 'Aucune demande trouvée avec ces informations.') + ' Vérifie le numéro de traitement (AMB-AAAA-NNNN) ou le numéro WhatsApp de ta demande.', { chips:[ { l:'Corriger le numéro', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return; }
+      var r = j.ambassador || {}, pr = r.prenoms ? ' ' + r.prenoms : hi(), st = r.status, txt;
+      try{ localStorage.setItem(AMB_TRACK_KEY, JSON.stringify({ numero: r.numero || numero, phone:phone })); }catch(e){}
+      if(st === 'accepte') txt = '🎉 **Demande acceptée !** Félicitations' + pr + ' ! Ton code ambassadeur t’est envoyé par l’équipe sur le numéro WhatsApp de ta demande. Connecte-toi avec ce numéro et ce code.' + (r.expiryTs ? ' Accès ambassadeur valable jusqu’au **' + dateFr(r.expiryTs) + '** (renouvelable).' : '');
+      else if(st === 'contacte') txt = '💬 **Demande en cours d’étude.** ' + (pr.trim() || 'Bonjour') + ', l’équipe FicheProBot est entrée en contact avec toi. Ta demande est en cours d’étude.';
+      else if(st === 'refuse') txt = 'ℹ️ **Demande non retenue** pour le moment. Merci' + pr + ' pour l’intérêt porté à FicheProBot.';
+      else txt = '🕐 **Demande reçue.** Merci' + pr + ' ! Ta demande est bien enregistrée et sera étudiée par l’équipe FicheProBot.';
+      T = null; syncInput();
+      var chips = [];
+      if(st === 'accepte' && !logged()) chips.push({ l:'🔑 Me connecter ici', a:'login' });
+      say('Demande **' + (r.numero || numero) + '**' + (r.lieu ? ' (Ambassadeur de ' + r.lieu + ')' : '') + (r.createdAt ? ', envoyée le ' + dateFr(r.createdAt) : '') + '.\n' + txt, chips.length ? { chips:chips } : undefined);
+    }catch(e){ console.error(e); busy(false); if(T === task){ d.failed = true; T.phase = 'recap'; say('Connexion impossible. Vérifie ta connexion internet puis réessaie.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); } }
+  }
+};
+function startAmbTrack(q){
+  var m = parseAmbNum(q), sv = savedAmb(), data = {}, pre = {};
+  if(m){ data.ref = m; pre.ref = true; if(sv.numero === m && sv.phone) data.phone = sv.phone; }
+  else if(sv.numero || sv.phone){ data.ref = sv.numero || sv.phone; data.phone = sv.phone || ''; pre.ref = true; }
+  T = { feat:'ambSuivi', i:0, phase:'ask', data:data, pre:pre, preList:null };
+  say(pre.ref ? 'D’accord' + hi() + ', je regarde où en est ta demande d’Ambassadeur.' : 'D’accord' + hi() + ', je retrouve ta demande d’Ambassadeur.');
+  var steps = AUTO.ambSuivi.steps; while(T.i < steps.length && stepSkipped(steps[T.i])) T.i++;
+  if(T.i >= steps.length){ T.phase = 'recap'; recap(); } else askStep();
+}
+
+/* --- Suivi de la commande papier (fiches ou impression cartonnée) : /api/paper-order-status, reçu PDF, paiement du reste --- */
+var SP_ORDER = null;   // dernière commande suivie dans le chat (pour « Payer le reste » et « Mon reçu »)
+AUTO.papSuivi = {
+  gated:false, kind:'papSuivi', label:'le suivi de ta commande papier', generic:true,
+  init: function(t){ var sv = paperSaved(); if(sv && sv.numero){ t.data.numero = sv.numero; t.data.whatsapp = sv.whatsapp || ''; } },
+  steps: [
+    { k:'numero', free:true, q:'Quel est le **numéro de ta commande** ? (exemple : PAP-2026-0007 ou IMP-2026-0003)',
+      err: function(){ return 'Je n’ai pas reconnu ce numéro. Il ressemble à PAP-2026-0007 (fiches) ou IMP-2026-0003 (impression des résumés).'; },
+      parse: parsePapNum },
+    { k:'whatsapp', q:'Quel est le **numéro WhatsApp** utilisé pour cette commande ?', err: function(){ return 'Numéro invalide : au moins 8 chiffres.'; }, parse: digitsOk }
+  ],
+  recap: function(){ if(T.data.failed || T.data.mode === 'pay'){ say('Touche **Réessayer**, ou **Corriger** pour changer les informations.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Corriger', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); } else generate(); },
+  run: async function(){
+    var task = T, d = T.data, o = null;
+    d.failed = false;
+    /* « Payer le reste » : même fonction de paiement que l'écran de la commande (FedaPay), suivie dans le chat. */
+    if(d.mode === 'pay'){
+      paperOrder = SP_ORDER;
+      await cpLaunch('Je prépare le paiement du reste de la commande **' + d.numero + '** (' + paperMoney(SP_ORDER && SP_ORDER.reste) + ').', function(){ return paperPay('total', null, false); });
+      return;
+    }
+    busy(true);
+    try{
+      var res = await fetch(PAYMENT_API_BASE + '/api/paper-order-status', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ numero:d.numero, whatsapp:d.whatsapp }) });
+      var j = await res.json().catch(function(){ return {}; });
+      busy(false); if(T !== task) return;
+      if(!res.ok || !j.ok){ d.failed = true; T.phase = 'recap'; say((j.error || 'Aucune commande trouvée avec ces informations.') + ' Vérifie le numéro de commande et le numéro WhatsApp utilisés lors de la commande.', { chips:[ { l:'Corriger', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return; }
+      o = j.order;
+    }catch(e){ console.error(e); busy(false); if(T === task){ d.failed = true; T.phase = 'recap'; say('Connexion impossible. Vérifie ta connexion internet puis réessaie.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); } return; }
+    SP_ORDER = o; paperOrder = o;
+    try{ localStorage.setItem(PAPER_KEY, JSON.stringify({ numero:o.numero, whatsapp:o.whatsapp })); }catch(e){}
+    var stLabel = { nouvelle:'Nouvelle', confirmee:'Confirmée', livree:'Livrée', annulee:'Annulée' }[o.status] || o.status;
+    var imp = o.kind === 'resumes', hasTotal = o.total !== null && o.total !== undefined && o.total > 0, solde = hasTotal && o.paid >= o.total;
+    var mats = imp ? paperMatText(o) : (o.matieres || []).map(function(m){ return m.label + (m.pages ? ' (' + m.pages + ' p.)' : ''); }).join(', ');
+    var lines = [ '• Commande **' + o.numero + '** : ' + (imp ? 'impression cartonnée des résumés + ressources' : 'fiches en version papier'),
+      '• Statut : **' + stLabel + '**',
+      '• ' + (imp ? 'Classes' : 'Classe') + ' : **' + o.classe + '**',
+      '• Matières : ' + mats ];
+    if(!imp) lines.push('• Papier : **' + (PAPER_LABEL[o.papier] || '—') + '**' + (o.nbPages !== null && o.nbPages !== undefined ? ' · **' + o.nbPages + ' pages**' : ''));
+    lines.push('• Livraison : ' + o.adresse);
+    lines.push('• Total : **' + (hasTotal ? paperMoney(o.total) : 'à confirmer par l’équipe') + '** · Déjà payé : **' + paperMoney(o.paid || 0) + '**' + (hasTotal ? ' · Reste : **' + (solde ? 'Soldé ✓' : paperMoney(o.reste)) + '**' : ''));
+    if(o.payMode === 'manuel' && !o.paid) lines.push('• Dépôt MTN déclaré' + (o.hasProof ? ' · capture reçue ✓' : ' · **capture d’écran manquante** : ajoute-la depuis l’écran de la commande.\n[[go:paperlast]]'));
+    var chips = [];
+    if(hasTotal && !solde && o.status !== 'annulee' && o.payMode !== 'manuel') chips.push({ l:'💳 Payer le reste (' + paperMoney(o.reste) + ')', a:'sp-pay' });
+    if(o.paid > 0 || (o.manualDeclared && o.hasProof)) chips.push({ l:'📄 Mon reçu (PDF)', a:'sp-receipt' });
+    chips.push({ l:'Suivre une autre commande', a:'sp-other' });
+    T = null; syncInput();
+    var extra = { chips:chips };
+    try{ extra.waLink = paperWhatsAppUrl(o); }catch(e){}
+    say('Voilà' + hi() + ', où en est ta commande :\n' + lines.join('\n') + '\n\nPour toute question sur la livraison, écris à l’équipe sur WhatsApp.', extra);
+  }
+};
+function startPaperTrack(q, fresh){
+  var sv = fresh ? null : paperSaved(), nm = parsePapNum(q), data = {}, pre = {};
+  if(nm){ data.numero = nm; pre.numero = true; if(sv && sv.numero === nm && sv.whatsapp){ data.whatsapp = sv.whatsapp; pre.whatsapp = true; } }
+  else if(sv && sv.numero && sv.whatsapp){ data.numero = sv.numero; data.whatsapp = sv.whatsapp; pre.numero = true; pre.whatsapp = true; }
+  if(!data.whatsapp){ try{ var se = getSession(); if(se && se.phone) data.whatsapp = String(se.phone).replace(/\D/g, ''); }catch(e){} }
+  T = { feat:'papSuivi', i:0, phase:'ask', data:data, pre:pre, preList:null };
+  say(pre.numero && pre.whatsapp ? 'D’accord' + hi() + ', je regarde où en est ta commande **' + data.numero + '**.' : 'D’accord' + hi() + ', je retrouve ta commande papier. J’ai besoin de son numéro et du WhatsApp utilisé.');
+  var steps = AUTO.papSuivi.steps; while(T.i < steps.length && stepSkipped(steps[T.i])) T.i++;
+  if(T.i >= steps.length){ T.phase = 'recap'; recap(); } else askStep();
+}
+function paperPayReste(){
+  if(!SP_ORDER){ say('Je ne retrouve plus la commande. Redemande-moi son suivi.'); return; }
+  T = { feat:'papSuivi', i:0, phase:'work', data:{ numero:SP_ORDER.numero, whatsapp:SP_ORDER.whatsapp, mode:'pay' }, pre:{}, preList:null };
+  runGeneric();
+}
+async function paperReceiptChat(){
+  var o = SP_ORDER;
+  if(!o || !(o.paid > 0 || (o.manualDeclared && o.hasProof))){ say('Le reçu est disponible dès que le paiement est enregistré.'); return; }
+  busy(true);
+  try{
+    var bytes = await buildPaperReceiptPdf(o), id = 'p' + Date.now();
+    PDFS[id] = { blob:new Blob([bytes], { type:'application/pdf' }), filename:'Recu-' + o.numero + '.pdf' };
+    busy(false);
+    say('Voici ton reçu pour la commande **' + o.numero + '**. Appuie sur le bouton pour le télécharger.', { pdfId:id });
+  }catch(e){ console.error(e); busy(false); say('Je n’ai pas réussi à créer le reçu. Réessaie dans un instant.', { chips:[ { l:'Réessayer', a:'sp-receipt' } ] }); }
+}
+
 /* ---------------- Impression des résumés + ressources (version cartonnée), entièrement dans le chat ---------------- */
 function piList(){ var out = []; (T.data.iclasses || []).forEach(function(c){ printMatieres(c).forEach(function(m){ out.push({ classe:c, matiere:m }); }); }); return out; }
 AUTO.impression = {
@@ -2401,6 +2605,10 @@ function runAction(a){
   if(a === 'cp-open'){ var cr = cpGet(); if(!cr){ say('Ce paiement a expiré. Recommence ici.', { chips:[ { l:'💳 Payer', a:'pay:' } ] }); return; } cr.left = Date.now(); cpSet(cr); cpPoll(); location.href = cr.url; return; }
   if(a === 'cp-cancel'){ cpStop(); cpSet(null); say('D’accord, j’arrête le suivi de ce paiement.'); return; }
   if(a === 'cp-dl'){ cpDownload(); return; }
+  if(a === 'amb-track'){ startAmbTrack(''); return; }
+  if(a === 'sp-pay'){ paperPayReste(); return; }
+  if(a === 'sp-receipt'){ paperReceiptChat(); return; }
+  if(a === 'sp-other'){ startPaperTrack('', true); return; }
   if(a === 'pp-proof'){ if(T && (T.feat === 'papier' || T.feat === 'impression')) ppProof(); return; }
   if(a === 'rg-more'){ if(T && T.feat === 'regroup'){ T.phase = 'ask'; T.i = 1; askStep(); } return; }
   if(a === 'login'){ startLogin('autre'); return; }
@@ -2542,15 +2750,15 @@ window.MKT = {
     if(T && T.phase !== 'ask' && T.phase !== 'work'){
       /* Récapitulatif ou paiement en attente : une nouvelle demande remplace la tâche ; une question va au serveur ; sinon on rappelle les boutons. */
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
-      if(detectFeature(q) || ACCESS_RE.test(q)) T = null;
+      if(detectFeature(q) || ACCESS_RE.test(q) || trackIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
-      else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+      else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion' || T.feat === 'ambassadeur' || T.feat === 'ambSuivi' || T.feat === 'papSuivi'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     /* Liberté pendant une tâche : une nouvelle demande la remplace, sans devoir écrire « annuler »
        (sauf quand on attend une liste, un texte ou un titre de leçon). */
     if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre' && !curStep().free){
       var nf = detectFeature(q);
-      if(nf || ACCESS_RE.test(q)){ T = null; syncInput(); }
+      if(nf || ACCESS_RE.test(q) || trackIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))){ T = null; syncInput(); }
       else {
         var cs = curStep(), words = q.split(' ').length;
         if(words >= 4 && !/\d/.test(q) && (cs.parse || cs.resolve) && !(cs.parse ? cs.parse(q) : cs.resolve(q))) return false;   // phrase libre : on discute
@@ -2568,6 +2776,9 @@ window.MKT = {
       return true;
     }
     /* L'enseignant envoie directement la liste de sa classe : Mr KINVOS demande ce qu'il doit en faire. */
+    /* Suivi d'une demande d'Ambassadeur ou d'une commande papier : peut se dire sous forme de question (« Où en est ma commande ? »). */
+    var ti = trackIntent(q);
+    if(ti){ user(q); if(ti === 'amb') startAmbTrack(q); else startPaperTrack(q); return true; }
     var arr = looksLikeList(raw);
     if(arr){
       PL = arr.map(function(e){ return { n: clean(e.n), f: !!e.f }; });
@@ -2577,6 +2788,7 @@ window.MKT = {
       return true;
     }
     if(q.length < 160 && !QUESTION_RE.test(q)){
+      if(AMB_RE.test(q)){ user(q); startTask('ambassadeur', 'D’accord' + hi() + ', on prépare ta demande d’Ambassadeur ici même. Je te pose quelques questions, puis j’envoie ta demande à l’équipe.'); return true; }
       if(SUG_RE.test(q)){ user(q); startTask('suggestion', 'D’accord' + hi() + ', je transmets ton message à l’équipe.'); return true; }
       if(PRINT_RE.test(q) && !/t[ée]l[ée]charg/i.test(q)){ user(q); startPay('impression', q); return true; }
     }

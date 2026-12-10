@@ -1,3 +1,18 @@
+MISE A JOUR FICHEPROBOT (10/12/2026) - Mr KINVOS : devenir Ambassadeur, suivi de la demande, suivi de la commande papier
+  1) DEVENIR AMBASSADEUR dans le chat (« Je veux devenir ambassadeur » ou menu « 🌟 Devenir Ambassadeur ») : Mr KINVOS demande nom, prenoms, statut, fonction,
+     residence, lieu, WhatsApp, email (facultatif) ; nom, prenoms, telephone et email du compte sont proposes (« Garder : ... »). Recapitulatif, puis envoi a la MEME
+     fonction serveur que l'ecran (/api/submit-ambassador). Il donne le numero de traitement AMB-AAAA-NNNN, le PDF recapitulatif et le bouton WhatsApp.
+  2) SUIVI DE LA DEMANDE (« Ou en est ma demande d'ambassadeur ? » ou menu « 🔎 Suivre ma demande d'Ambassadeur ») : appelle /api/ambassador-status (statut seulement, jamais
+     le code). La derniere demande faite sur l'appareil est reprise d'office ; sinon Mr KINVOS demande le numero AMB-... ou le WhatsApp. Statuts : recue, en cours d'etude,
+     acceptee (date de fin + bouton « Me connecter ici »), non retenue.
+  3) SUIVI DE LA COMMANDE PAPIER (« Ou en est ma commande ? » ou menu « 📦 Suivre ma commande papier ») : appelle /api/paper-order-status (fiches PAP-... et impression IMP-...).
+     Derniere commande de l'appareil reprise d'office ; sinon numero + WhatsApp. Affiche statut, matieres, livraison, total, paye, reste. Boutons : « Payer le reste »
+     (meme fonction paperPay / FedaPay, suivi dans le chat), « Mon reçu (PDF) » (buildPaperReceiptPdf), « Suivre une autre commande », WhatsApp.
+  Les questions (« Comment devenir ambassadeur ? ») continuent d'aller au serveur d'aide. Aide de Mr KINVOS (_support-kb.js) mise a jour.
+  Nouveaux liens [[go:ambtrack]] et [[go:paperlast]] (ouvrent les ecrans habituels).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v204), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (10/12/2026) - Connexion depuis Mr KINVOS
   Mr KINVOS peut maintenant connecter l'enseignant a son compte, directement dans le chat (« Je veux me connecter », « connecte-moi », ou le menu
   « 🔑 Me connecter »). Il demande le numero de telephone (propose celui du profil), puis le code d'acces, et appelle la meme fonction que l'ecran

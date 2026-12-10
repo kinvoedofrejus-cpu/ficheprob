@@ -13802,7 +13802,8 @@ var FPB_HELP_TASKS = [
   ['✅ Point d\'exécution', 'Je veux mon point d\'exécution'], ['📄 Démarches', 'Je veux télécharger les démarches'],
   ['📝 Résumés', 'Je veux télécharger les résumés'], ['📚 Ressources', 'Je veux télécharger les ressources'],
   ['🧾 Épreuves', 'Je veux une épreuve'], ['🧩 Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
-  ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['🔑 Me connecter', 'Je veux me connecter'], ['💳 Payer (compte, achats)', 'Je veux payer'], ['🔢 Mes accès restants', 'Mes accès']
+  ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['🔑 Me connecter', 'Je veux me connecter'], ['💳 Payer (compte, achats)', 'Je veux payer'], ['🔢 Mes accès restants', 'Mes accès'],
+  ['🌟 Devenir Ambassadeur', 'Je veux devenir ambassadeur'], ['🔎 Suivre ma demande d\'Ambassadeur', 'Je veux suivre ma demande d\'ambassadeur'], ['📦 Suivre ma commande papier', 'Je veux suivre ma commande papier']
 ];
 var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
 var FPB_HELP_GO = {
@@ -13815,6 +13816,7 @@ var FPB_HELP_GO = {
   print:['Imprimer résumés + ressources', () => openPrintOrder()], ambassador:['Devenir Ambassadeur', () => openAmbassador()], soldex:['My SolDex', () => openSoldex()], profile:['Mon profil', () => goProfile()],
   login:['Me connecter', () => { state = { view:'login' }; render(); }], subscribe:['Créer un compte / renouveler', () => { state = { view:'subscribe' }; render(); }],
   access:['Mes accès', () => { homeAcc = 'access'; state = { view:'list' }; render(); try{ tierRefreshStatus(); }catch(e){} }],
+  ambtrack:['Suivi de ma demande d\'Ambassadeur', () => openAmbassadorTrack()], paperlast:['Ma commande papier', () => openPaperLast()],
   suggestion:['Suggestions et signalements', () => openSuggestion()], whatsapp:["Écrire à l'équipe (WhatsApp)", () => contactWhatsApp()]
 };
 /* Prénom de l'enseignant connecté (compte, sinon profil) : Mr KINVOS l'utilise pour discuter. Vide si personne n'est connecté. */
