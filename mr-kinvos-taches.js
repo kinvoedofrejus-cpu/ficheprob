@@ -194,10 +194,17 @@ function say(text, extra){
 function user(text){ fpbHelpPush('user', text); }
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
 function isSecretStep(){ try{ if(!T || T.phase !== 'ask') return false; var st = AUTO[T.feat] && AUTO[T.feat].steps && AUTO[T.feat].steps[T.i]; return !!(st && st.secret); }catch(e){ return false; } }
+/* Bandeau « Tâche en cours » avec le bouton pour la quitter. */
+function taskBar(){
+  var el = document.getElementById('hpBar'); if(!el) return;
+  el.className = 'hp-bar' + (T ? ' on' : '');
+  var tx = document.getElementById('hpBarTxt'); if(tx && T) tx.textContent = 'En cours : ' + ((AUTO[T.feat] && AUTO[T.feat].label) || 'ta tâche').replace(/\*/g, '');
+}
 function syncInput(){
+  taskBar();
   var i = document.getElementById('hpInput'); if(!i) return;
   var sec = isSecretStep();
-  i.placeholder = sec ? 'Ton code d’accès…' : T ? 'Écris ta réponse à Mr KINVOS…' : 'Pose ta question à Mr KINVOS…';
+  i.placeholder = sec ? (T.feat === 'codeOublie' ? 'Code à 6 chiffres…' : 'Ton code d’accès…') : T ? 'Ta réponse…' : 'Écris ici…';
   /* Étape « code d'accès » : les caractères tapés sont cachés à l'écran (points), et le champ ne propose aucune suggestion. */
   i.style.webkitTextSecurity = sec ? 'disc' : '';
   i.setAttribute('autocomplete', sec ? 'off' : 'on'); i.setAttribute('autocapitalize', sec ? 'characters' : 'sentences'); i.setAttribute('spellcheck', sec ? 'false' : 'true');
@@ -531,6 +538,7 @@ async function askStep(){
   say(qq, { chips: chips, fileBtn: st.k === 'eleves' || st.k === 'texte' });
 }
 function advance(){
+  if(T.feat === 'paiement' && T.data.quoi === 'compte' && !logged()){ startSignup(); return; }
   T.i++;
   var steps = AUTO[T.feat].steps;
   while(T.i < steps.length && stepSkipped(steps[T.i])) T.i++;
@@ -1775,30 +1783,93 @@ AUTO.paiement = {
   }
 };
 /* ---------------- Connexion au compte (numéro + code d'accès, depuis le chat) ---------------- */
-AUTO.connexion = {
-  gated:false, kind:'connexion', label:'ta connexion', generic:true,
-  ready: function(){ return typeof loginWithCode === 'function'; },
+/* ---------------- Code d'accès oublié : géré en entier dans le chat ----------------
+   Même vérification que l'écran « Code oublié » (/api/verification, purpose 'recover'). Le code d'accès retrouvé est affiché
+   mais jamais enregistré dans la conversation (champ accessCode : ni sauvegardé, ni envoyé au serveur d'aide). */
+var FORGOT_RE = /(oubli|perdu|[ée]gar[ée]|r[ée]cup[ée]r|retrouv|(?:souviens|rappelle)\s+plus)[^.!?]{0,30}\bcode\b|\bcode\b[^.!?]{0,30}(oubli|perdu|[ée]gar[ée])/i;
+function isForgot(q){ return q.length < 160 && FORGOT_RE.test(q) && !/promo|v[ée]rification/i.test(q); }
+var REC = null;   // dernière demande de récupération { phone, ref, waLink }
+function recFail(msg, phone){
+  T = null; REC = { phone: phone }; syncInput();
+  say(msg + '\n[[go:whatsapp]]', { chips:[ { l:'💬 Vérifier par WhatsApp', a:'rec-wa' }, { l:'🔁 Réessayer', a:'forgot' } ] });
+}
+function recFound(d){
+  T = null; REC = { phone: d.phone }; syncInput();
+  say('C’est vérifié ✅ Voici ton **code d’accès**. Note-le bien : il ne reste pas dans la conversation.', { accessCode: d.code, chips:[ { l:'🔑 Me connecter maintenant', a:'rec-login' } ] });
+}
+async function recSend(){
+  var task = T, phone = T.data.tel;
+  if(T.data.sent === phone) return;
+  var d = await fpbVerifApi({ action:'send', purpose:'recover', channel:'email', phone: phone });
+  if(T !== task) return;
+  if(d.ok || d.reason === 'too_soon'){ T.data.sent = phone; T.data.masked = d.masked || ''; return; }
+  busy(false); recFail(d.error || 'Je n’ai pas pu envoyer le code.', phone);
+}
+async function recWhatsApp(){
+  if(!REC || !REC.phone){ startForgot(''); return; }
+  var phone = REC.phone;
+  T = null; syncInput(); busy(true);
+  var d = await fpbVerifApi({ action:'send', purpose:'recover', channel:'whatsapp', phone: phone });
+  busy(false);
+  if(!d.ok){ say((d.error || 'La vérification par WhatsApp n’a pas pu démarrer.') + '\n[[go:whatsapp]]', { chips:[ { l:'✉️ Réessayer par email', a:'forgot' } ] }); return; }
+  REC = { phone: phone, ref: d.ref, waLink: d.waLink };
+  say('Touche **Ouvrir WhatsApp** et envoie le message tel quel, **depuis le numéro ' + phone + '**. Reviens ensuite ici (valable 10 minutes).', { waLink: d.waLink, chips:[ { l:'J’ai envoyé le message', a:'rec-wacheck' }, { l:'Annuler', a:'cancel' } ] });
+}
+async function recWaCheck(){
+  if(!REC || !REC.ref){ startForgot(''); return; }
+  busy(true);
+  var d = await fpbVerifApi({ action:'wa_status', purpose:'recover', channel:'whatsapp', phone: REC.phone, ref: REC.ref });
+  busy(false);
+  if(d.ok && d.verified){ recFound(d); return; }
+  if(d.ok){ say('Je n’ai pas encore reçu ton message. Envoie-le sur WhatsApp, puis réessaie.', { waLink: REC.waLink, chips:[ { l:'J’ai envoyé le message', a:'rec-wacheck' }, { l:'Annuler', a:'cancel' } ] }); return; }
+  recFail(d.error || 'La demande a expiré.', REC.phone);
+}
+AUTO.codeOublie = {
+  gated:false, kind:'codeOublie', label:'la récupération de ton code', generic:true,
+  ready: function(){ return typeof fpbVerifApi === 'function'; },
   intro: '',
-  init: function(t, q){
-    var m = /(\+?\d[\d\s.\-]{6,}\d)/.exec(String(q || '')), d = m ? digitsOk(m[1]) : null;
-    if(d){ t.data.tel = d; t.pre.tel = true; return; }   // numéro écrit dans la demande : on ne le redemande pas
-    try{ var p = getProfile() || {}; if(p.telephone) t.data.tel = p.telephone; }catch(e){}
-    try{ if(!t.data.tel){ var ph = localStorage.getItem('fpb_payer_phone'); if(ph) t.data.tel = ph; } }catch(e){}
-  },
   steps: [
     { k:'tel', q:'Quel est le **numéro de téléphone** de ton compte ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk },
-    { k:'code', secret:true, q:'Quel est ton **code d’accès** ? Écris-le ou colle-le ici : il est caché à l’écran et il n’est **pas gardé** dans la conversation.',
-      err: function(){ return 'Écris ton code d’accès (celui que tu as reçu à la création du compte).'; },
-      parse: function(q){ var c = String(q == null ? '' : q).replace(/\s+/g, ''); return (c.length >= 3 && c.length <= 40) ? c : null; } }
+    { k:'otp', secret:true,
+      pre: function(){ return recSend(); },
+      qFn: function(){ return (T.data.masked ? 'J’ai envoyé un code à 6 chiffres à **' + T.data.masked + '**.' : 'Si un compte existe avec ce numéro, un code à 6 chiffres vient d’être envoyé à son email.') + ' Écris-le ici (valable 10 minutes, regarde aussi les spams).'; },
+      err: function(){ return 'Le code reçu a **6 chiffres**.'; },
+      parse: function(q){ var c = String(q == null ? '' : q).replace(/\s+/g, ''); return /^\d{6}$/.test(c) ? c : null; } }
   ],
-  recap: function(){ generate(); },   // pas de récapitulatif : on se connecte tout de suite
+  recap: function(){ generate(); },
   run: async function(){
-    var d = T.data, r;
+    var task = T, d = T.data;
     busy(true);
-    try{ r = await loginWithCode(d.tel, d.code); }catch(e){ r = { ok:false, reason:'network' }; }
+    var r = await fpbVerifApi({ action:'check', purpose:'recover', channel:'email', phone: d.tel, code: d.otp });
     busy(false);
-    if(!T || T.feat !== 'connexion') return;
-    if(r && r.ok){
+    if(T !== task) return;
+    if(r.ok && r.code){ recFound(r); return; }
+    T.phase = 'ask'; T.i = 1; delete d.otp; syncInput();
+    say(r.error || 'Code incorrect.', { chips:[ { l:'Renvoyer le code', a:'rec-resend' }, { l:'💬 Vérifier par WhatsApp', a:'rec-wa' }, { l:'Annuler', a:'cancel' } ] });
+    REC = { phone: d.tel };
+  }
+};
+function startForgot(rawQ){
+  if(!AUTO.codeOublie.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  var m = /(\+?\d[\d\s.\-]{6,}\d)/.exec(String(rawQ || '')), tel = m ? digitsOk(m[1]) : null;
+  T = { feat:'codeOublie', i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  if(tel){ T.data.tel = tel; T.i = 1; }
+  say('Pas de souci' + hi() + ', on retrouve ton code d’accès ici même.');
+  askStep();
+}
+/* Cadre de connexion dans le chat : numéro + code d'accès + bouton « Connexion ». Le cadre reste en mémoire seulement
+   (fpbHelpSave ne garde pas loginBox) : le code saisi n'est ni enregistré, ni envoyé au serveur d'aide. */
+async function loginSubmit(){
+  var m = fpbHelpHist[fpbHelpHist.length - 1], box = m && m.loginBox;
+  if(!box || box.busy) return;
+  var tel = digitsOk(box.tel), code = String(box.code || '').replace(/\s+/g, '');
+  if(!tel || code.length < 3 || code.length > 40){ box.err = !tel ? 'Numéro invalide : au moins 8 chiffres.' : 'Écris ton code d’accès.'; fpbHelpRender(); return; }
+  box.busy = true; box.err = ''; fpbHelpRender();
+  var r;
+  try{ r = await loginWithCode(tel, code); }catch(e){ r = { ok:false, reason:'network' }; }
+  box.busy = false;
+  if(r && r.ok){
+      delete m.loginBox;
       var se = r.session || getSession() || {};
       T = null;
       try{ if(typeof resetPayAttempts === 'function') resetPayAttempts(); }catch(e){}
@@ -1813,35 +1884,78 @@ AUTO.connexion = {
       var plan = se.unlimited && !se.ambassador ? 'Ton compte a **tous les accès, sans limite**.' : 'Ton accès est actif jusqu’au **' + new Date(se.expiryTs).toLocaleDateString('fr-FR') + '**' + (se.planLabel ? ' (' + se.planLabel + ')' : '') + '.';
       say('Connexion réussie ✅ Bienvenue' + hi() + ' ! ' + plan + ' Que veux-tu faire maintenant ?',
         { chips:[ { l:'✍️ Rédiger une fiche', a:'ask:Je veux créer une fiche' }, { l:'🔢 Mes accès restants', a:'ask:Mes accès' }, { l:'💳 Payer (compte, achats)', a:'pay:' } ] });
-      return;
-    }
-    var why = r && r.reason;
-    T.phase = 'recap'; if(why !== 'network') delete d.code;   // erreur réseau : « Réessayer » a encore besoin du code
-    if(why === 'expired') say('Cet abonnement a **expiré**. Tu peux le renouveler ici même.\n[[go:subscribe]]', { chips:[ { l:'💳 Renouveler ici', a:'pay:compte' }, { l:'Annuler', a:'cancel' } ] });
-    else if(why === 'inactive'){ T = null; syncInput(); say('Ce compte a été **désactivé**. Contacte l’équipe pour qu’elle t’aide.\n[[go:whatsapp]]'); }
-    else if(why === 'network') say('Je n’arrive pas à joindre le serveur. Vérifie ta connexion internet puis réessaie.', { chips:[ { l:'Réessayer', a:'relogin' }, { l:'Annuler', a:'cancel' } ] });
-    else say('**Numéro ou code incorrect.** Vérifie ton numéro et ton code (majuscules ou minuscules, peu importe).', { chips:[ { l:'Réessayer', a:'restart' }, { l:'J’ai oublié mon code', a:'forgot' }, { l:'Annuler', a:'cancel' } ] });
+    return;
   }
-};
+  var why = r && r.reason;
+  if(why === 'expired'){ delete m.loginBox; say('Cet abonnement a **expiré**. Tu peux le renouveler ici même.\n[[go:subscribe]]', { chips:[ { l:'💳 Renouveler ici', a:'pay:compte' }, { l:'Annuler', a:'cancel' } ] }); return; }
+  if(why === 'inactive'){ delete m.loginBox; say('Ce compte a été **désactivé**. Contacte l’équipe pour qu’elle t’aide.\n[[go:whatsapp]]'); return; }
+  box.err = why === 'network' ? 'Serveur injoignable. Vérifie ta connexion internet puis réessaie.' : 'Numéro ou code incorrect.';
+  fpbHelpRender();
+}
 function startLogin(rawQ){
-  var A = AUTO.connexion;
-  if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  if(typeof loginWithCode !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
   if(logged() && !/autre|changer/i.test(String(rawQ || ''))){
     var se = getSession() || {};
     T = null; syncInput();
     say('Tu es **déjà connecté(e)**' + hi() + ' avec le numéro **' + clean(se.phone) + '**. Veux-tu changer de compte ?', { chips:[ { l:'Me connecter à un autre compte', a:'login' }, { l:'Non, merci', a:'cancel' } ] });
     return;
   }
-  T = { feat:'connexion', i:0, phase:'ask', data:{}, pre:{}, preList:null };
-  try{ A.init(T, rawQ || ''); }catch(e){ console.error(e); }
-  say('D’accord' + hi() + ', je te connecte à ton compte. Il me faut ton numéro de téléphone, puis ton code d’accès.');
-  var st0 = A.steps; while(T.i < st0.length && stepSkipped(st0[T.i])) T.i++;
-  if(T.i >= st0.length){ T.phase = 'recap'; recap(); } else askStep();
+  var m = /(\+?\d[\d\s.\-]{6,}\d)/.exec(String(rawQ || '')), tel = (m && digitsOk(m[1])) || '';
+  try{ if(!tel) tel = (getProfile() || {}).telephone || localStorage.getItem('fpb_payer_phone') || ''; }catch(e){}
+  T = null;
+  say('D’accord' + hi() + ', connecte-toi ici :', { loginBox:{ tel: tel, code:'', err:'', busy:false } });
+}
+/* ---------------- Création de compte dans le chat (visiteur) : un seul cadre ----------------
+   Compte gratuit : créé ici, code affiché dans la conversation. Formule payante ou offerte : même parcours de paiement qu'avant. */
+async function startSignup(){
+  T = null; syncInput(); busy(true);
+  try{ await Promise.all([ fetchPlans(), fetchPromo() ]); }catch(e){}
+  busy(false);
+  var types = tiersEnabled ? payTypes() : [ { v:'gratuit:0', l:'Mon compte' } ], p = {};
+  try{ p = getProfile() || {}; }catch(e){}
+  say('D’accord, remplis ce cadre pour créer ton compte :', { signBox:{ types: types, type: types[0].v, cclasse:'', nom: p.nom || '', prenom: p.prenom || '', tel: p.telephone || '', email: p.email || '', err:'', busy:false } });
+}
+async function signSubmit(){
+  var m = fpbHelpHist[fpbHelpHist.length - 1], b = m && m.signBox;
+  if(!b || b.busy) return;
+  var nom = textOk(b.nom), prenom = textOk(b.prenom), tel = digitsOk(b.tel), email = String(b.email || '').trim().toLowerCase();
+  b.err = !b.cclasse ? 'Choisis la classe.' : !nom ? 'Écris ton nom de famille.' : !prenom ? 'Écris ton prénom.' : !tel ? 'Numéro invalide : au moins 8 chiffres.' : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'Adresse email invalide.' : '';
+  if(b.err){ fpbHelpRender(); return; }
+  if(tiersEnabled && String(b.type).indexOf('gratuit') !== 0){   // payant ou offert
+    delete m.signBox;
+    if(email){ try{ var pe = getProfile() || {}; pe.email = email; saveProfile(pe); }catch(e){} }
+    T = { feat:'paiement', i:0, phase:'work', data:{ quoi:'compte', type:b.type, cclasse:b.cclasse, nom:nom, prenom:prenom, tel:tel }, pre:{} };
+    await AUTO.paiement.run();
+    return;
+  }
+  b.busy = true; fpbHelpRender();
+  try{
+    var p = getProfile() || {};
+    p.nom = nom; p.prenom = prenom; p.telephone = tel; p.email = email; saveProfile(p);
+    selectedClasse = b.cclasse; setPendingClasse(b.cclasse);
+    var vt = await fpbRequireVerification();
+    if(vt === null){ b.busy = false; b.err = 'Vérification annulée : touche de nouveau « Créer mon compte ».'; fpbHelpRender(); return; }
+    var res = await fetch(PAYMENT_API_BASE + '/api/register-account', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ nom:nom, prenom:prenom, phone:tel, classe:b.cclasse, email: email || undefined, verifyToken: vt || undefined }) });
+    var d = await res.json();
+    b.busy = false;
+    if(!res.ok || !d.ok){
+      if(d.reason === 'verification_required') fpbVerifCache = null;
+      if(d.reason === 'exists'){ delete m.signBox; say('Un compte existe déjà avec ce numéro.', { chips:[ { l:'🔑 Me connecter', a:'login' }, { l:'J’ai oublié mon code', a:'forgot' } ] }); REC = { phone: tel }; return; }
+      b.err = d.error || 'Impossible de créer le compte pour le moment.'; fpbHelpRender(); return;
+    }
+    delete m.signBox;
+    REC = { phone: d.phone };
+    /* Copie de secours du code, comme l'écran habituel (effacée à la connexion). */
+    try{ localStorage.setItem(FPB_SUBRES_KEY, JSON.stringify({ phone:d.phone, code:d.code, label:'Mon compte', at:Date.now() })); }catch(e){}
+    say('Ton compte est créé ✅ Voici ton **code d’accès** pour le numéro **' + d.phone + '**. Note-le bien.', { accessCode: d.code, chips:[ { l:'🔑 Me connecter maintenant', a:'rec-login' } ] });
+  }catch(e){ console.error(e); b.busy = false; b.err = 'Serveur injoignable. Réessaie dans un instant.'; fpbHelpRender(); }
 }
 /* Point d'entrée des paiements (demande écrite, menu, ou bouton « Payer avec Mr KINVOS »). */
 function startPay(kind, rawQ){
   var A = AUTO.paiement;
   if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  if(!logged() && (kind || payKindOf(rawQ || '')) === 'compte'){ startSignup(); return; }
   T = { feat:'paiement', i:0, phase:'ask', data:{}, pre:{}, preList:null };
   try{ A.init(T, rawQ || ''); }catch(e){ console.error(e); }
   if(kind){ T.data.quoi = kind; T.pre.quoi = true; }
@@ -1928,8 +2042,11 @@ function runAction(a){
   if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(a.indexOf('again:') === 0){ var af = featByKey(a.slice(6)); if(af) runFeature(af); return; }
   if(a === 'login'){ startLogin('autre'); return; }
-  if(a === 'forgot'){ T = null; syncInput(); say('Si tu as oublié ton code d’accès : sur l’écran « Me connecter », touche **« Code oublié ? Le recevoir par email »** (il faut avoir enregistré une adresse e-mail dans ton profil). Sinon, écris à l’équipe.\n[[go:login]]\n[[go:whatsapp]]'); return; }
-  if(a === 'relogin'){ if(T && T.feat === 'connexion'){ generate(); } return; }
+  if(a === 'forgot'){ var ft = (T && T.data && T.data.tel) || (REC && REC.phone) || ''; startForgot(ft); return; }
+  if(a === 'rec-resend'){ if(T && T.feat === 'codeOublie'){ delete T.data.sent; T.i = 1; T.phase = 'ask'; askStep(); } else startForgot(''); return; }
+  if(a === 'rec-wa'){ if(T && T.data && T.data.tel) REC = { phone: T.data.tel }; recWhatsApp(); return; }
+  if(a === 'rec-wacheck'){ recWaCheck(); return; }
+  if(a === 'rec-login'){ startLogin('autre ' + ((REC && REC.phone) || '')); return; }
   if(a.indexOf('ask:') === 0){ var aq = a.slice(4); detectAndRun(aq); return; }
   if(a.indexOf('pay:') === 0){ startPay(a.slice(4) || null, ''); return; }
   if(!T) return;
@@ -2057,6 +2174,7 @@ window.MKT = {
   /* Renvoie true quand Mr KINVOS a traité le message lui-même (sinon, la question part au serveur d'aide). */
   tryHandle: async function(rawQ){
     var raw = String(rawQ == null ? '' : rawQ), q = clean(raw);
+    if(isForgot(q) && !isListStep() && !isTextStep()){ user(q); startForgot(q); return true; }
     if(T && T.phase !== 'ask' && T.phase !== 'work'){
       /* Récapitulatif ou paiement en attente : une nouvelle demande remplace la tâche ; une question va au serveur ; sinon on rappelle les boutons. */
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
@@ -2064,13 +2182,24 @@ window.MKT = {
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
       else { user(q); if(T.feat === 'paiement'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
+    /* Liberté pendant une tâche : une nouvelle demande la remplace, sans devoir écrire « annuler »
+       (sauf quand on attend une liste, un texte ou un titre de leçon). */
+    if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre'){
+      var nf = detectFeature(q);
+      if(nf || ACCESS_RE.test(q)){ T = null; syncInput(); }
+      else {
+        var cs = curStep(), words = q.split(' ').length;
+        if(words >= 4 && !/\d/.test(q) && (cs.parse || cs.resolve) && !(cs.parse ? cs.parse(q) : cs.resolve(q))) return false;   // phrase libre : on discute
+        if(words >= 4 && !/\d/.test(q) && cs.secret) return false;
+      }
+    }
     if(T){
       var isSecret = isSecretStep(), isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       /* Question libre pendant une tâche : réponse du serveur d'aide, puis Mr KINVOS reprend la tâche (resume). */
       if(!isList && !isText && !isTitle && !isSecret && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
       /* La liste des élèves n'est jamais recopiée dans la conversation (elle partirait au serveur d'aide avec l'historique). */
-      user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : isSecret ? '🔒 Code d’accès envoyé' : q);
+      user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : isSecret ? (T.feat === 'codeOublie' ? '🔒 Code reçu envoyé' : '🔒 Code d’accès envoyé') : q);
       await handleStepText(q, raw);
       return true;
     }
@@ -2100,6 +2229,11 @@ window.MKT = {
     else if(T) handleStepText(clean(c.v));
   },
   pickFile: pickFile,
+  loginSubmit: loginSubmit,
+  signSubmit: signSubmit,
+  bar: taskBar,
+  menu: function(q){ T = null; syncInput(); fpbHelpAsk(q); },
+  quit: function(){ if(!T) return; busy(false); runAction('cancel'); },
   sync: syncInput,   // rouvre la fenêtre d'aide : remet le masque sur le champ si on est à l'étape du code
   hasPdf: function(id){ return !!PDFS[id]; },
   download: function(id){ var p = PDFS[id]; if(p) downloadPdfBlob(p.blob, p.filename); }   // sans journal : l'historique a déjà été mis à jour à l'envoi

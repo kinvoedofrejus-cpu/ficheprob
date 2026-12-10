@@ -623,6 +623,14 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-fb{ margin-top:8px; display:flex; gap:8px; align-items:center; font:500 11px 'Inter',sans-serif; color:var(--ink-soft); }
   .hp-fb button{ border:1px solid var(--line); background:#fff; border-radius:12px; padding:2px 9px; cursor:pointer; font-size:13px; }
   .hp-menu-t{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12.5px; color:var(--ink); margin:10px 0 6px; }
+.hp-form{ align-items:flex-end; }
+.hp-form textarea{ min-width:0; max-height:160px; font-size:16px; line-height:1.4; overflow-y:auto; }
+.hp-menu{ display:none; max-height:45%; overflow-y:auto; padding:10px 12px; background:#fff; border-top:1px solid var(--line); }
+.hp-menu.on{ display:block; flex:none; }
+.hp-bar{ display:none; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; background:#FFF6E8; border-top:1px solid #F4C98B; font:600 12px 'Inter',sans-serif; color:#8A4300; }
+.hp-bar.on{ display:flex; }
+.hp-bar button{ flex:none; border:1.5px solid #B25000; background:#fff; color:#B25000; border-radius:14px; padding:5px 11px; font:700 12px 'Inter',sans-serif; cursor:pointer; }
+@media (max-width:600px){ .hp-sheet{ height:100%; max-height:100%; border-radius:0; } .hp-head{ padding-top:calc(13px + env(safe-area-inset-top)); } .hp-m{ font-size:14.5px; } .hp-row{ max-width:98%; } }
 .hp-task{ background:#FFF6E8; border-color:#E56F00; color:#B25000; }
 .hp-dl{ background:var(--blue); color:#fff; }
 .hp-chips{ display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 6px; }
@@ -13350,7 +13358,8 @@ async function claimFreePlan(){
     const res = await fetch(`${PAYMENT_API_BASE}/api/claim-free-plan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, planIndex, verifyToken: vt || undefined })
+      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, planIndex, email: p.email || undefined, verifyToken: vt || undefined,
+        currentCode: (se => se && String(se.phone || '').replace(/\D/g, '').slice(-8) === String(p.telephone).replace(/\D/g, '').slice(-8) ? se.code : undefined)(getSession()) })
     });
     const data = await res.json();
     if(!res.ok || !data.ok){
@@ -13868,10 +13877,38 @@ function fpbHelpMsgHtml(m, i){
 /* Éléments ajoutés par les tâches de Mr KINVOS (mr-kinvos-taches.js) : puces de réponse, import de fichier, téléchargement du PDF. */
 function fpbHelpPush(role, text, extra){ fpbHelpHist.push(Object.assign({ role, text }, extra || {})); fpbHelpSave(); fpbHelpRender(); }
 function fpbHelpChip(i){ const m = fpbHelpHist[fpbHelpHist.length - 1]; const c = m && m.chips && m.chips[i]; if(c && window.MKT) MKT.chip(c); }
+function fpbHelpLoginSet(k, v){ const m = fpbHelpHist[fpbHelpHist.length - 1]; if(m && m.loginBox) m.loginBox[k] = v; }
+function fpbHelpSignSet(k, v){ const m = fpbHelpHist[fpbHelpHist.length - 1]; if(m && m.signBox) m.signBox[k] = v; }
 function fpbHelpExtraHtml(m, i){
   if(m.role !== 'bot') return '';
   const last = (i === fpbHelpHist.length - 1);
   let h = '';
+  /* Code d'accès retrouvé et lien WhatsApp : gardés en mémoire seulement (fpbHelpSave ne les enregistre pas). */
+  if(last && m.loginBox){
+    const b = m.loginBox, st = 'display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;font-size:16px;';
+    const key = `onkeydown="if(event.key==='Enter'){ event.preventDefault(); MKT.loginSubmit(); }"`;
+    h += `<div style="margin-top:8px;min-width:200px;">
+      <input type="tel" inputmode="tel" autocomplete="tel" placeholder="Numéro de téléphone" aria-label="Numéro de téléphone" style="${st}" value="${escapeHtml(b.tel)}" oninput="fpbHelpLoginSet('tel', this.value)" ${key}>
+      <input type="password" autocomplete="current-password" autocapitalize="characters" placeholder="Code d’accès" aria-label="Code d’accès" style="${st}" value="${escapeHtml(b.code)}" oninput="fpbHelpLoginSet('code', this.value)" ${key}>
+      ${b.err ? `<div style="color:var(--danger);font-size:12.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
+      <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.loginSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Connexion…' : 'Connexion'}</button></div>
+      <a href="#" style="display:inline-block;margin-top:8px;font-size:12.5px;color:var(--blue);font-weight:600;" onclick="event.preventDefault(); fpbHelpAsk('J’ai oublié mon code ' + (fpbHelpHist[fpbHelpHist.length-1].loginBox.tel || ''))">Code oublié ?</a>
+    </div>`;
+  }
+  if(last && m.signBox){
+    const b = m.signBox, st = 'display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;font-size:16px;background:#fff;';
+    const sel = (k, label, opts) => `<select aria-label="${label}" style="${st}" onchange="fpbHelpSignSet('${k}', this.value)">${opts.map(o => `<option value="${escapeHtml(o.v)}"${o.v === b[k] ? ' selected' : ''}>${escapeHtml(o.l)}</option>`).join('')}</select>`;
+    const inp = (k, label, type) => `<input type="${type}" placeholder="${label}" aria-label="${label}" style="${st}" value="${escapeHtml(b[k])}" oninput="fpbHelpSignSet('${k}', this.value)">`;
+    h += `<div style="margin-top:8px;min-width:200px;">
+      ${b.types.length > 1 ? sel('type', 'Type de compte', b.types) : ''}
+      ${sel('cclasse', 'Classe', [{ v:'', l:'Choisis la classe' }, { v:'maternelle', l:'Maternelle' }, { v:'ci-cp', l:'CI – CP' }, { v:'ce1-cm2', l:'CE1 – CM2' }])}
+      ${inp('nom', 'Nom', 'text')}${inp('prenom', 'Prénom', 'text')}${inp('tel', 'Numéro de téléphone', 'tel')}${inp('email', 'Email (pour retrouver ton code)', 'email')}
+      ${b.err ? `<div style="color:var(--danger);font-size:12.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
+      <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.signSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Création…' : 'Créer mon compte'}</button></div>
+    </div>`;
+  }
+  if(m.accessCode) h += `<div class="mono" style="border:1.5px dashed var(--line);border-radius:8px;padding:10px;margin-top:8px;font-size:20px;font-weight:700;text-align:center;letter-spacing:.08em;user-select:all;">${escapeHtml(m.accessCode)}</div>`;
+  if(last && m.waLink) h += `<div class="hp-acts"><a class="hp-go wa" href="${escapeHtml(m.waLink)}" target="_blank" rel="noopener" style="text-decoration:none;">Ouvrir WhatsApp</a></div>`;
   if(m.pdfId && window.MKT && MKT.hasPdf(m.pdfId)) h += `<div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.download('${m.pdfId}')">⬇️ Télécharger le PDF</button></div>`;
   if(last && m.fileBtn) h += `<div class="hp-acts"><button type="button" class="hp-go" onclick="MKT.pickFile()">📎 Importer un fichier (photo, PDF, Word, Excel)</button></div>`;
   if(last && m.chips && m.chips.length) h += `<div class="hp-acts">${m.chips.map((c, k) => `<button type="button" class="hp-go" onclick="fpbHelpChip(${k})">${escapeHtml(c.l)}</button>`).join('')}</div>`;
@@ -13883,6 +13920,7 @@ function fpbHelpRender(){
   box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div><div class="hp-chips">${FPB_HELP_TASKS.map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpAsk(FPB_HELP_TASKS[${i}][1])">${t[0]}</button>`).join('')}</div><div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
     + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
   box.scrollTop = box.scrollHeight;
+  try{ if(window.MKT && MKT.bar) MKT.bar(); }catch(e){}
 }
 function fpbHelpOpen(){
   if(document.getElementById('hpOv')) return;
@@ -13894,18 +13932,39 @@ function fpbHelpOpen(){
   o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Mr KINVOS, ton assistant">
     <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpNew()" aria-label="Effacer la conversation" title="Effacer la conversation" style="font-size:15px">🗑️</button><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
     <div class="hp-msgs" id="hpMsgs"></div>
+    <div class="hp-menu" id="hpMenu"><div class="hp-chips">${FPB_HELP_TASKS.map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(${i})">${t[0]}</button>`).join('')}<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-1)">👤 Créer un compte</button><button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-2)">❓ Code oublié</button></div></div>
+    <div class="hp-bar" id="hpBar"><span id="hpBarTxt"></span><button type="button" onclick="MKT.quit()">✕ Quitter la tâche</button></div>
     <div class="hp-prev" id="hpPrev"></div>
     <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
-      <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="30000" placeholder="Pose ta question à Mr KINVOS…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fpbHelpSend(); }"></textarea>
+      <button type="button" class="hp-att" onclick="fpbHelpMenu()" aria-label="Menu des tâches" title="Menu">☰</button>
+      <button type="button" class="hp-att" onclick="document.getElementById('hpFile').click()" aria-label="Joindre une photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></button><textarea id="hpInput" rows="1" maxlength="30000" placeholder="Écris ici…" oninput="fpbHelpGrow()" onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); fpbHelpSend(); }"></textarea>
       <button type="button" class="hp-send" id="hpSend" onclick="fpbHelpSend()" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
   </div>`;
   document.body.appendChild(o);
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
   fpbHelpRender();
   try{ if(window.MKT && MKT.sync) MKT.sync(); }catch(e){}
+  fpbHelpFit();
+  if(window.visualViewport){ visualViewport.addEventListener('resize', fpbHelpFit); visualViewport.addEventListener('scroll', fpbHelpFit); }
   fpbLayerOpen('help', () => fpbHelpClose(true));
 }
+/* La fenêtre suit la zone visible : le clavier du téléphone ne cache pas la zone d'écriture. */
+function fpbHelpFit(){
+  const o = document.getElementById('hpOv'), v = window.visualViewport; if(!o || !v) return;
+  o.style.top = v.offsetTop + 'px'; o.style.height = v.height + 'px'; o.style.bottom = 'auto';
+}
+function fpbHelpGrow(){
+  const t = document.getElementById('hpInput'); if(!t) return;
+  t.style.height = 'auto'; if(t.value) t.style.height = Math.min(160, t.scrollHeight + 3) + 'px';
+}
+function fpbHelpMenu(){ const m = document.getElementById('hpMenu'); if(m) m.classList.toggle('on'); }
+function fpbHelpMenuPick(i){
+  if(fpbHelpBusy || !window.MKT) return;
+  fpbHelpMenu();
+  MKT.menu(i === -1 ? 'Je veux créer un compte' : i === -2 ? "J'ai oublié mon code" : FPB_HELP_TASKS[i][1]);
+}
 function fpbHelpClose(viaBack){
+  if(window.visualViewport){ visualViewport.removeEventListener('resize', fpbHelpFit); visualViewport.removeEventListener('scroll', fpbHelpFit); }
   const o = document.getElementById('hpOv'); if(o) o.remove();
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = '';
   if(viaBack !== true) fpbLayerDone('help');
@@ -13946,7 +14005,7 @@ function fpbHelpSend(){
   let q = t.value.trim();
   if(!fpbHelpPhoto && q.length < 2) return;
   if(fpbHelpPhoto && q.length < 2) q = 'Voici une photo, peux-tu m\'aider ?';
-  t.value = '';
+  t.value = ''; fpbHelpGrow();
   const img = fpbHelpPhoto; fpbHelpPhoto = null; fpbHelpPhotoPaint();
   fpbHelpAsk(q, img);
 }
@@ -14303,7 +14362,7 @@ async function registerFree(){
     const res = await fetch(`${PAYMENT_API_BASE}/api/register-account`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, classe: selectedClasse, verifyToken: vt || undefined })
+      body: JSON.stringify({ nom: p.nom, prenom: p.prenom, phone: p.telephone, classe: selectedClasse, email: p.email || undefined, verifyToken: vt || undefined })
     });
     const data = await res.json();
     if(!res.ok || !data.ok){
