@@ -1,3 +1,17 @@
+MISE A JOUR FICHEPROBOT (10/12/2026) - Connexion depuis Mr KINVOS
+  Mr KINVOS peut maintenant connecter l'enseignant a son compte, directement dans le chat (« Je veux me connecter », « connecte-moi », ou le menu
+  « 🔑 Me connecter »). Il demande le numero de telephone (propose celui du profil), puis le code d'acces, et appelle la meme fonction que l'ecran
+  « Me connecter » (serveur user-login) : meme compte, meme abonnement, meme historique.
+  - Le code d'acces est cache a l'ecran (points), n'est JAMAIS ecrit dans la conversation (« 🔒 Code d'acces envoye ») et n'est JAMAIS envoye au serveur d'aide.
+  - Numero ou code faux : Reessayer / « J'ai oublie mon code » (explique « Code oublie ? Le recevoir par email ») ; abonnement expire : bouton « Renouveler ici » ;
+    compte desactive : lien WhatsApp ; pas de reseau : Reessayer.
+  - Deja connecte : Mr KINVOS le dit et propose de changer de compte.
+  - Quand une tache demande un compte (« Mes acces », tache sans connexion), le bouton « Me connecter ici » remplace l'envoi vers l'ecran de connexion.
+  - Apres la connexion, la conversation est rangee a la suite de l'historique deja garde pour ce compte, et l'ecran d'accueil se met a jour.
+  Inclus aussi (non encore deploye) : planification mensuelle par Mr KINVOS : le Dossier / la SA de depart se choisit avec des BOUTONS (cache v190).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v191), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (10/12/2026) - PDF de la planification mensuelle : niveau, titres abreges, ecriture plus visible, fichier plus leger
   - Le niveau est ecrit devant chaque titre : Maths « D1 : titre » (ou « D1SA1 : titre » quand le projet donne la SA), EST / EPS / Education
     sociale / Education artistique « SA3 : titre ». Pas de niveau connu = pas de prefixe. Le niveau est en rouge gras.

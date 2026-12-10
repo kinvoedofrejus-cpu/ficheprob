@@ -76,6 +76,10 @@
   Visiteur sans compte : le numéro Mobile Money est demandé dans le chat (window.__fpbPayerPhone, lu par askPayerPhone). Regroupement et version
   papier : Mr KINVOS explique et ouvre l'écran. Chaque proposition [[go:subscribe]] ajoute le bouton « Créer mon compte ici / Renouveler ici ».
 
+  CONNEXION (10/12/2026) : « Me connecter », « connecte-moi » ou le bouton « 🔑 Me connecter ici » (qui remplace l'envoi vers l'écran de connexion quand
+  aucun compte n'est connecté) : Mr KINVOS demande le numéro puis le code d'accès et appelle loginWithCode (même serveur user-login que l'écran). Le code est
+  caché à l'écran (points), n'est jamais écrit dans la conversation (« 🔒 Code d'accès envoyé ») ni envoyé au serveur d'aide, et n'est pas gardé après l'essai.
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
@@ -94,6 +98,7 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 /* Fonctionnalités reconnues                                            */
 /* ------------------------------------------------------------------ */
 var FEATS = [
+  { key:'connexion',      label:'Connexion',                     go:'login',      auto:true, login:true, not:/arrive\s+pas|oubli|perdu|impossible|probl[èe]me|pourquoi|comment|d[ée]connect|cr[ée]e/i, re:/(?:me|se|te|nous)\s+connecter|connecte[- ]?moi|\bconnexion\b|\bme\s+loguer|\blogin\b/i },
   { key:'paiement',       label:'Paiements',                     go:'purchases',  auto:true, pay:true, not:/\bfiches?\s+(?:p[ée]dagogiques?|de\s+(?!pr[êe]))|[ée]preuve|int[ée]gration|planification|statistique|liste\s+de/i, re:/(\bpa[yi]e[rsz]?\b|\bpaiements?\b|\bach[eè]te[rsz]?\b|\bachats?\b|r[ée]abonn|renouvel|\babonnement|m.abonner|passer\s+(?:à|a|au)\s+(?:premium|un\s+niveau)|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte)/i },
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
   { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
@@ -110,7 +115,7 @@ var FEATS = [
 ];
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
 
-var ACTION_RE = /(pa[yi]e|ach[eè]t|abonn|renouvel|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte|fais|fait|faire|pr[ée]par|g[ée]n[èe]r|cr[ée]e|cr[ée]er|donne|envoie|t[ée]l[ée]charg|je\s+veux|je\s+voudrais|j.aimerais|aide[- ]moi|besoin|il\s+me\s+faut|peux[- ]tu|pouvez|ouvre|imprim|monte|r[ée]dige)/i;
+var ACTION_RE = /(connect|connex|loguer|login|pa[yi]e|ach[eè]t|abonn|renouvel|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte|fais|fait|faire|pr[ée]par|g[ée]n[èe]r|cr[ée]e|cr[ée]er|donne|envoie|t[ée]l[ée]charg|je\s+veux|je\s+voudrais|j.aimerais|aide[- ]moi|besoin|il\s+me\s+faut|peux[- ]tu|pouvez|ouvre|imprim|monte|r[ée]dige)/i;
 var QUESTION_RE = /^(comment|o[uù]\s|pourquoi|quand|qu.est|c.est\s+quoi|combien\s+(co[ûu]te|de\s+prix)|quel|quelle|est-ce)/i;
 var ACCESS_RE = /(mes\s+acc[èe]s|acc[èe]s\s+(restants?|[ée]puis[ée]s?|disponibles?)|combien.*(reste|restant)|ce\s+qu.il\s+me\s+reste)/i;
 var CANCEL_RE = /^(annule|annuler|stop|laisse\s+tomber|quitter|arr[êe]te)/i;
@@ -180,16 +185,22 @@ var PDFS = {};                     // id -> { blob, filename } (en mémoire seul
 function hi(){ try{ var n = (typeof fpbHelpFirstName === 'function') ? fpbHelpFirstName() : ''; return n ? ' ' + n : ''; }catch(e){ return ''; } }
 /* Quand Mr KINVOS propose de créer un compte ou de renouveler ([[go:subscribe]]), il propose aussi de le faire lui-même. */
 function say(text, extra){
-  if(/\[\[go:subscribe\]\]/.test(text || '') && !(extra && extra.chips) && !(T && T.feat === 'paiement')){
-    extra = Object.assign({}, extra || {}, { chips:[ { l: logged() ? '💳 Renouveler / passer à Premium ici' : '👤 Créer mon compte ici', a:'pay:compte' } ] });
-  }
+  var chips = [];
+  if(/\[\[go:login\]\]/.test(text || '') && !logged() && !T && !(extra && extra.chips)) chips.push({ l:'🔑 Me connecter ici', a:'login' });
+  if(/\[\[go:subscribe\]\]/.test(text || '') && !(extra && extra.chips) && !(T && T.feat === 'paiement')) chips.push({ l: logged() ? '💳 Renouveler / passer à Premium ici' : '👤 Créer mon compte ici', a:'pay:compte' });
+  if(chips.length) extra = Object.assign({}, extra || {}, { chips: chips });
   fpbHelpPush('bot', text, extra); syncInput();
 }
 function user(text){ fpbHelpPush('user', text); }
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
+function isSecretStep(){ try{ if(!T || T.phase !== 'ask') return false; var st = AUTO[T.feat] && AUTO[T.feat].steps && AUTO[T.feat].steps[T.i]; return !!(st && st.secret); }catch(e){ return false; } }
 function syncInput(){
   var i = document.getElementById('hpInput'); if(!i) return;
-  i.placeholder = T ? 'Écris ta réponse à Mr KINVOS…' : 'Pose ta question à Mr KINVOS…';
+  var sec = isSecretStep();
+  i.placeholder = sec ? 'Ton code d’accès…' : T ? 'Écris ta réponse à Mr KINVOS…' : 'Pose ta question à Mr KINVOS…';
+  /* Étape « code d'accès » : les caractères tapés sont cachés à l'écran (points), et le champ ne propose aucune suggestion. */
+  i.style.webkitTextSecurity = sec ? 'disc' : '';
+  i.setAttribute('autocomplete', sec ? 'off' : 'on'); i.setAttribute('autocapitalize', sec ? 'characters' : 'sentences'); i.setAttribute('spellcheck', sec ? 'false' : 'true');
 }
 
 /* ------------------------------------------------------------------ */
@@ -824,32 +835,40 @@ function planSubjApplies(sj, c){
   }catch(e){ return false; }
 }
 function planSubjOf(k){ try{ return MP_SUBJ.filter(function(x){ return x.k === k; })[0] || null; }catch(e){ return null; } }   // lu au moment de la question (MP_SUBJ vient de index.html)
+function planGroupChips(k){   // un bouton par Dossier / SA, comme la liste déroulante de l'écran de planification
+  var gs = []; try{ gs = mpGroups(k, T.data.classe); }catch(e){}
+  return gs.slice(0, 40).map(function(g){ return { l: mpGroupLabel(k, g), v: mpGroupLabel(k, g) }; });
+}
 function planSubjStep(k){
   var key = 'g_' + k, unit = function(){ var sj = planSubjOf(k); return sj && sj.grp === 'D' ? 'Dossier' : 'SA'; };
+  var base = function(){ return [ { l:'Comme le projet', v:'projet' }, { l:'Comme le projet pour les matières restantes', v:'reste' } ]; };
   return {
     k: key,
     skip: function(){ return !!(T && T.data && (T.data.rest || !planSubjApplies(planSubjOf(k), T.data.classe))); },
     qFn: function(){
-      var sj = planSubjOf(k), c = T.data.classe, gs = mpGroups(k, c);
-      var lines = gs.map(function(g, i){ return '   ' + (i + 1) + '. ' + mpGroupLabel(k, g); });
-      return 'En **' + sj.name + '**, à quel **' + unit() + '** commences-tu ce mois-ci ? Écris son **numéro** dans la liste. Je prends ensuite les séquences à la suite, semaine après semaine (' + (sj.limit || 1) + ' par semaine).\n\n' + lines.join('\n');
+      var sj = planSubjOf(k);
+      return 'En **' + sj.name + '**, à quel **' + unit() + '** commences-tu ce mois-ci ? Touche-le ci-dessous. Je prends ensuite les séquences à la suite, semaine après semaine (' + (sj.limit || 1) + ' par semaine).';
     },
-    chipsFn: function(){ return [ { l:'Comme le projet', v:'projet' }, { l:'Comme le projet pour les matières restantes', v:'reste' } ]; },
+    chipsFn: function(){ return planGroupChips(k).concat(base()); },
     parse: function(q){
       var t = norm(q);
       if(/^(reste|toutes|tout|les autres)\b|restantes?|autres/.test(t) && /projet|comme|pareil|reste/.test(t)){ T.data.rest = true; return 'projet'; }
       if(/^(projet|comme le projet|pareil|automatique|auto|idem|passer)/.test(t)) return 'projet';
-      var m = /\d+/.exec(String(q || '')); if(!m) return null;
-      var n = parseInt(m[0], 10), gs = mpGroups(k, T.data.classe);
-      return (n >= 1 && n <= gs.length) ? gs[n - 1] : null;
+      var gs = mpGroups(k, T.data.classe), i;
+      for(i = 0; i < gs.length; i++){ if(norm(mpGroupLabel(k, gs[i])) === t || norm(gs[i]) === t) return gs[i]; }   // bouton touché
+      var hit = gs.filter(function(g){ return norm(mpGroupLabel(k, g)).indexOf(t) >= 0; });
+      if(t && hit.length === 1) return hit[0];
+      var m = /^\s*(?:dossier|sa|d)?\s*(\d+)\s*$/i.exec(String(q || ''));
+      if(m){ var n = parseInt(m[1], 10); var byNum = gs.filter(function(g){ return g === 'D' + n || g === 'SA' + n || g.indexOf('SA' + n + ' ') === 0; }); if(byNum.length === 1) return byNum[0]; if(n >= 1 && n <= gs.length) return gs[n - 1]; }
+      return null;
     },
-    err: function(){ return 'Écris le **numéro** du ' + unit() + ' dans la liste, ou touche « Comme le projet ».'; }
+    err: function(){ return 'Touche le **' + unit() + '** voulu ci-dessous (ou « Comme le projet »).'; }
   };
 }
 AUTO.planification = {
   kind:'planification', label:'ta planification mensuelle', generic:true,
   ready: function(){ return typeof mpLoad === 'function' && typeof mpDoDownloadPdf === 'function' && typeof MP_FILES !== 'undefined'; },
-  intro: ' Je te demande ta classe, ton école, le mois, la semaine du projet où tu commences en Français, puis **matière par matière** le Dossier ou la SA où tu en es (comme dans l’écran de planification). Je remplis chaque semaine du mois à partir du **projet de planification** et je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique). Ta planification enregistrée dans l’écran habituel n’est pas modifiée.',
+  intro: ' Je te propose des **boutons** : ta classe, le mois, le nombre de semaines, l’unité du projet où tu commences en Français, puis **matière par matière** le Dossier ou la SA où tu en es (comme dans l’écran de planification). Je remplis chaque semaine du mois à partir du **projet de planification** et je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique). Ta planification enregistrée dans l’écran habituel n’est pas modifiée.',
   init: function(t, q){
     t.data.ecole = clean(mpLoad().ecole || '');
     var c = classOf(q); if(c && MP_FILES[c]){ t.data.classe = c; t.pre = { classe:true }; }
@@ -859,20 +878,30 @@ AUTO.planification = {
     { k:'ecole',  q:'Quel est le nom de ton école ?' },
     { k:'mois',   q:'Pour quel **mois** ?', chipsFn: function(){ return MP_MONTH_ORDER.map(function(i){ return { l:MP_MONTHS[i], v:MP_MONTHS[i] }; }); },
       parse: planMonthIndex, err: function(){ return 'Je n’ai pas reconnu le mois. Choisis-en un ci-dessous.'; } },
+    { k:'nbsem',
+      qFn: function(){ var k = mpWeeksOf(mpMonthYear(T.data.mois), T.data.mois).length; return '**' + MP_MONTHS[T.data.mois] + '** compte **' + k + ' semaine' + (k > 1 ? 's' : '') + '** de classe (du lundi au vendredi). Pour combien de semaines veux-tu la planification ?'; },
+      chipsFn: function(){ var k = mpWeeksOf(mpMonthYear(T.data.mois), T.data.mois).length, out = []; for(var n = k; n >= 1; n--) out.push({ l: n + ' semaine' + (n > 1 ? 's' : '') + (n === k ? ' (tout le mois)' : ''), v:String(n) }); return out; },
+      parse: function(q){ var k = mpWeeksOf(mpMonthYear(T.data.mois), T.data.mois).length, m = /\d+/.exec(String(q || '')); if(!m) return null; var n = parseInt(m[0], 10); return (n >= 1 && n <= k) ? n : null; },
+      err: function(){ return 'Choisis le nombre de semaines ci-dessous.'; } },
     { k:'debut',
       pre: function(){ return loadPlanData(T.data.classe); },
       qFn: function(){
         var c = T.data.classe, d = window.PLANIF_DATA && window.PLANIF_DATA[c];
         if(!d) return 'Je n’arrive pas à charger le projet de planification du ' + c + ' (réseau ?). Annule et réessaie dans un instant.';
-        var yr = mpMonthYear(T.data.mois), k = mpWeeksOf(yr, T.data.mois).length;
-        return 'Le projet de planification du **' + c + '** compte **' + d.length + ' semaines**, et **' + MP_MONTHS[T.data.mois] + '** compte **' + k + ' semaine' + (k > 1 ? 's' : '') + '** de classe. À quelle **semaine du projet** commences-tu ce mois-ci en **Français** ? Écris son numéro (1 = première semaine du projet). Les semaines suivantes du mois reprennent les semaines suivantes du projet. Ensuite, je te demanderai où tu en es dans **chaque autre matière**.';
+        return 'Le projet de planification du **' + c + '** compte **' + d.length + ' semaines**. Touche l’**unité du projet** où tu commences ce mois-ci en **Français**. Les semaines suivantes du mois reprennent les unités suivantes. Ensuite, je te demanderai où tu en es dans **chaque autre matière**.';
       },
-      chipsFn: function(){ return [ { l:'1 (début du projet)', v:'1' } ]; },
-      parse: function(q){ var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe], m = /\d+/.exec(String(q || '')); if(!d || !m) return null; var n = parseInt(m[0], 10); return (n >= 1 && n <= d.length) ? n - 1 : null; },
-      err: function(){ var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe]; return 'Écris un numéro de semaine du projet' + (d ? ' entre 1 et ' + d.length : '') + '.'; } }
+      chipsFn: function(){ var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe] || []; return d.map(function(o, i){ return { l: o.t || String(i + 1), v: o.t || String(i + 1) }; }); },
+      parse: function(q){
+        var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe]; if(!d) return null;
+        var t = norm(q), i;
+        for(i = 0; i < d.length; i++){ if(norm(d[i].t || '') === t) return i; }   // bouton touché (ex. « U1·S2 »)
+        var m = /^\s*\d+\s*$/.exec(String(q || '')); if(!m) return null;
+        var n = parseInt(m[0], 10); return (n >= 1 && n <= d.length) ? n - 1 : null;
+      },
+      err: function(){ return 'Touche une unité du projet ci-dessous.'; } }
   ].concat(['math','est','morale','civisme','histoire','geographie','lm_cult','eps','ea'].map(planSubjStep)),
   recap: function(){
-    var d = T.data, data = window.PLANIF_DATA && window.PLANIF_DATA[d.classe] || [], yr = mpMonthYear(d.mois), k = mpWeeksOf(yr, d.mois).length, lines = [];
+    var d = T.data, data = window.PLANIF_DATA && window.PLANIF_DATA[d.classe] || [], yr = mpMonthYear(d.mois), k = d.nbsem || mpWeeksOf(yr, d.mois).length, lines = [];
     for(var w = 0; w < k; w++){ var o = data[d.debut + w]; lines.push('   – Semaine ' + (w + 1) + ' du mois ← semaine **' + (d.debut + w + 1) + '** du projet' + (o ? (o.m ? ' (' + o.m + ')' : '') : ' (fin du projet : case vide)')); }
     var subj = [];
     MP_SUBJ.forEach(function(sj){
@@ -880,7 +909,7 @@ AUTO.planification = {
       var g = d['g_' + sj.k];
       subj.push('   – ' + sj.name + ' : ' + (g && g !== 'projet' ? '**' + mpGroupLabel(sj.k, g) + '** (puis les séquences suivantes, semaine après semaine)' : 'comme le projet (semaine **' + (d.debut + 1) + '**)'));
     });
-    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '**', '• Titulaire : **' + accountName() + '**', '• Français, semaine par semaine :'].concat(lines, ['• Où tu en es dans les autres matières :'], subj), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
+    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '** (' + k + ' semaine' + (k > 1 ? 's' : '') + ')', '• Titulaire : **' + accountName() + '**', '• Français, semaine par semaine :'].concat(lines, ['• Où tu en es dans les autres matières :'], subj), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
   },
   run: async function(){
     var d = T.data, c = d.classe, nm = accountName();
@@ -891,7 +920,7 @@ AUTO.planification = {
     var p = mpLoad();
     p.cours = c; p.ecole = d.ecole; p.titulaire = nm; p.mi = d.mois; p.yr = mpMonthYear(d.mois); p.mois = mpMonthLabel(p.mi, p.yr);
     p.cells = {}; p.src = {}; p.sel = {};
-    var data = mpData(c), weeks = mpWeeksOf(p.yr, p.mi).length;
+    var data = mpData(c), weeks = Math.min(d.nbsem || 99, mpWeeksOf(p.yr, p.mi).length);
     for(var w = 0; w < weeks; w++){
       var pi = d.debut + w; if(pi >= data.length) break;
       MP_SUBJ.forEach(function(sj){
@@ -1745,6 +1774,70 @@ AUTO.paiement = {
     done('Je n’ai pas compris ce que tu veux payer. Recommence.');
   }
 };
+/* ---------------- Connexion au compte (numéro + code d'accès, depuis le chat) ---------------- */
+AUTO.connexion = {
+  gated:false, kind:'connexion', label:'ta connexion', generic:true,
+  ready: function(){ return typeof loginWithCode === 'function'; },
+  intro: '',
+  init: function(t, q){
+    var m = /(\+?\d[\d\s.\-]{6,}\d)/.exec(String(q || '')), d = m ? digitsOk(m[1]) : null;
+    if(d){ t.data.tel = d; t.pre.tel = true; return; }   // numéro écrit dans la demande : on ne le redemande pas
+    try{ var p = getProfile() || {}; if(p.telephone) t.data.tel = p.telephone; }catch(e){}
+    try{ if(!t.data.tel){ var ph = localStorage.getItem('fpb_payer_phone'); if(ph) t.data.tel = ph; } }catch(e){}
+  },
+  steps: [
+    { k:'tel', q:'Quel est le **numéro de téléphone** de ton compte ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk },
+    { k:'code', secret:true, q:'Quel est ton **code d’accès** ? Écris-le ou colle-le ici : il est caché à l’écran et il n’est **pas gardé** dans la conversation.',
+      err: function(){ return 'Écris ton code d’accès (celui que tu as reçu à la création du compte).'; },
+      parse: function(q){ var c = String(q == null ? '' : q).replace(/\s+/g, ''); return (c.length >= 3 && c.length <= 40) ? c : null; } }
+  ],
+  recap: function(){ generate(); },   // pas de récapitulatif : on se connecte tout de suite
+  run: async function(){
+    var d = T.data, r;
+    busy(true);
+    try{ r = await loginWithCode(d.tel, d.code); }catch(e){ r = { ok:false, reason:'network' }; }
+    busy(false);
+    if(!T || T.feat !== 'connexion') return;
+    if(r && r.ok){
+      var se = r.session || getSession() || {};
+      T = null;
+      try{ if(typeof resetPayAttempts === 'function') resetPayAttempts(); }catch(e){}
+      try{ if(typeof fpbSubResultClear === 'function') fpbSubResultClear(); }catch(e){}
+      try{ var pend = (typeof getPendingClasse === 'function') ? getPendingClasse() : null; if(pend && se.classe !== pend && !se.unlimited && typeof syncClasseToAccount === 'function') await syncClasseToAccount(pend); }catch(e){}
+      /* La conversation continue sous le compte : on la place à la suite de l'historique déjà gardé pour ce compte, sans l'écraser. */
+      try{
+        var key = (typeof fpbHelpKey === 'function') ? fpbHelpKey() : '';
+        if(key){ var old = JSON.parse(localStorage.getItem(key) || '[]') || []; fpbHelpHist = old.concat(fpbHelpHist); fpbHelpKeyCur = key; }
+      }catch(e){}
+      try{ if(typeof state !== 'undefined' && state && (state.view === 'login' || state.view === 'subscribe' || state.view === 'list') && typeof render === 'function'){ state = { view:'list' }; render(); } }catch(e){}
+      var plan = se.unlimited && !se.ambassador ? 'Ton compte a **tous les accès, sans limite**.' : 'Ton accès est actif jusqu’au **' + new Date(se.expiryTs).toLocaleDateString('fr-FR') + '**' + (se.planLabel ? ' (' + se.planLabel + ')' : '') + '.';
+      say('Connexion réussie ✅ Bienvenue' + hi() + ' ! ' + plan + ' Que veux-tu faire maintenant ?',
+        { chips:[ { l:'✍️ Rédiger une fiche', a:'ask:Je veux créer une fiche' }, { l:'🔢 Mes accès restants', a:'ask:Mes accès' }, { l:'💳 Payer (compte, achats)', a:'pay:' } ] });
+      return;
+    }
+    var why = r && r.reason;
+    T.phase = 'recap'; if(why !== 'network') delete d.code;   // erreur réseau : « Réessayer » a encore besoin du code
+    if(why === 'expired') say('Cet abonnement a **expiré**. Tu peux le renouveler ici même.\n[[go:subscribe]]', { chips:[ { l:'💳 Renouveler ici', a:'pay:compte' }, { l:'Annuler', a:'cancel' } ] });
+    else if(why === 'inactive'){ T = null; syncInput(); say('Ce compte a été **désactivé**. Contacte l’équipe pour qu’elle t’aide.\n[[go:whatsapp]]'); }
+    else if(why === 'network') say('Je n’arrive pas à joindre le serveur. Vérifie ta connexion internet puis réessaie.', { chips:[ { l:'Réessayer', a:'relogin' }, { l:'Annuler', a:'cancel' } ] });
+    else say('**Numéro ou code incorrect.** Vérifie ton numéro et ton code (majuscules ou minuscules, peu importe).', { chips:[ { l:'Réessayer', a:'restart' }, { l:'J’ai oublié mon code', a:'forgot' }, { l:'Annuler', a:'cancel' } ] });
+  }
+};
+function startLogin(rawQ){
+  var A = AUTO.connexion;
+  if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  if(logged() && !/autre|changer/i.test(String(rawQ || ''))){
+    var se = getSession() || {};
+    T = null; syncInput();
+    say('Tu es **déjà connecté(e)**' + hi() + ' avec le numéro **' + clean(se.phone) + '**. Veux-tu changer de compte ?', { chips:[ { l:'Me connecter à un autre compte', a:'login' }, { l:'Non, merci', a:'cancel' } ] });
+    return;
+  }
+  T = { feat:'connexion', i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  try{ A.init(T, rawQ || ''); }catch(e){ console.error(e); }
+  say('D’accord' + hi() + ', je te connecte à ton compte. Il me faut ton numéro de téléphone, puis ton code d’accès.');
+  var st0 = A.steps; while(T.i < st0.length && stepSkipped(st0[T.i])) T.i++;
+  if(T.i >= st0.length){ T.phase = 'recap'; recap(); } else askStep();
+}
 /* Point d'entrée des paiements (demande écrite, menu, ou bouton « Payer avec Mr KINVOS »). */
 function startPay(kind, rawQ){
   var A = AUTO.paiement;
@@ -1781,6 +1874,7 @@ async function showAccesses(){
   say('Voici l’état de tes accès :\n' + lines.join('\n') + '\n[[go:access]]');
 }
 async function runFeature(f, preList, rawQ){
+  if(f.login){ startLogin(rawQ); return; }   // connexion : aucun accès à vérifier
   if(f.pay){ startPay(null, rawQ); return; }   // paiements : pas de vérification d'accès (création de compte possible sans connexion)
   if(f.key === 'assiste') f = featByKey('fiches');   // « Mode Assisté » = rédaction de fiche par Mr KINVOS
   busy(true);
@@ -1823,6 +1917,7 @@ async function runFeature(f, preList, rawQ){
 }
 function featByKey(k){ return FEATS.filter(function(f){ return f.key === k; })[0]; }
 
+function detectAndRun(q){ var f = detectFeature(q); if(f) runFeature(f, null, q); }
 function runAction(a){
   if(a === 'cancel'){ T = null; syncInput(); say('D’accord, j’arrête là. Dis-moi si tu as besoin d’autre chose.'); return; }
   if(a === 'pl-liste'){ runFeature(featByKey('listeAlpha'), PL); return; }
@@ -1832,6 +1927,10 @@ function runAction(a){
   if(a === 'again'){ runFeature(featByKey('listeAlpha')); return; }
   if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(a.indexOf('again:') === 0){ var af = featByKey(a.slice(6)); if(af) runFeature(af); return; }
+  if(a === 'login'){ startLogin('autre'); return; }
+  if(a === 'forgot'){ T = null; syncInput(); say('Si tu as oublié ton code d’accès : sur l’écran « Me connecter », touche **« Code oublié ? Le recevoir par email »** (il faut avoir enregistré une adresse e-mail dans ton profil). Sinon, écris à l’équipe.\n[[go:login]]\n[[go:whatsapp]]'); return; }
+  if(a === 'relogin'){ if(T && T.feat === 'connexion'){ generate(); } return; }
+  if(a.indexOf('ask:') === 0){ var aq = a.slice(4); detectAndRun(aq); return; }
   if(a.indexOf('pay:') === 0){ startPay(a.slice(4) || null, ''); return; }
   if(!T) return;
   if(a.indexOf('resume:') === 0){ var rid = a.slice(7); T.resumeDone = true; if(rid !== 'none'){ T.resumeId = rid; } generate(); return; }
@@ -1966,12 +2065,12 @@ window.MKT = {
       else { user(q); if(T.feat === 'paiement'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     if(T){
-      var isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
+      var isSecret = isSecretStep(), isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       /* Question libre pendant une tâche : réponse du serveur d'aide, puis Mr KINVOS reprend la tâche (resume). */
-      if(!isList && !isText && !isTitle && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
+      if(!isList && !isText && !isTitle && !isSecret && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
       /* La liste des élèves n'est jamais recopiée dans la conversation (elle partirait au serveur d'aide avec l'historique). */
-      user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : q);
+      user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : isSecret ? '🔒 Code d’accès envoyé' : q);
       await handleStepText(q, raw);
       return true;
     }
@@ -2001,6 +2100,7 @@ window.MKT = {
     else if(T) handleStepText(clean(c.v));
   },
   pickFile: pickFile,
+  sync: syncInput,   // rouvre la fenêtre d'aide : remet le masque sur le champ si on est à l'étape du code
   hasPdf: function(id){ return !!PDFS[id]; },
   download: function(id){ var p = PDFS[id]; if(p) downloadPdfBlob(p.blob, p.filename); }   // sans journal : l'historique a déjà été mis à jour à l'envoi
 };
