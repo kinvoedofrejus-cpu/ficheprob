@@ -7311,6 +7311,7 @@ function render(){
   else stopResumesAutoRefresh();
   if(state.view !== 'paperDone') stopPaperPolling();
   if(fpbFeatureGuard()){ /* accès à la fonctionnalité en cours de vérification, ou refusé : écran déjà affiché */ }
+  else if(/^(readyHome|readyPickClasse|readyPick)$/.test(state.view) && !fichePreteVisible()){ state = { view:'list' }; renderList(); }   // fiches prêtes désactivées : plus de regroupement
   else if(state.view==='tierLimit') renderTierLimit();
   else if(state.view==='list') renderList();
   else if(state.view==='resumes') renderResumes();
@@ -9451,6 +9452,7 @@ async function buyResource(id, scope){
       return;
     }
     // Même onglet (et non un nouvel onglet) : au retour de FedaPay, l'application reprend ici et lance TOUT SEUL le téléchargement.
+    if(window.__fpbChatPay && window.__fpbChatPay('resume', data.transactionId, data.url, { classe:null, matiere:id, tier:'resource', title: scope === 'group' ? `${g.label || 'Ressources'} — tous les niveaux` : (r.title || id) })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     setTimeout(() => { location.href = data.url; }, 80);
     resumeBuyState = { classe: null, matiere: id, tier: 'resource', title: scope === 'group' ? `${g.label || 'Ressources'} — tous les niveaux` : (r.title || id), price: scope === 'group' ? RESOURCE_PRICE_LABEL_GROUP : RESOURCE_PRICE_LABEL_ONE, transactionId: data.transactionId, status: 'pending' };
     fpbPendingSet('resume', data.transactionId, resumeBuyState);
@@ -9518,6 +9520,7 @@ async function buyDemarches(which){
       alert(data.error || "Le paiement est momentanément indisponible. Réessaie dans un instant.");
       return;
     }
+    if(window.__fpbChatPay && window.__fpbChatPay('resume', data.transactionId, data.url, { classe:null, matiere: which || 'all', tier:'dem', title:'Démarches pédagogiques' })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     setTimeout(() => { location.href = data.url; }, 80);
     resumeBuyState = { classe: null, matiere: which || 'all', tier: 'dem', title: 'Démarches pédagogiques — toutes les démarches', price: DEM_ALL_PRICE_LABEL };
     fpbPendingSet('resume', data.transactionId, resumeBuyState);
@@ -9550,6 +9553,7 @@ async function buyCahierEE(classe){
       alert(data.error || "Le paiement est momentanément indisponible. Réessaie dans un instant.");
       return;
     }
+    if(window.__fpbChatPay && window.__fpbChatPay('resume', data.transactionId, data.url, { classe, matiere: classe, tier:'ee', title:`Cahier d'expression écrite ${classe}` })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     setTimeout(() => { location.href = data.url; }, 80);
     resumeBuyState = { classe, matiere: classe, tier: 'ee', title: `Cahier d'expression écrite ${classe} — liste complète`, price: EE_LIST_PRICE_LABEL };
     fpbPendingSet('resume', data.transactionId, resumeBuyState);
@@ -10634,6 +10638,7 @@ function readyPickFileName(classe, n){ return ('Fiches_choisies_' + classe + '_'
 
 async function readyPickPay(){
   if(readyPick.busy) return;
+  if(!fichePreteVisible()){ alert("Les fiches prêtes sont désactivées : le regroupement n'est pas disponible."); return; }
   const classe = readyPick.classe;
   const groups = readyPickGroups(readyPick.sel, classe);
   const n = groups.reduce((s, g) => s + g.indices.length, 0);
@@ -10678,6 +10683,7 @@ async function readyPickPay(){
     const list = readySelList();
     list.push({ txId: String(data.transactionId), token: guestToken, classe, n: data.n || n, name, amount: data.amount, status:'pending', remaining: 3, createdAt: Date.now() });
     readySelSave(list);
+    if(window.__fpbChatPay && window.__fpbChatPay('sel', String(data.transactionId), data.url, { classe, n: data.n || n })){ readyPick.busy = false; return; }
     window.open(data.url, '_blank');
     readySelOpenPay(String(data.transactionId), true);
   }catch(err){ alert("Erreur réseau. Vérifiez votre connexion et réessayez."); }
@@ -11221,6 +11227,7 @@ async function startReadyFichePurchase(classe, matiere, tier){
     const list = readyGuestList();
     list.push({ txId: String(data.transactionId), token: guestToken, classe, matiere, status:'pending', consumed:false, format: tier === 'classe' ? readyFormatFor(classe, '*') : readyFormatFor(classe, matiere), fmtPaid: true, amount: tier === 'classe' ? (readyFormatFor(classe, '*') === 'word' ? 8300 : 5200) : readyFichePrice(classe, matiere), createdAt: Date.now() });
     readyGuestSave(list);
+    if(window.__fpbChatPay && window.__fpbChatPay('ready', data.transactionId, data.url, { classe, matiere, tier, teacherName: readyTeacherName, format: readyFormatFor(classe, tier === 'classe' ? '*' : matiere) })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     window.open(data.url, '_blank');
     readyBuyState = { classe, matiere, tier, transactionId: data.transactionId, status:'pending', teacherName: readyTeacherName, format: tier === 'classe' ? readyFormatFor(classe, '*') : readyFormatFor(classe, matiere) };
     fpbPendingSet('ready', data.transactionId, readyBuyState);
@@ -12685,6 +12692,7 @@ async function startResumeBundlePurchase(classe, matiere, tier){
       return;
     }
     // Même onglet : au retour de FedaPay, la page de téléchargement s'affiche et le téléchargement démarre tout seul.
+    if(window.__fpbChatPay && window.__fpbChatPay('resume', data.transactionId, data.url, { classe, matiere, tier })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     setTimeout(() => { location.href = data.url; }, 80);
     resumeBuyState = { classe, matiere, tier, transactionId: data.transactionId, status: 'pending' };
     fpbPendingSet('resume', data.transactionId, resumeBuyState);
@@ -13168,7 +13176,7 @@ async function fetchPlans(){
         }
       });
       if(typeof data.tiersEnabled === 'boolean') setTiersEnabledFlag(data.tiersEnabled);
-      if(typeof data.readyEnabled === 'boolean' && data.readyEnabled !== readyEnabled){ setReadyEnabledFlag(data.readyEnabled); if(typeof render === 'function' && state && (state.view === 'list' || state.view === 'modepicker' || state.view === 'home')) render(); } else if(typeof data.readyEnabled === 'boolean') setReadyEnabledFlag(data.readyEnabled);
+      if(typeof data.readyEnabled === 'boolean' && data.readyEnabled !== readyEnabled){ setReadyEnabledFlag(data.readyEnabled); if(typeof render === 'function' && state && (state.view === 'list' || state.view === 'modepicker' || /^(readyHome|readyPickClasse|readyPick)$/.test(state.view) || state.view === 'home')) render(); } else if(typeof data.readyEnabled === 'boolean') setReadyEnabledFlag(data.readyEnabled);
       if(data.tierLimits) tierLimitsAll = data.tierLimits;
       tierLimitsByDays = (data.tierLimitsByDays && typeof data.tierLimitsByDays === 'object') ? data.tierLimitsByDays : {};
       if(Array.isArray(data.tierDurations) && data.tierDurations.length) TIER_DURATIONS = data.tierDurations;
@@ -13788,6 +13796,7 @@ var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
 var fpbHelpBusy = false;
 /* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
 var FPB_HELP_TASKS = [
+  ['💡 Envoyer une suggestion', 'Je veux envoyer une suggestion'], ['📘 Imprimer les résumés', 'Je veux commander l’impression des résumés'],
   ['📋 Liste de la classe', 'Fais ma liste de classe'], ['📓 Cahier d\'expression écrite', 'Fais mon cahier d\'expression écrite'],
   ['🗓️ Planification mensuelle', 'Je veux ma planification mensuelle'], ['📊 Statistiques de classe', 'Je veux mes statistiques de classe'],
   ['✅ Point d\'exécution', 'Je veux mon point d\'exécution'], ['📄 Démarches', 'Je veux télécharger les démarches'],
@@ -14324,6 +14333,7 @@ async function payAutomatically(){
       if(data.reason === 'verification_required') fpbVerifCache = null;
       throw new Error(data.error || 'Lien de paiement indisponible.');
     }
+    if(window.__fpbChatPay && window.__fpbChatPay('sub', data.transactionId, data.url, { planIndex, planLabel: plan.label })) return;   // paiement demandé à Mr KINVOS : tout reste dans le chat
     window.open(data.url, '_blank');
     subBuyState = { planIndex, planLabel: plan.label, transactionId: data.transactionId, status: 'pending' };
     fpbPendingSet('sub', data.transactionId, subBuyState);
@@ -17796,6 +17806,7 @@ async function paperPay(mode, amount, fromForm){
     paperWait = { startPaid: o.paid || 0, txId: String(data.transactionId || '') };
     paperPayNote = '';
     fpbPendingSet('paper', paperWait.txId, { numero:o.numero, whatsapp:o.whatsapp, startPaid: paperWait.startPaid });
+    if(window.__fpbChatPay && window.__fpbChatPay('paper', paperWait.txId, data.url, { numero:o.numero, whatsapp:o.whatsapp })){ paperWait = null; return; }
     window.open(data.url, '_blank');
     state = { view:'paperDone' }; render();
     startPaperPolling();
@@ -20820,6 +20831,7 @@ function fpbPayBoot(){
       // On nettoie l'adresse (sinon un rechargement relancerait le traitement du retour).
       try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
     }
+    try{ if(window.MKT && MKT.payBoot) MKT.payBoot(retId); }catch(e){}
     const l = fpbPendingList();
     if(!l.length) return;
     const entry = (retId && l.find(e => String(e.txId) === String(retId))) || l[l.length - 1];

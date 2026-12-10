@@ -539,6 +539,7 @@ async function askStep(){
 }
 function advance(){
   if(T.feat === 'paiement' && T.data.quoi === 'compte' && !logged()){ startSignup(); return; }
+  if(T.feat === 'paiement' && (['regroup','papier','impression'].indexOf(T.data.quoi) >= 0)){ startPay(T.data.quoi, ''); return; }
   T.i++;
   var steps = AUTO[T.feat].steps;
   while(T.i < steps.length && stepSkipped(steps[T.i])) T.i++;
@@ -1549,6 +1550,8 @@ function fmtF(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCF
 function payKindOf(q){
   var t = norm(q);
   if(/regroup/.test(t)) return 'regroup';
+  if(/imprim|impression|cartonn|papier|livr/.test(t) && /resume|ressource/.test(t)) return 'impression';
+  if(t === 'impression') return 'impression';
   if(/papier|imprim|livr/.test(t)) return 'papier';
   if(/fiches? pretes?/.test(t)) return 'ready';
   if(/resume/.test(t)) return 'resumes';
@@ -1566,7 +1569,7 @@ function payQuoiChips(){
   try{ if(fichePreteVisible()) c.push({ l:'📦 Fiches prêtes', v:'ready' }); }catch(e){}
   c.push({ l:'📝 Résumés', v:'resumes' }, { l:'📚 Ressources', v:'ressources' }, { l:'📄 Toutes les démarches', v:'demarches' }, { l:'📓 Cahier d’expression écrite', v:'ee' });
   try{ if(fichePreteVisible()) c.push({ l:'🧩 Regrouper quelques fiches prêtes', v:'regroup' }); }catch(e){}
-  c.push({ l:'🖨️ Fiches en version papier', v:'papier' });
+  c.push({ l:'🖨️ Fiches en version papier', v:'papier' }, { l:'📘 Imprimer résumés + ressources', v:'impression' });
   return c;
 }
 function payIs(k){ return !!(T && T.data && T.data.quoi === k); }
@@ -1709,17 +1712,12 @@ AUTO.paiement = {
       L.push('• Cahier d’expression écrite : **liste complète de la classe ' + d.eclasse + '**', '• Prix : **' + EE_LIST_PRICE_LABEL + '**, une seule fois');
     }
     if(d.payeur && L.length && !logged() && d.quoi !== 'compte' && d.quoi !== 'ready') L.push('• Numéro Mobile Money : **' + d.payeur + '**');
-    say('Voici ce que tu veux payer :\n' + L.join('\n') + '\n\n' + (btn === '💳 Payer maintenant' ? 'Je t’ouvre ensuite la page de paiement sécurisée **FedaPay** (Mobile Money). Après le paiement, l’application reprend toute seule.' : 'Ton code d’accès sera créé tout de suite.'),
+    say('Voici ce que tu veux payer :\n' + L.join('\n') + '\n\n' + (btn === '💳 Payer maintenant' ? 'Je t’ouvre ensuite la page de paiement sécurisée **FedaPay** (Mobile Money). Après le paiement, tu reviens ici, dans notre conversation.' : 'Ton code d’accès sera créé tout de suite.'),
       { chips:[ { l:btn, a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
   },
   run: async function(){
     var d = T.data;
-    /* Lance le paiement habituel : la fenêtre d'aide se ferme pour laisser voir l'écran « Achat en cours » / FedaPay. */
-    function launch(msg, fn, link){
-      busy(false); T = null; syncInput();
-      say(msg + (link === false ? '' : '\n[[go:purchases]]'));
-      setTimeout(function(){ try{ fpbHelpClose(); }catch(e){} try{ fn(); }catch(e){ console.error(e); } }, 250);
-    }
+    function launch(msg, fn){ return cpLaunch(msg, fn); }
     function done(msg, extra){ busy(false); T = null; syncInput(); say(msg, extra); }
     if(d.payeur && !logged()){ try{ localStorage.setItem('fpb_payer_phone', d.payeur); }catch(e){} window.__fpbPayerPhone = d.payeur; }
 
@@ -1740,10 +1738,12 @@ AUTO.paiement = {
       if(pl) selectedPlanDays = pl.days;
       var offert = !gr && currentPromo && currentPromo.active && currentPromo.freePlanIndex === pi;
       if(!gr && !offert && !AUTO_PAY_ENABLED){ done('Le paiement automatique est momentanément fermé. Je t’ouvre l’écran des comptes pour payer autrement.\n[[go:subscribe]]\n[[go:whatsapp]]'); return; }
-      var msg = gr || offert
-        ? 'C’est parti' + hi() + ' : je crée ton compte. Une vérification par code peut t’être demandée (email ou WhatsApp). Ton **code d’accès** s’affichera ensuite : note-le bien.'
-        : 'C’est parti' + hi() + ' : je t’ouvre le paiement de **' + accountTypeName('premium', pl.days) + '** (' + pl.price + ').' + (se ? '' : ' Une vérification par code peut t’être demandée avant le paiement.') + ' Une fois payé, ton **code d’accès** s’affiche' + (se ? ' et ton compte est mis à jour.' : ' : note-le bien.');
-      launch(msg, function(){ state = { view:'subscribe' }; render(); if(gr) registerFree(); else if(offert) claimFreePlan(); else payAutomatically(); }, false);
+      if(gr || offert){   // rien à payer : même parcours de création que l'écran
+        done('C’est parti' + hi() + ' : je crée ton compte. Une vérification par code peut t’être demandée. Ton **code d’accès** s’affichera ensuite : note-le bien.');
+        setTimeout(function(){ try{ fpbHelpClose(); }catch(e){} state = { view:'subscribe' }; render(); if(gr) registerFree(); else claimFreePlan(); }, 250);
+        return;
+      }
+      await launch('Je prépare le paiement de **' + accountTypeName('premium', pl.days) + '** (' + pl.price + ').', function(){ return payAutomatically(); });
       return;
     }
     if(d.quoi === 'ready'){
@@ -1751,37 +1751,393 @@ AUTO.paiement = {
       try{ readyTeacherName = d.rnom; }catch(e){}
       if(d.rformat){ try{ readyFormat = d.rformat; localStorage.setItem('fpb_ready_format', d.rformat); }catch(e){} }
       try{ readyClasseSel = d.rclasse; readyMatiereSel = d.rquoi; }catch(e){}
-      launch('C’est parti' + hi() + ' : je t’ouvre le paiement des fiches prêtes (' + readyPriceOf(d) + '). Après le paiement, reviens sur l’application : le bouton **Télécharger** apparaît (aussi dans **Mes achats**).',
-        function(){ startReadyFichePurchase(d.rclasse, d.rquoi, d.rquoi === '*' ? 'classe' : 'matiere'); });
+      await launch('Je prépare le paiement des fiches prêtes (' + readyPriceOf(d) + ').', function(){ return startReadyFichePurchase(d.rclasse, d.rquoi, d.rquoi === '*' ? 'classe' : 'matiere'); });
       return;
     }
     if(d.quoi === 'resumes'){
       var bought = false;
       try{ bought = d.ztier === 'all' ? hasAllPurchased() : d.ztier === 'classe' ? hasClassePurchased(d.zclasse) : hasMatierePurchased(d.zclasse, d.zmatiere); }catch(e){}
       if(bought){ done('Tu as déjà accès à ces résumés : il n’y a rien à payer. Veux-tu que je t’en télécharge un ?', { chips:[ { l:'📝 Télécharger un résumé', a:'again:resumesDl' } ] }); return; }
-      launch('C’est parti' + hi() + ' : je t’ouvre le paiement des résumés (' + resumePriceOf(d.ztier) + '). Après le paiement, l’application revient ici et le téléchargement démarre tout seul.',
-        function(){ startResumeBundlePurchase(d.ztier === 'all' ? null : d.zclasse, d.ztier === 'matiere' ? d.zmatiere : null, d.ztier); });
+      await launch('Je prépare le paiement des résumés (' + resumePriceOf(d.ztier) + ').', function(){ return startResumeBundlePurchase(d.ztier === 'all' ? null : d.zclasse, d.ztier === 'matiere' ? d.zmatiere : null, d.ztier); });
       return;
     }
     if(d.quoi === 'ressources'){
-      launch('C’est parti' + hi() + ' : je t’ouvre le paiement de la ressource (' + (d.rscope === 'group' ? RESOURCE_PRICE_LABEL_GROUP : RESOURCE_PRICE_LABEL_ONE) + '). Après le paiement, le téléchargement démarre tout seul.',
-        function(){ buyResource(d.res, d.rscope === 'group' ? 'group' : 'resource'); });
+      await launch('Je prépare le paiement de la ressource (' + (d.rscope === 'group' ? RESOURCE_PRICE_LABEL_GROUP : RESOURCE_PRICE_LABEL_ONE) + ').', function(){ return buyResource(d.res, d.rscope === 'group' ? 'group' : 'resource'); });
       return;
     }
     if(d.quoi === 'demarches'){
       var un = false; try{ un = (typeof demTierUnlimited === 'function' && demTierUnlimited()) || isOwnerAccount(); }catch(e){}
       if(un){ done('Ton compte permet déjà de télécharger toutes les démarches : il n’y a rien à payer.', { chips:[ { l:'📄 Télécharger une démarche', a:'again:demarchesDl' } ] }); return; }
-      launch('C’est parti' + hi() + ' : je t’ouvre le paiement de toutes les démarches (' + DEM_ALL_PRICE_LABEL + ').', function(){ buyDemarches('all'); });
+      await launch('Je prépare le paiement de toutes les démarches (' + DEM_ALL_PRICE_LABEL + ').', function(){ return buyDemarches('all'); });
       return;
     }
     if(d.quoi === 'ee'){
-      launch('C’est parti' + hi() + ' : je t’ouvre le paiement du cahier d’expression écrite de **' + d.eclasse + '** (' + EE_LIST_PRICE_LABEL + '). Une fois payé, redemande-moi « Fais mon cahier d’expression écrite » : l’accès sera reconnu.',
-        function(){ buyCahierEE(d.eclasse); });
+      await launch('Je prépare le paiement du cahier d’expression écrite de **' + d.eclasse + '** (' + EE_LIST_PRICE_LABEL + ').', function(){ return buyCahierEE(d.eclasse); });
       return;
     }
     done('Je n’ai pas compris ce que tu veux payer. Recommence.');
   }
 };
+/* ---------------- Lancement d'un paiement depuis le chat ---------------- */
+async function cpLaunch(msg, fn){
+  var handled = false;
+  say(msg); busy(true);
+  window.__fpbChatPay = function(kind, txId, url, ctx){ handled = true; window.__fpbChatPay = null; cpStart(kind, txId, url, ctx); return true; };
+  try{ await fn(); }catch(e){ console.error(e); }
+  window.__fpbChatPay = null; busy(false);
+  if(handled){ T = null; syncInput(); return; }
+  if(T){ T.phase = 'recap'; say('Le paiement n’a pas démarré. Veux-tu réessayer ?', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); }
+}
+function startTask(feat, intro){
+  var A = AUTO[feat];
+  T = { feat:feat, i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  try{ if(A.init) A.init(T); }catch(e){ console.error(e); }
+  say(intro);
+  while(T.i < A.steps.length && stepSkipped(A.steps[T.i])) T.i++;
+  askStep();
+}
+function nameDefault(){ var n = accountName(); if(!n){ try{ n = clean(readyTeacherName || ''); }catch(e){} } return n; }
+
+/* ---------------- Regrouper quelques fiches prêtes, entièrement dans le chat ---------------- */
+function rgCount(){ var s = T.data.sel || {}; return Object.keys(s).reduce(function(n, k){ return n + s[k].length; }, 0); }
+function rgNumbers(q, max){   // « 1, 3, 5-8 » ou « tout »
+  var s = String(q || '').toLowerCase().trim(), out = [], i;
+  if(/^(tout|toutes?|tous)\b/.test(s)){ for(i = 0; i < max; i++) out.push(i); return out; }
+  s = s.replace(/\s*(?:-|–|\bà\b)\s*/g, '-').replace(/\bet\b/g, ',');
+  if(!/^[\d\s,;.\-]+$/.test(s)) return null;
+  var parts = s.split(/[\s,;.]+/).filter(Boolean);
+  for(var p = 0; p < parts.length; p++){
+    var m = /^(\d+)(?:-(\d+))?$/.exec(parts[p]); if(!m) return null;
+    var a = +m[1], b = +(m[2] || m[1]); if(a < 1 || b > max || a > b) return null;
+    for(i = a; i <= b; i++) if(out.indexOf(i - 1) < 0) out.push(i - 1);
+  }
+  return out.length ? out.sort(function(x, y){ return x - y; }) : null;
+}
+function rgList(){
+  var q = norm(T.data.find || ''), L = [];
+  (T.data.titles || []).forEach(function(x, i){ if(!q || norm(x.t + ' ' + (x.th || '') + ' ' + (x.s || '')).indexOf(q) >= 0) L.push((i + 1) + '. ' + x.t); });
+  return L;
+}
+AUTO.regroup = {
+  gated:false, kind:'regroup', label:'ton regroupement de fiches', generic:true,
+  ready: function(){ return typeof readyPickPay === 'function'; },
+  init: function(t){ t.data.sel = {}; var n = nameDefault(); if(n) t.data.gnom = n; },
+  steps: [
+    { k:'gclasse', q:'Pour quelle **classe** ?',
+      pre: function(){ return loadReadyFichesData(); },
+      noMatch:'Choisis la classe ci-dessous.',
+      chipsFn: function(){ return READY_CLASSES.filter(function(c){ return readyKeys(c.key).length; }).map(function(c){ return { l:c.label, v:c.key }; }); },
+      resolve: function(q){ var t = norm(q), ex = READY_CLASSES.filter(function(c){ return norm(c.key) === t || norm(c.label) === t; })[0]; return ex ? ex.key : null; } },
+    { k:'gmatiere', q:'Quelle **matière** ?',
+      noMatch:'Choisis la matière ci-dessous.',
+      chipsFn: function(){ return readyKeys(T.data.gclasse).map(function(k){ return { l:readyMatLabel(T.data.gclasse, k), v:'k:' + k }; }); },
+      resolve: function(q){ var ks = readyKeys(T.data.gclasse), m = /^k:(.+)$/.exec(String(q || '').trim()), k = m ? m[1] : ks.filter(function(x){ return norm(readyMatLabel(T.data.gclasse, x)) === norm(q); })[0]; if(!k || ks.indexOf(k) < 0) return null; T.data.find = ''; T.data.titles = null; return k; } },
+    { k:'gtitres', free:true,
+      pre: async function(){
+        try{ await loadRegroupLib(); var doc = await window.FPBRegroup.fetchTitles(PAYMENT_API_BASE, T.data.gclasse, T.data.gmatiere); T.data.titles = doc ? doc.titles : []; }
+        catch(e){ T.data.titles = []; }
+      },
+      qFn: function(){
+        if(!(T.data.titles || []).length) return 'Le regroupement n’est pas disponible pour cette matière (ou le réseau a coupé). Touche **Annuler** puis recommence.';
+        return 'Voici les fiches :\n' + rgList().join('\n') + '\n\nÉcris les **numéros** voulus (exemple : 1, 3, 5-8), ou **tout**. Tu peux aussi écrire un mot pour chercher un titre.';
+      },
+      parse: function(q){
+        var r = rgNumbers(q, (T.data.titles || []).length); if(r && r.length){ T.data.sel[T.data.gmatiere] = r; return r; }
+        var old = T.data.find; T.data.find = clean(q); if(!rgList().length) T.data.find = old; return null; },
+      err: function(){ return 'Fiches trouvées :\n' + rgList().join('\n') + '\n\nÉcris les **numéros** voulus (exemple : 1, 3, 5-8) ou **tout**.'; } },
+    { k:'gnom', q:'Quel **nom** écrire sur les fiches (« Par : » et filigrane) ?', err: function(){ return 'Écris le nom à mettre sur les fiches.'; }, parse: function(q){ var t = clean(q); return t.length >= 3 ? t.slice(0, 80) : null; } }
+  ],
+  recap: function(){
+    var d = T.data, n = rgCount(), owner = isOwnerAccount();
+    var lines = Object.keys(d.sel).map(function(k){ return '• ' + readyMatLabel(d.gclasse, k) + ' : **' + d.sel[k].length + '** fiche(s)'; });
+    say('Ton regroupement (' + d.gclasse + ') :\n' + lines.join('\n') + '\n• Nom : **' + d.gnom + '**\n• Total : **' + n + '** fiche(s)\n• Prix : **' + (owner ? 'gratuit (propriétaire)' : readySelPriceLabel(n)) + '**',
+      { chips:[ { l: owner ? 'Créer mon PDF' : '💳 Payer maintenant', a:'go' }, { l:'➕ Une autre matière', a:'rg-more' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var d = T.data, sel = {};
+    Object.keys(d.sel).forEach(function(k){ sel[d.gclasse + '::' + k] = d.sel[k]; });
+    busy(true); try{ await fetchPlans(); }catch(e){} busy(false);
+    if(!fichePreteVisible()){ T = null; syncInput(); say(RG_OFF); return; }
+    readyPick.classe = d.gclasse; readyPick.sel = sel; readyPick.name = d.gnom; readyPick.busy = false;
+    if(isOwnerAccount()){ busy(true); await readyPickPay(); busy(false); T = null; syncInput(); say('Ton PDF est prêt ✅'); return; }
+    await cpLaunch('Je prépare le paiement de ton regroupement (' + readySelPriceLabel(rgCount()) + ').', readyPickPay);
+  }
+};
+var RG_OFF = 'Les fiches prêtes sont désactivées pour le moment : le regroupement n’est pas disponible.';
+async function startRegroup(){
+  T = null; syncInput(); busy(true);
+  try{ await fetchPlans(); }catch(e){}   // dernier réglage de l’admin
+  busy(false);
+  try{ if(!fichePreteVisible()){ say(RG_OFF); return; } }catch(e){}
+  startTask('regroup', 'D’accord' + hi() + ', on regroupe tes fiches ici. Le prix est de ' + READY_SEL_PRICE + ' F par lot de ' + READY_SEL_LOT + ' fiches.');
+}
+
+/* ---------------- Commande des fiches en version papier, entièrement dans le chat ---------------- */
+function ppForm(){
+  var d = T.data, sel = {};
+  (Array.isArray(d.pkeys) ? d.pkeys : []).forEach(function(k){ sel[k] = true; });
+  paperForm = { classe:d.pclasse, papier:d.papier || '', toutes:d.pkeys === '*', sel:sel, nomFiche:d.pnom || '', adresse:d.adresse || '', whatsapp:d.whatsapp || '', pay:'' };
+  return paperCompute();
+}
+async function ppPages(){
+  try{ var d = await (await fetch(PAYMENT_API_BASE + '/api/paper-order-config')).json(); if(d && d.ok) paperCfg = d; }catch(e){}
+  var miss = ppForm().chosen.filter(function(m){ return !m.pages; }).map(function(m){ return T.data.pclasse + '::' + m.key; });
+  for(var i = 0; i < miss.length; i += 12){
+    try{ var r = await (await fetch(PAYMENT_API_BASE + '/api/paper-count-pages', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ keys: miss.slice(i, i + 12) }) })).json();
+      if(r && r.ok && r.pages){ paperCfg = paperCfg || { pages:{} }; paperCfg.pages = Object.assign({}, paperCfg.pages || {}, r.pages); } }catch(e){}
+  }
+}
+AUTO.papier = {
+  gated:false, kind:'papier', label:'ta commande papier', generic:true,
+  ready: function(){ return typeof submitPaperOrder === 'function'; },
+  init: function(t){ var n = nameDefault(); if(n) t.data.pnom = n; var s = getSession(); if(s && s.phone) t.data.whatsapp = String(s.phone).replace(/\D/g, ''); },
+  steps: [
+    { k:'pclasse', q:'Pour quelle **classe** sont les fiches à imprimer ?',
+      pre: function(){ return loadReadyFichesData(); },
+      noMatch:'Choisis la classe ci-dessous.',
+      chipsFn: function(){ return READY_CLASSES.map(function(c){ return { l:c.label, v:c.key }; }); },
+      resolve: function(q){ var t = norm(q), ex = READY_CLASSES.filter(function(c){ return norm(c.key) === t || norm(c.label) === t; })[0]; return ex ? ex.key : null; } },
+    { k:'pkeys', free:true,
+      qFn: function(){ return 'Quelles **matières** ?\n' + readyKeys(T.data.pclasse).map(function(k, i){ return (i + 1) + '. ' + readyMatLabel(T.data.pclasse, k); }).join('\n') + '\n\nTouche **Toutes les matières** ou écris les numéros (exemple : 1, 3).'; },
+      chipsFn: function(){ return [ { l:'Toutes les matières', v:'tout' } ]; },
+      parse: function(q){ var ks = readyKeys(T.data.pclasse), r = rgNumbers(q, ks.length); if(!r) return null; return r.length === ks.length ? '*' : r.map(function(i){ return ks[i]; }); },
+      err: function(){ return 'Écris les numéros des matières (exemple : 1, 3) ou **tout**.'; } },
+    { k:'papier', q:'**Ram blanc** ou **ram couleur** ?',
+      noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ return [ { l:'Ram blanc', v:'blanc' }, { l:'Ram couleur', v:'couleur' } ]; },
+      resolve: function(q){ var t = norm(q); return /blanc/.test(t) ? 'blanc' : /couleur/.test(t) ? 'couleur' : null; } },
+    { k:'pnom', q:'Quel **nom** afficher sur les fiches ?', free:true, err: function(){ return 'Écris le nom à afficher.'; }, parse: textOk },
+    { k:'whatsapp', q:'Ton **numéro WhatsApp** ?', err: function(){ return 'Numéro invalide : au moins 8 chiffres.'; }, parse: digitsOk },
+    { k:'adresse', q:'**Adresse de livraison** (ville, quartier, repère ou nom de l’école) ?', free:true, err: function(){ return 'Écris l’adresse de livraison.'; }, parse: function(q){ var t = clean(q); return t.length >= 3 ? t.slice(0, 240) : null; } },
+    { k:'ppay', q:'Comment veux-tu payer ?', pre: function(){ return ppPages(); },
+      noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ var c = ppForm(); if(!c.total) return [ { l:'Enregistrer (montant à confirmer)', v:'none' } ];
+        return [ { l:'FedaPay — tout (' + paperMoney(c.total) + ')', v:'total' }, { l:'FedaPay — un acompte', v:'partial' }, { l:'Dépôt MTN (capture d’écran)', v:'manuel' } ]; },
+      resolve: function(q){ var t = norm(q); if(!ppForm().total) return /none|enregistrer/.test(t) ? 'none' : null; return /partial|acompte/.test(t) ? 'partial' : /manuel|depot|mtn/.test(t) ? 'manuel' : /total|tout|fedapay/.test(t) ? 'total' : null; } },
+    { k:'pamount', skip: function(){ return T.data.ppay !== 'partial'; }, qFn: function(){ return 'Quel **montant** payer maintenant ? (minimum ' + paperMoney(paperMin()) + ')'; },
+      err: function(){ return 'Écris un montant d’au moins ' + paperMoney(paperMin()) + '.'; }, parse: function(q){ var n = Number(String(q).replace(/\D/g, '')); return n >= paperMin() ? n : null; } }
+  ],
+  recap: function(){
+    var d = T.data, c = ppForm();
+    say('Ta commande :\n• Classe : **' + d.pclasse + '**\n• Matières : **' + (d.pkeys === '*' ? 'toutes' : d.pkeys.map(function(k){ return readyMatLabel(d.pclasse, k); }).join(', ')) + '**\n• Papier : **' + PAPER_LABEL[d.papier] + '**\n• Pages : **' + (c.exactPages || 'à confirmer') + '**\n• Total : **' + (c.total ? paperMoney(c.total) : 'à confirmer par l’équipe') + '**' + (d.ppay === 'partial' ? '\n• Acompte : **' + paperMoney(d.pamount) + '**' : '') + '\n• Nom : **' + d.pnom + '**\n• WhatsApp : **' + d.whatsapp + '**\n• Livraison : **' + d.adresse + '**'
+      + (d.ppay === 'manuel' ? '\n\nFais ton dépôt MTN au **0166661846** (KINVOEDO FREJUS), puis ajoute la capture d’écran.' : ''),
+      { chips:[ d.ppay === 'manuel' ? { l:'📎 Ajouter la capture et valider', a:'pp-proof' } : { l: d.ppay === 'none' ? 'Enregistrer ma commande' : '💳 Valider et payer', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var task = T, d = T.data, retry = { chips:[ { l:'Réessayer', a: d.ppay === 'manuel' ? 'pp-proof' : 'go' }, { l:'Annuler', a:'cancel' } ] };
+    busy(true);
+    try{
+      if(!d.order){
+        var c = ppForm();
+        var res = await fetch(PAYMENT_API_BASE + '/api/create-paper-order', { method:'POST', headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ classe:d.pclasse, papier:d.papier, toutes:d.pkeys === '*', matieres:c.chosen.map(function(m){ return m.key; }), nomFiche:d.pnom, adresse:d.adresse, whatsapp:d.whatsapp, payMode: d.ppay === 'manuel' ? 'manuel' : d.ppay === 'none' ? null : 'auto' }) });
+        var j = await res.json();
+        if(!res.ok || !j.ok) throw new Error(j.error || 'Impossible d’enregistrer la commande.');
+        d.order = j.order;
+        try{ localStorage.setItem(PAPER_KEY, JSON.stringify({ numero:j.order.numero, whatsapp:j.order.whatsapp })); }catch(e){}
+      }
+      paperOrder = d.order;
+      if(d.ppay === 'total' || d.ppay === 'partial'){
+        busy(false);
+        await cpLaunch('Commande **' + d.order.numero + '** enregistrée. Je prépare le paiement.', function(){ return paperPay(d.ppay, d.pamount, false); });
+        return;
+      }
+      if(d.ppay === 'manuel') await paperUploadProof(paperProofBlob);
+      busy(false); if(T !== task) return;
+      T = null; syncInput();
+      say('Commande **' + d.order.numero + '** enregistrée ✅' + (d.ppay === 'manuel' ? ' Ta capture est envoyée, l’équipe va vérifier le dépôt.' : '') + ' Envoie-la maintenant à l’équipe sur WhatsApp.', { waLink: paperWhatsAppUrl(paperOrder) });
+    }catch(e){ console.error(e); busy(false); if(T === task) say(e.message || 'La commande n’a pas abouti. Réessaie.', retry); }
+  }
+};
+function ppProof(){
+  var task = T, i = document.createElement('input');
+  i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+  i.onchange = async function(){
+    var f = i.files && i.files[0]; i.remove();
+    if(!f || T !== task) return;
+    try{ paperProofBlob = await paperCompressImage(f); }catch(e){ say('Image illisible. Choisis une autre capture.', { chips:[ { l:'📎 Ajouter la capture', a:'pp-proof' }, { l:'Annuler', a:'cancel' } ] }); return; }
+    generate();
+  };
+  document.body.appendChild(i); i.click();
+  say('Choisis la capture d’écran de ton dépôt.', { chips:[ { l:'📎 Choisir de nouveau', a:'pp-proof' }, { l:'Annuler', a:'cancel' } ] });
+}
+function startPaper(){ startTask('papier', 'D’accord' + hi() + ', on prépare ta commande papier ici même.'); }
+
+/* ---------------- Suggestion / signalement, envoyé depuis le chat ---------------- */
+var SUG_RE = /(envoy|faire|fais|j.?ai|laisser|transmettre|donner)[^.!?]{0,25}\b(suggestion|signalement|r[ée]clamation)|\bsignaler\b|proposer une (correction|am[ée]lioration|id[ée]e)|^suggestion/i;
+var PRINT_RE = /(imprim|impression|cartonn|version papier)[^.!?]{0,40}(r[ée]sum|ressource)|(r[ée]sum|ressource)[^.!?]{0,40}(imprim|impression|cartonn|version papier)/i;
+AUTO.suggestion = {
+  gated:false, kind:'suggestion', label:'ton message à l’équipe', generic:true,
+  ready: function(){ return true; },
+  steps: [
+    { k:'stype', q:'De quoi s’agit-il ?', noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ return SUGGESTION_TYPES.map(function(x){ return { l:x.label, v:x.key }; }); },
+      resolve: function(q){ var n = norm(q), x = SUGGESTION_TYPES.filter(function(y){ return y.key === q || norm(y.label) === n; })[0]; if(x) return x.key; return /erreur|bug|faute/.test(n) ? 'erreur' : /correct/.test(n) ? 'correction' : /suggest|idee/.test(n) ? 'suggestion' : /autre/.test(n) ? 'autre' : null; } },
+    { k:'smsg', free:true, raw:true, q:'Écris ton **message** (précise la classe, la matière ou le titre de la fiche si c’est utile).', err: function(){ return 'Ton message est trop court. Décris-le un peu plus.'; }, parse: function(q){ var m = clean(q); return m.length >= 5 ? m.slice(0, 3000) : null; } },
+    { k:'sphone', skip: function(){ return logged(); }, free:true, q:'Un **numéro WhatsApp** pour te répondre ? (facultatif)', chipsFn: function(){ return [ { l:'Sans numéro', v:'non' } ]; },
+      err: function(){ return 'Écris au moins 8 chiffres, ou touche « Sans numéro ».'; }, parse: function(q){ return /^(non|sans)/i.test(q) ? '-' : digitsOk(q); } }
+  ],
+  recap: function(){
+    var d = T.data, x = SUGGESTION_TYPES.filter(function(y){ return y.key === d.stype; })[0];
+    say('Voici ton message (**' + (x ? x.label : d.stype) + '**) :\n' + d.smsg, { chips:[ { l:'📨 Envoyer', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var task = T, d = T.data, s = getSession() || {};
+    busy(true);
+    try{
+      var res = await fetch(PAYMENT_API_BASE + '/api/submit-suggestion', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ type:d.stype, concerne:'', classe:'', matiere:'', message:d.smsg, nom: clean((s.prenom || '') + ' ' + (s.nom || '')), phone: s.phone || (d.sphone && d.sphone !== '-' ? d.sphone : '') }) });
+      var j = await res.json().catch(function(){ return {}; });
+      if(!res.ok || !j.ok) throw new Error(j.error || 'Impossible d’envoyer le message.');
+      busy(false); if(T !== task) return; T = null; syncInput();
+      say('Ton message est envoyé à l’équipe ✅ Merci' + hi() + ' !' + (j.numero ? ' Référence : **' + j.numero + '**.' : ''));
+    }catch(e){ console.error(e); busy(false); if(T !== task) return; T.phase = 'recap'; say((e.message || 'L’envoi n’a pas abouti.') + ' Ton message est conservé.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); }
+  }
+};
+
+/* ---------------- Impression des résumés + ressources (version cartonnée), entièrement dans le chat ---------------- */
+function piList(){ var out = []; (T.data.iclasses || []).forEach(function(c){ printMatieres(c).forEach(function(m){ out.push({ classe:c, matiere:m }); }); }); return out; }
+AUTO.impression = {
+  gated:false, kind:'impression', label:'ta commande d’impression', generic:true,
+  ready: function(){ return typeof printTotal === 'function'; },
+  init: function(t){ var s = getSession(); if(s && s.phone) t.data.whatsapp = String(s.phone).replace(/\D/g, ''); },
+  steps: [
+    { k:'iclasses', free:true, pre: function(){ return ensureResumesLoaded(); },
+      qFn: function(){ return 'Pour quelle(s) **classe(s)** ? Touche une classe, ou écris-en plusieurs (exemple : CI, CP, CM1).\n1 classe : ' + paperMoney(printTotal(1)) + ' · 2 classes : ' + paperMoney(printTotal(2)) + ' · toutes : ' + paperMoney(printTotal(RESUME_CLASSES.length)); },
+      chipsFn: function(){ return RESUME_CLASSES.map(function(c){ return { l:c, v:c }; }).concat([ { l:'Toutes les classes', v:'toutes' } ]); },
+      parse: function(q){ var n = norm(q); if(/^tout/.test(n)) return RESUME_CLASSES.slice(); var w = ' ' + n + ' ', r = RESUME_CLASSES.filter(function(c){ return w.indexOf(' ' + norm(c) + ' ') >= 0; }); return r.length ? r : null; },
+      err: function(){ return 'Écris les classes (exemple : CI, CM1) ou **toutes**.'; } },
+    { k:'imats', free:true,
+      qFn: function(){ return 'Quelles **matières** ?\n' + piList().map(function(x, i){ return (i + 1) + '. ' + x.classe + ' — ' + x.matiere; }).join('\n') + '\n\nTouche **Toutes les matières** ou écris les numéros (au moins une par classe).'; },
+      chipsFn: function(){ return [ { l:'Toutes les matières', v:'tout' } ]; },
+      parse: function(q){ var l = piList(), r = rgNumbers(q, l.length); if(!r) return null; var items = r.map(function(i){ return l[i]; }); return T.data.iclasses.every(function(c){ return items.some(function(x){ return x.classe === c; }); }) ? items : null; },
+      err: function(){ return 'Écris les numéros avec **au moins une matière par classe**, ou **tout**.'; } },
+    { k:'adresse', free:true, raw:true, q:'**Lieu de livraison** (ville, quartier, repère ou nom de l’école) ?', err: function(){ return 'Écris le lieu de livraison.'; }, parse: function(q){ var t = clean(q); return t.length >= 3 ? t.slice(0, 240) : null; } },
+    { k:'whatsapp', q:'Ton **numéro WhatsApp** ?', err: function(){ return 'Numéro invalide : au moins 8 chiffres.'; }, parse: digitsOk },
+    { k:'ppay', q:'Comment veux-tu payer ?', noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ return [ { l:'FedaPay — ' + paperMoney(printTotal(T.data.iclasses.length)), v:'total' }, { l:'Dépôt MTN (capture d’écran)', v:'manuel' } ]; },
+      resolve: function(q){ var t = norm(q); return /manuel|depot|mtn/.test(t) ? 'manuel' : /total|fedapay/.test(t) ? 'total' : null; } }
+  ],
+  recap: function(){
+    var d = T.data;
+    say('Ta commande d’impression :\n' + d.iclasses.map(function(c){ return '• ' + c + ' : ' + d.imats.filter(function(x){ return x.classe === c; }).map(function(x){ return x.matiere; }).join(', '); }).join('\n') + '\n• Total : **' + paperMoney(printTotal(d.iclasses.length)) + '**\n• WhatsApp : **' + d.whatsapp + '**\n• Livraison : **' + d.adresse + '**'
+      + (d.ppay === 'manuel' ? '\n\nFais ton dépôt MTN au **0166661846** (KINVOEDO FREJUS), puis ajoute la capture d’écran.' : ''),
+      { chips:[ d.ppay === 'manuel' ? { l:'📎 Ajouter la capture et valider', a:'pp-proof' } : { l:'💳 Valider et payer', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var task = T, d = T.data;
+    busy(true);
+    try{
+      if(!d.order){
+        var res = await fetch(PAYMENT_API_BASE + '/api/create-paper-order', { method:'POST', headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ kind:'resumes', classes:d.iclasses, items:d.imats, adresse:d.adresse, whatsapp:d.whatsapp, payMode: d.ppay === 'manuel' ? 'manuel' : 'auto' }) });
+        var j = await res.json();
+        if(!res.ok || !j.ok) throw new Error(j.error || 'Impossible d’enregistrer la commande.');
+        d.order = j.order;
+        try{ localStorage.setItem(PAPER_KEY, JSON.stringify({ numero:j.order.numero, whatsapp:j.order.whatsapp })); }catch(e){}
+      }
+      paperOrder = d.order;
+      if(d.ppay === 'total'){
+        busy(false);
+        await cpLaunch('Commande **' + d.order.numero + '** enregistrée. Je prépare le paiement.', function(){ return paperPay('total', null, false); });
+        return;
+      }
+      await paperUploadProof(paperProofBlob);
+      busy(false); if(T !== task) return; T = null; syncInput();
+      say('Commande **' + d.order.numero + '** enregistrée ✅ Ta capture est envoyée. Envoie la commande à l’équipe sur WhatsApp.', { waLink: paperWhatsAppUrl(paperOrder) });
+    }catch(e){ console.error(e); busy(false); if(T !== task) return; T.phase = 'recap'; say(e.message || 'La commande n’a pas abouti.', { chips:[ { l:'Réessayer', a: d.ppay === 'manuel' ? 'pp-proof' : 'go' }, { l:'Annuler', a:'cancel' } ] }); }
+  }
+};
+
+/* ---------------- PAIEMENT SUIVI DANS LE CHAT ----------------
+   Le paiement en cours est gardé sur l'appareil. Au retour de FedaPay (même onglet), l'application rouvre Mr KINVOS,
+   qui vérifie tout seul et donne le code ou le bouton de téléchargement. */
+var CP_KEY = 'fpb_chat_pay_v1', cpTimer = null, cpTries = 0, cpBusy = false;
+function cpGet(){ try{ var r = JSON.parse(localStorage.getItem(CP_KEY) || 'null'); return r && r.txId && Date.now() - r.at < 24 * 3600000 ? r : null; }catch(e){ return null; } }
+function cpSet(r){ try{ if(r) localStorage.setItem(CP_KEY, JSON.stringify(r)); else localStorage.removeItem(CP_KEY); }catch(e){} }
+function cpStop(){ if(cpTimer){ clearInterval(cpTimer); cpTimer = null; } }
+function cpPayChips(){ return [ { l:'💳 Payer maintenant sur FedaPay', a:'cp-open' }, { l:'Annuler le paiement', a:'cp-cancel' } ]; }
+function cpStart(kind, txId, url, ctx){
+  try{ fpbPendingDrop(txId); }catch(e){}   // le chat suit ce paiement : pas d'écran « Achat en cours »
+  cpStop();
+  cpSet({ kind:kind, txId:String(txId), url:url, ctx:ctx || {}, at:Date.now() });
+  say('Tout est prêt. Touche le bouton pour payer par Mobile Money. Après le paiement, tu reviens **ici**, dans notre conversation.', { chips:cpPayChips() });
+}
+function cpPoll(){ cpStop(); cpTries = 0; cpTimer = setInterval(function(){ if(++cpTries > 90){ cpStop(); return; } cpCheck(false); }, 4000); }
+async function cpCheck(tell){
+  var r = cpGet(); if(!r || r.paid || cpBusy) return;
+  cpBusy = true;
+  var d = null;
+  try{ d = await (await fetch(PAYMENT_API_BASE + '/api/payment-status?id=' + encodeURIComponent(r.txId))).json(); }catch(e){}
+  cpBusy = false;
+  var now = cpGet(); if(!now || now.txId !== r.txId || now.paid) return;
+  if(d && d.status === 'paid'){ cpStop(); await cpPaid(r, d); return; }
+  if(d && d.status === 'failed'){ cpStop(); cpSet(null); say('Le paiement n’a pas abouti. Tu peux recommencer ici.', { chips:[ { l:'💳 Recommencer le paiement', a:'pay:' } ] }); return; }
+  if(tell) say('Je n’ai pas encore la confirmation de ton paiement. Je continue de vérifier tout seul.', { chips:cpPayChips() });
+}
+async function cpPaid(r, d){
+  if(r.kind === 'sub'){
+    cpSet(null);
+    try{ var s0 = getSession(), l8 = function(x){ return String(x || '').replace(/\D/g, '').slice(-8); };
+      if(s0 && d.code && d.phone && l8(s0.phone) === l8(d.phone)) await loginWithCode(d.phone, d.code); }catch(e){}
+    if(!d.code){ say('Paiement confirmé ✅ Ton compte est à jour.\n[[go:access]]'); return; }
+    REC = { phone: d.phone };
+    try{ localStorage.setItem(FPB_SUBRES_KEY, JSON.stringify({ phone:d.phone, code:d.code, label:r.ctx.planLabel, at:Date.now() })); }catch(e){}
+    say('Paiement confirmé ✅ Voici ton **code d’accès** pour le numéro **' + d.phone + '**. Note-le bien.', { accessCode:d.code, chips: logged() ? [] : [ { l:'🔑 Me connecter maintenant', a:'rec-login' } ] });
+    return;
+  }
+  if(r.kind === 'paper'){
+    cpSet(null);
+    try{ fpbPendingDrop(r.txId); paperOrder = { numero:r.ctx.numero, whatsapp:r.ctx.whatsapp }; await refreshPaperOrder(); }catch(e){}
+    say('Paiement confirmé ✅ Commande **' + r.ctx.numero + '**. Envoie-la à l’équipe sur WhatsApp.', paperOrder && paperOrder.classe ? { waLink: paperWhatsAppUrl(paperOrder) } : undefined);
+    return;
+  }
+  r.paid = true; cpSet(r);
+  if(r.kind === 'sel'){ try{ readySelUpdate(r.txId, { status:'paid', paidAt:Date.now() }); }catch(e){} }
+  else if(r.kind === 'ready'){ try{ readyGuestUpdate(r.txId, { status:'paid', paidAt:Date.now() }); }catch(e){} }
+  else if(['resource','ee','dem'].indexOf(r.ctx.tier) < 0){ try{ if(!hasMatierePurchased(r.ctx.classe, r.ctx.matiere)) resumePurchases.push({ classe:r.ctx.classe, matiere:r.ctx.matiere }); }catch(e){} }
+  say('Paiement confirmé ✅ Touche le bouton pour télécharger. Ton achat est aussi dans **Mes achats**.\n[[go:purchases]]', { chips:[ { l:'⬇️ Télécharger maintenant', a:'cp-dl' } ] });
+}
+async function cpDownload(){
+  var r = cpGet();
+  if(!r || !r.paid){ say('Retrouve ton achat dans **Mes achats**.\n[[go:purchases]]'); return; }
+  var again = { chips:[ { l:'⬇️ Réessayer le téléchargement', a:'cp-dl' } ] };
+  busy(true);
+  try{
+    var st = Object.assign({}, r.ctx, { transactionId:r.txId, status:'paid' }), job;
+    if(r.kind === 'sel'){
+      await loadReadyFichesData();
+      dlp.lastOutcome = null; readyPick.busy = false;
+      await readySelDownload(r.txId);
+      busy(false);
+      if(dlp.lastOutcome === 'done'){ cpSet(null); say('Ton fichier est téléchargé ✅ As-tu besoin d’autre chose ?'); }
+      else say('Le téléchargement n’a pas abouti. Ton achat est conservé.', again);
+      return;
+    }
+    if(r.kind === 'ready'){
+      await loadReadyFichesData();
+      if(st.teacherName) readyTeacherName = st.teacherName;
+      readyBuyState = st; job = fpbPrepareReadyJob();
+    } else { resumeBuyState = st; job = fpbPrepareResumeJob(); }
+    if(!job.run){ busy(false); cpSet(null); fpbHelpClose(); job.go(); return; }
+    dlp.lastOutcome = null;
+    await job.run();
+    busy(false);
+    if(dlp.lastOutcome === 'done'){ cpSet(null); say('Ton fichier est téléchargé ✅ As-tu besoin d’autre chose ?'); }
+    else say('Le téléchargement n’a pas abouti. Ton achat est conservé.', again);
+  }catch(e){ console.error(e); busy(false); say('Le téléchargement n’a pas abouti. Ton achat est conservé.', again); }
+}
+/* Retour de FedaPay (nouvel affichage de l'application, ou bouton « précédent ») : rouvrir le chat et vérifier. */
+function cpResume(retId){
+  var r = cpGet(); if(!r || r.paid || !r.left) return;
+  if(!(retId && String(retId) === r.txId) && Date.now() - r.left > 30 * 60000) return;
+  fpbHelpOpen();
+  say('Te revoilà' + hi() + ' ! Je vérifie ton paiement…', { chips:cpPayChips() });
+  cpPoll(); cpCheck(false);
+}
+window.addEventListener('pageshow', function(e){ if(e.persisted) cpResume(); });
+document.addEventListener('visibilitychange', function(){ var r = cpGet(); if(!document.hidden && r && r.left && !r.paid) cpCheck(false); });
+
 /* ---------------- Connexion au compte (numéro + code d'accès, depuis le chat) ---------------- */
 /* ---------------- Code d'accès oublié : géré en entier dans le chat ----------------
    Même vérification que l'écran « Code oublié » (/api/verification, purpose 'recover'). Le code d'accès retrouvé est affiché
@@ -1960,8 +2316,9 @@ function startPay(kind, rawQ){
   try{ A.init(T, rawQ || ''); }catch(e){ console.error(e); }
   if(kind){ T.data.quoi = kind; T.pre.quoi = true; }
   var k = T.data.quoi;
-  if(k === 'regroup'){ T = null; syncInput(); say('Pour regrouper quelques fiches prêtes dans un seul PDF, ouvre **Fiches prêtes** puis **Regrouper quelques fiches** : tu coches les titres et le prix s’affiche (325 FCFA par lot de 25 fiches). Le paiement se fait à la fin de ce choix.\n[[go:ready]]'); return; }
-  if(k === 'papier'){ T = null; syncInput(); say('La commande des fiches en **version papier** se fait dans son formulaire (classe, matières, ram blanc ou couleur, livraison, paiement partiel ou total).\n[[go:paper]]'); return; }
+  if(k === 'regroup'){ startRegroup(); return; }
+  if(k === 'papier'){ startPaper(); return; }
+  if(k === 'impression'){ startTask('impression', 'D’accord' + hi() + ', on prépare ta commande d’impression (version cartonnée) ici même.'); return; }
   if(k === 'compte' && logged() && !tiersEnabled){ T = null; syncInput(); say('Ton compte est déjà actif et il n’y a pas d’abonnement à payer pour le moment.\n[[go:access]]'); return; }
   if(k === 'ready'){ try{ if(!fichePreteVisible()){ T = null; syncInput(); say('Les fiches prêtes ne sont pas disponibles pour le moment.'); return; } }catch(e){} }
   say('D’accord' + hi() + ', je m’occupe ' + (k === 'compte' && logged() ? 'de **ton réabonnement**' : (PAY_LABELS[k] || 'de ton paiement')) + '. Je te pose quelques questions, je te montre le prix, puis j’ouvre le paiement sécurisé (FedaPay, Mobile Money).');
@@ -2041,6 +2398,11 @@ function runAction(a){
   if(a === 'again'){ runFeature(featByKey('listeAlpha')); return; }
   if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(a.indexOf('again:') === 0){ var af = featByKey(a.slice(6)); if(af) runFeature(af); return; }
+  if(a === 'cp-open'){ var cr = cpGet(); if(!cr){ say('Ce paiement a expiré. Recommence ici.', { chips:[ { l:'💳 Payer', a:'pay:' } ] }); return; } cr.left = Date.now(); cpSet(cr); cpPoll(); location.href = cr.url; return; }
+  if(a === 'cp-cancel'){ cpStop(); cpSet(null); say('D’accord, j’arrête le suivi de ce paiement.'); return; }
+  if(a === 'cp-dl'){ cpDownload(); return; }
+  if(a === 'pp-proof'){ if(T && (T.feat === 'papier' || T.feat === 'impression')) ppProof(); return; }
+  if(a === 'rg-more'){ if(T && T.feat === 'regroup'){ T.phase = 'ask'; T.i = 1; askStep(); } return; }
   if(a === 'login'){ startLogin('autre'); return; }
   if(a === 'forgot'){ var ft = (T && T.data && T.data.tel) || (REC && REC.phone) || ''; startForgot(ft); return; }
   if(a === 'rec-resend'){ if(T && T.feat === 'codeOublie'){ delete T.data.sent; T.i = 1; T.phase = 'ask'; askStep(); } else startForgot(''); return; }
@@ -2171,20 +2533,22 @@ function looksLikeList(raw){
 }
 
 window.MKT = {
+  payBoot: function(retId){ setTimeout(function(){ cpResume(retId); }, 1200); },
   /* Renvoie true quand Mr KINVOS a traité le message lui-même (sinon, la question part au serveur d'aide). */
   tryHandle: async function(rawQ){
     var raw = String(rawQ == null ? '' : rawQ), q = clean(raw);
-    if(isForgot(q) && !isListStep() && !isTextStep()){ user(q); startForgot(q); return true; }
+    var rawStep = !!(T && T.phase === 'ask' && curStep().raw);   // message ou adresse : texte libre, jamais pris pour une autre demande
+    if(isForgot(q) && !rawStep && !isListStep() && !isTextStep()){ user(q); startForgot(q); return true; }
     if(T && T.phase !== 'ask' && T.phase !== 'work'){
       /* Récapitulatif ou paiement en attente : une nouvelle demande remplace la tâche ; une question va au serveur ; sinon on rappelle les boutons. */
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       if(detectFeature(q) || ACCESS_RE.test(q)) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
-      else { user(q); if(T.feat === 'paiement'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+      else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     /* Liberté pendant une tâche : une nouvelle demande la remplace, sans devoir écrire « annuler »
        (sauf quand on attend une liste, un texte ou un titre de leçon). */
-    if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre'){
+    if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre' && !curStep().free){
       var nf = detectFeature(q);
       if(nf || ACCESS_RE.test(q)){ T = null; syncInput(); }
       else {
@@ -2197,7 +2561,7 @@ window.MKT = {
       var isSecret = isSecretStep(), isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       /* Question libre pendant une tâche : réponse du serveur d'aide, puis Mr KINVOS reprend la tâche (resume). */
-      if(!isList && !isText && !isTitle && !isSecret && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
+      if(!rawStep && !isList && !isText && !isTitle && !isSecret && (QUESTION_RE.test(q) || /\?\s*$/.test(q))) return false;
       /* La liste des élèves n'est jamais recopiée dans la conversation (elle partirait au serveur d'aide avec l'historique). */
       user(isList ? '📋 Liste de classe envoyée' : isText ? '📝 Texte envoyé' : isSecret ? (T.feat === 'codeOublie' ? '🔒 Code reçu envoyé' : '🔒 Code d’accès envoyé') : q);
       await handleStepText(q, raw);
@@ -2211,6 +2575,10 @@ window.MKT = {
       say('J’ai bien reçu ta liste de **' + PL.length + ' élèves**. Qu’est-ce que je fais avec ?',
         { chips:[ { l:'📋 La liste alphabétique', a:'pl-liste' }, { l:'📓 Le cahier d’expression écrite', a:'pl-ee' }, { l:'Annuler', a:'cancel' } ] });
       return true;
+    }
+    if(q.length < 160 && !QUESTION_RE.test(q)){
+      if(SUG_RE.test(q)){ user(q); startTask('suggestion', 'D’accord' + hi() + ', je transmets ton message à l’équipe.'); return true; }
+      if(PRINT_RE.test(q) && !/t[ée]l[ée]charg/i.test(q)){ user(q); startPay('impression', q); return true; }
     }
     if(ACCESS_RE.test(q) && q.length < 160){ user(q); await showAccesses(); return true; }
     var f = detectFeature(q);
