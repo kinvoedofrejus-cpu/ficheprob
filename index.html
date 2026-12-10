@@ -6453,6 +6453,7 @@ function dlIdentity(){
 function askPayerPhone(){
   const s = getSession() || {};
   if(s.phone) return s.phone;
+  if(window.__fpbPayerPhone){ const pre = String(window.__fpbPayerPhone).replace(/\D/g, ''); window.__fpbPayerPhone = null; if(pre.length >= 8) return pre; }   // numéro déjà demandé par Mr KINVOS dans le chat
   let saved = '';
   try{ saved = localStorage.getItem('fpb_payer_phone') || ''; }catch(e){}
   const v = prompt("Ton numéro de téléphone Mobile Money pour le paiement (ex : 0166181906) :", saved);
@@ -13743,7 +13744,7 @@ var FPB_HELP_TASKS = [
   ['✅ Point d\'exécution', 'Je veux mon point d\'exécution'], ['📄 Démarches', 'Je veux télécharger les démarches'],
   ['📝 Résumés', 'Je veux télécharger les résumés'], ['📚 Ressources', 'Je veux télécharger les ressources'],
   ['🧾 Épreuves', 'Je veux une épreuve'], ['🧩 Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
-  ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['🔢 Mes accès restants', 'Mes accès']
+  ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['💳 Payer (compte, achats)', 'Je veux payer'], ['🔢 Mes accès restants', 'Mes accès']
 ];
 var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
 var FPB_HELP_GO = {

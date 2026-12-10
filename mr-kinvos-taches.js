@@ -68,6 +68,14 @@
   envoie UN PDF fusionné. Moins d'accès que de titres → seules les premières sont faites ; accès épuisés ou échec en cours de route → les fiches déjà
   rédigées sont conservées (T.done) et « Réessayer » reprend à la suivante sans redécompter. Chant/poésie/conte (texte fourni) : une fiche à la fois.
 
+  PAIEMENTS (10/12/2026) : Mr KINVOS prend en charge les paiements (« Je veux payer », « renouveler mon abonnement », « acheter les résumés du CM1 »…) :
+  création de compte (Premium gratuit ou payant), réabonnement / passage à Premium, fiches prêtes (classe ou matière, PDF ou Word, nom sur les fiches),
+  résumés (matière, classe, toutes les classes), ressources (un document ou tous les niveaux), toutes les démarches, cahier d'expression écrite.
+  Il pose les questions, montre le prix, puis appelle la fonction de paiement de l'écran habituel (payAutomatically, registerFree, claimFreePlan,
+  startReadyFichePurchase, startResumeBundlePurchase, buyResource, buyDemarches, buyCahierEE) : même serveur, même FedaPay, même suivi.
+  Visiteur sans compte : le numéro Mobile Money est demandé dans le chat (window.__fpbPayerPhone, lu par askPayerPhone). Regroupement et version
+  papier : Mr KINVOS explique et ouvre l'écran. Chaque proposition [[go:subscribe]] ajoute le bouton « Créer mon compte ici / Renouveler ici ».
+
   Pour ajouter une tâche automatisée : une entrée dans AUTO (étapes + génération) et auto:true dans FEATS.
 
   Dépend de index.html : getSession, tierCall, tierLimitOf, tierStatus, tierRefreshStatus, tierWindowOpen, tierWindowSet,
@@ -86,6 +94,7 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 /* Fonctionnalités reconnues                                            */
 /* ------------------------------------------------------------------ */
 var FEATS = [
+  { key:'paiement',       label:'Paiements',                     go:'purchases',  auto:true, pay:true, not:/\bfiches?\s+(?:p[ée]dagogiques?|de\s+(?!pr[êe]))|[ée]preuve|int[ée]gration|planification|statistique|liste\s+de/i, re:/(\bpa[yi]e[rsz]?\b|\bpaiements?\b|\bach[eè]te[rsz]?\b|\bachats?\b|r[ée]abonn|renouvel|\babonnement|m.abonner|passer\s+(?:à|a|au)\s+(?:premium|un\s+niveau)|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte)/i },
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
   { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
   { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(maternelle|grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|conte|dessin|eps|est|histoire|g[ée]ographie|morale|civisme))|fiche\b[^.!?]{0,40}\bmaternelle|fiche\s+(du\s+)?domaine\s*[1-5])/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
@@ -101,7 +110,7 @@ var FEATS = [
 ];
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
 
-var ACTION_RE = /(fais|fait|faire|pr[ée]par|g[ée]n[èe]r|cr[ée]e|cr[ée]er|donne|envoie|t[ée]l[ée]charg|je\s+veux|je\s+voudrais|j.aimerais|aide[- ]moi|besoin|il\s+me\s+faut|peux[- ]tu|pouvez|ouvre|imprim|monte|r[ée]dige)/i;
+var ACTION_RE = /(pa[yi]e|ach[eè]t|abonn|renouvel|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte|fais|fait|faire|pr[ée]par|g[ée]n[èe]r|cr[ée]e|cr[ée]er|donne|envoie|t[ée]l[ée]charg|je\s+veux|je\s+voudrais|j.aimerais|aide[- ]moi|besoin|il\s+me\s+faut|peux[- ]tu|pouvez|ouvre|imprim|monte|r[ée]dige)/i;
 var QUESTION_RE = /^(comment|o[uù]\s|pourquoi|quand|qu.est|c.est\s+quoi|combien\s+(co[ûu]te|de\s+prix)|quel|quelle|est-ce)/i;
 var ACCESS_RE = /(mes\s+acc[èe]s|acc[èe]s\s+(restants?|[ée]puis[ée]s?|disponibles?)|combien.*(reste|restant)|ce\s+qu.il\s+me\s+reste)/i;
 var CANCEL_RE = /^(annule|annuler|stop|laisse\s+tomber|quitter|arr[êe]te)/i;
@@ -169,7 +178,13 @@ var T = null;                      // tâche automatisée en cours { feat, i, ph
 var PDFS = {};                     // id -> { blob, filename } (en mémoire seulement)
 /* Prénom de l'enseignant connecté, précédé d'une espace (« Voilà Gautier, … »), ou vide. */
 function hi(){ try{ var n = (typeof fpbHelpFirstName === 'function') ? fpbHelpFirstName() : ''; return n ? ' ' + n : ''; }catch(e){ return ''; } }
-function say(text, extra){ fpbHelpPush('bot', text, extra); syncInput(); }
+/* Quand Mr KINVOS propose de créer un compte ou de renouveler ([[go:subscribe]]), il propose aussi de le faire lui-même. */
+function say(text, extra){
+  if(/\[\[go:subscribe\]\]/.test(text || '') && !(extra && extra.chips) && !(T && T.feat === 'paiement')){
+    extra = Object.assign({}, extra || {}, { chips:[ { l: logged() ? '💳 Renouveler / passer à Premium ici' : '👤 Créer mon compte ici', a:'pay:compte' } ] });
+  }
+  fpbHelpPush('bot', text, extra); syncInput();
+}
 function user(text){ fpbHelpPush('user', text); }
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
 function syncInput(){
@@ -1442,6 +1457,269 @@ async function generate(){
 }
 
 /* ------------------------------------------------------------------ */
+/* PAIEMENTS PAR MR KINVOS (10/12/2026)                                 */
+/* Création de compte, réabonnement / passage à Premium, fiches prêtes, résumés, ressources, démarches et cahier         */
+/* d'expression écrite : Mr KINVOS demande dans le chat ce que l'enseignant veut payer, récapitule le prix, puis lance    */
+/* EXACTEMENT le même paiement que l'écran habituel (même fonction, même serveur, même suivi « Achat en cours »).         */
+/* Rien n'est payé dans le chat : FedaPay s'ouvre comme d'habitude, puis l'application reprend (code, téléchargement).    */
+/* ------------------------------------------------------------------ */
+var PAY_CLASSES = [ { k:'maternelle', l:'Maternelle' }, { k:'ci-cp', l:'CI – CP' }, { k:'ce1-cm2', l:'CE1 – CM2' } ];
+function logged(){ try{ var s = getSession(); return !!(s && s.phone); }catch(e){ return false; } }
+function fmtF(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA'; }
+function payKindOf(q){
+  var t = norm(q);
+  if(/regroup/.test(t)) return 'regroup';
+  if(/papier|imprim|livr/.test(t)) return 'papier';
+  if(/fiches? pretes?/.test(t)) return 'ready';
+  if(/resume/.test(t)) return 'resumes';
+  if(/ressource/.test(t)) return 'ressources';
+  if(/demarche/.test(t)) return 'demarches';
+  if(/cahier|expression/.test(t)) return 'ee';
+  if(/compte|abonn|renouvel|premium|niveau|inscri|code d acces/.test(t)) return 'compte';
+  return '';
+}
+var PAY_LABELS = { compte:'de **ton compte**', ready:'de l’achat des **fiches prêtes**', resumes:'de l’achat des **résumés**', ressources:'de l’achat des **ressources**', demarches:'de l’achat des **démarches**', ee:'de l’achat du **cahier d’expression écrite**' };
+function payQuoiChips(){
+  var c = [];
+  if(logged()){ if(tiersEnabled) c.push({ l:'🔄 Réabonnement / passer à Premium', v:'compte' }); }
+  else c.push({ l:'👤 Créer mon compte', v:'compte' });
+  try{ if(fichePreteVisible()) c.push({ l:'📦 Fiches prêtes', v:'ready' }); }catch(e){}
+  c.push({ l:'📝 Résumés', v:'resumes' }, { l:'📚 Ressources', v:'ressources' }, { l:'📄 Toutes les démarches', v:'demarches' }, { l:'📓 Cahier d’expression écrite', v:'ee' });
+  try{ if(fichePreteVisible()) c.push({ l:'🧩 Regrouper quelques fiches prêtes', v:'regroup' }); }catch(e){}
+  c.push({ l:'🖨️ Fiches en version papier', v:'papier' });
+  return c;
+}
+function payIs(k){ return !!(T && T.data && T.data.quoi === k); }
+/* Types de compte proposés : Premium gratuit (nouveau compte seulement) + Premium payants (prix réglés par l'admin). */
+function payTypes(){
+  var out = [];
+  if(!logged()) out.push({ v:'gratuit:0', l:accountTypeName('gratuit', 0) + ' — gratuit' });
+  PLANS.forEach(function(p, i){
+    if(p.tier !== 'premium') return;
+    var offert = currentPromo && currentPromo.active && currentPromo.freePlanIndex === i;
+    out.push({ v:'premium:' + p.days, l:accountTypeName('premium', p.days) + ' — ' + (offert ? 'offert' : p.price) });
+  });
+  return out;
+}
+function payPlanIndex(d){ var p = String(d.type || '').split(':'); return PLANS.findIndex(function(pl){ return pl.tier === p[0] && pl.days === Number(p[1]); }); }
+function readyKeys(classe){ try{ return Object.keys(readyMatieresForClasse(classe) || {}); }catch(e){ return []; } }
+function readyMatLabel(classe, k){ var m = (readyMatieresForClasse(classe) || {})[k]; return (m && m.matiereLabel) || k; }
+function readyWordOk(classe, key){ try{ return !!readyWordForMatiere(classe, key); }catch(e){ return false; } }
+function readyPriceOf(d){
+  if(d.rquoi === '*') return readyClassePriceLabel(d.rformat === 'word' ? 'word' : 'pdf');
+  try{ return readyFichePriceLabel(d.rclasse, d.rquoi); }catch(e){ return ''; }
+}
+function resumePriceOf(tier){ return tier === 'all' ? RESUME_ALL_BUNDLE_PRICE_LABEL : tier === 'classe' ? RESUME_CLASSE_BUNDLE_PRICE_LABEL : RESUME_BUNDLE_PRICE_LABEL; }
+function digitsOk(q){ var d = String(q || '').replace(/\D/g, ''); return d.length >= 8 ? d : null; }
+function textOk(q){ var t = clean(q); return t.length >= 2 ? t.slice(0, 60) : null; }
+
+AUTO.paiement = {
+  gated:false, kind:'paiement', label:'ton paiement', generic:true,
+  ready: function(){ return typeof PLANS !== 'undefined' && typeof payAutomatically === 'function'; },
+  intro: '',
+  init: function(t, q){
+    var k = payKindOf(q || '');
+    if(k){ t.data.quoi = k; t.pre.quoi = true; }
+    try{ var p = getProfile() || {}; if(p.nom) t.data.nom = p.nom; if(p.prenom) t.data.prenom = p.prenom; if(p.telephone) t.data.tel = p.telephone; }catch(e){}
+    try{ var ph = localStorage.getItem('fpb_payer_phone'); if(ph) t.data.payeur = ph; }catch(e){}
+    var nm = accountName(); if(!nm){ try{ nm = clean(readyTeacherName || ''); }catch(e){} } if(nm) t.data.rnom = nm;
+  },
+  steps: [
+    { k:'quoi', q:'Que veux-tu payer ? Choisis ci-dessous.',
+      noMatch:'Je n’ai pas compris ce que tu veux payer. Choisis ci-dessous.',
+      chipsFn: function(){ return payQuoiChips(); },
+      resolve: function(q){ var t = norm(q), ex = payQuoiChips().filter(function(c){ return c.v === t; })[0]; return ex ? ex.v : (payKindOf(q) || null); } },
+    /* ---- Compte : création, réabonnement, passage à Premium ---- */
+    { k:'type', skip: function(){ return !payIs('compte') || !tiersEnabled; },
+      pre: function(){ return Promise.all([ fetchPlans(), fetchPromo() ].map(function(p){ return Promise.resolve(p).catch(function(){}); })); },
+      qFn: function(){ return logged() ? 'Quel abonnement veux-tu ? (il prolonge ou remplace ton compte actuel)' : 'Quel **type de compte** veux-tu ?'; },
+      noMatch:'Choisis un type de compte ci-dessous.',
+      chipsFn: function(){ return payTypes().map(function(o){ return { l:o.l, v:o.v }; }); },
+      resolve: function(q){
+        var t = norm(q), ts = payTypes(), ex = ts.filter(function(o){ return o.v === String(q).trim(); })[0]; if(ex) return ex.v;
+        if(/gratuit/.test(t) && !logged()) return 'gratuit:0';
+        var m = /\b(1|3|9|un|trois|neuf)\b\s*mois/.exec(t); if(m){ var d = { '1':30, un:30, '3':90, trois:90, '9':270, neuf:270 }[m[1]]; var o = ts.filter(function(x){ return x.v === 'premium:' + d; })[0]; if(o) return o.v; }
+        return null; } },
+    { k:'cclasse', skip: function(){ return !payIs('compte') || logged(); }, q:'Pour quelle **classe** est ton compte ?',
+      noMatch:'Choisis la classe ci-dessous.',
+      chipsFn: function(){ return PAY_CLASSES.map(function(c){ return { l:c.l, v:c.k }; }); },
+      resolve: function(q){ var t = norm(q); if(/mater/.test(t)) return 'maternelle'; if(/ci|cp/.test(t) && !/ce|cm/.test(t)) return 'ci-cp'; if(/ce|cm/.test(t)) return 'ce1-cm2'; return null; } },
+    { k:'nom', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **nom** de famille ?', err: function(){ return 'Écris ton nom de famille.'; }, parse: textOk },
+    { k:'prenom', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **prénom** ?', err: function(){ return 'Écris ton prénom.'; }, parse: textOk },
+    { k:'tel', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **numéro de téléphone** (il servira à te connecter, exemple : 0166181906) ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk },
+    /* ---- Fiches prêtes ---- */
+    { k:'rclasse', skip: function(){ return !payIs('ready'); }, q:'Pour quelle **classe** sont les fiches prêtes ?',
+      pre: function(){ return Promise.all([ loadReadyFichesData(), loadReadyPrices(), loadReadyDocxList() ].map(function(p){ return Promise.resolve(p).catch(function(){}); })); },
+      noMatch:'Choisis la classe ci-dessous.',
+      chipsFn: function(){ return READY_CLASSES.filter(function(c){ return readyKeys(c.key).length; }).map(function(c){ return { l:c.label, v:c.key }; }); },
+      resolve: function(q){ var t = norm(q), ex = READY_CLASSES.filter(function(c){ return norm(c.key) === t || norm(c.label) === t; })[0]; return (ex && readyKeys(ex.key).length) ? ex.key : null; } },
+    { k:'rquoi', skip: function(){ return !payIs('ready'); }, q:'Toute la classe ou une seule matière ?',
+      noMatch:'Je n’ai pas trouvé cette matière. Choisis ci-dessous.',
+      chipsFn: function(q){
+        var c = T.data.rclasse, ks = readyKeys(c);
+        if(q) ks = ranked(ks, q, function(k){ return readyMatLabel(c, k); });
+        return (q ? [] : [ { l:'Toute la classe ' + c + ' — ' + readyClassePriceLabel('pdf'), v:'*' } ]).concat(ks.slice(0, 18).map(function(k){ return { l:readyMatLabel(c, k) + ' — ' + readyFichePriceLabel(c, k), v:'k:' + k }; })); },
+      resolve: function(q){
+        var c = T.data.rclasse, ks = readyKeys(c), s = String(q || '').trim(), t = norm(q);
+        if(s === '*' || /^toute/.test(t)) return '*';
+        var m = /^k:(.+)$/.exec(s); if(m) return ks.indexOf(m[1]) >= 0 ? m[1] : null;
+        var ex = ks.filter(function(k){ return norm(readyMatLabel(c, k)) === t; })[0]; if(ex) return ex;
+        var r = ranked(ks, q, function(k){ return readyMatLabel(c, k); }); return r.length === 1 ? r[0] : null; } },
+    { k:'rformat', skip: function(){ return !payIs('ready') || !readyWordOk(T.data.rclasse, T.data.rquoi); }, q:'Dans quel **format** ?',
+      noMatch:'Choisis PDF ou Word.',
+      chipsFn: function(){ var all = T.data.rquoi === '*'; return [ { l:'PDF' + (all ? ' — ' + readyClassePriceLabel('pdf') : ''), v:'pdf' }, { l:'Word (.docx)' + (all ? ' — ' + readyClassePriceLabel('word') : ''), v:'word' } ]; },
+      resolve: function(q){ var t = norm(q); return /word|docx/.test(t) ? 'word' : /pdf/.test(t) ? 'pdf' : null; } },
+    { k:'rnom', skip: function(){ return !payIs('ready'); }, q:'Quel **nom** écrire sur les fiches (« Par : » et filigrane) ?', err: function(){ return 'Le nom est obligatoire : il est écrit sur chaque fiche.'; }, parse: function(q){ var t = clean(q); return t.length >= 3 ? t.slice(0, 80) : null; } },
+    /* ---- Résumés ---- */
+    { k:'ztier', skip: function(){ return !payIs('resumes'); }, q:'Quel achat de résumés ?',
+      pre: function(){ return ensureResumesLoaded(); },
+      noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ return [ { l:'Une matière — ' + RESUME_BUNDLE_PRICE_LABEL, v:'matiere' }, { l:'Toute une classe — ' + RESUME_CLASSE_BUNDLE_PRICE_LABEL, v:'classe' }, { l:'Toutes les classes (CI → CM2) — ' + RESUME_ALL_BUNDLE_PRICE_LABEL, v:'all' } ]; },
+      resolve: function(q){ var t = norm(q); if(/^all$|toutes les classes|ci cm2/.test(t)) return 'all'; if(/classe/.test(t)) return 'classe'; if(/matiere/.test(t)) return 'matiere'; if(/tout/.test(t)) return 'all'; return null; } },
+    { k:'zclasse', skip: function(){ return !payIs('resumes') || T.data.ztier === 'all'; }, q:'Pour quelle **classe** ?', choices:CLASSES },
+    { k:'zmatiere', skip: function(){ return !payIs('resumes') || T.data.ztier !== 'matiere'; }, q:'Quelle **matière** ?',
+      noMatch:'Je n’ai pas trouvé cette matière dans les résumés de cette classe. Choisis ci-dessous.',
+      chipsFn: function(q){ var seen = {}, ms = []; resumesOf(T.data.zclasse).forEach(function(r){ if(!seen[r.matiere]){ seen[r.matiere] = 1; ms.push(r.matiere); } }); if(q) ms = ranked(ms, q, function(x){ return x; }); return ms.slice(0, 20).map(function(m){ return { l:m, v:m }; }); },
+      resolve: function(q){ var seen = {}, ms = []; resumesOf(T.data.zclasse).forEach(function(r){ if(!seen[r.matiere]){ seen[r.matiere] = 1; ms.push(r.matiere); } });
+        var t = norm(q), ex = ms.filter(function(m){ return norm(m) === t; })[0]; if(ex) return ex; var c = ranked(ms, q, function(x){ return x; }); return c.length === 1 ? c[0] : null; } },
+    /* ---- Ressources ---- */
+    { k:'group', skip: function(){ return !payIs('ressources'); }, q:'Quel **type de ressource** ?',
+      noMatch:'Je n’ai pas trouvé ce type de ressource. Choisis-en un ci-dessous.',
+      pre: function(){ return (typeof loadCustomResources === 'function') ? loadCustomResources() : true; },
+      chipsFn: function(){ return resGroups().map(function(g){ return { l:g.label, v:g.label }; }); },
+      resolve: function(q){ var gs = resGroups(), t = norm(q), ex = gs.filter(function(g){ return norm(g.label) === t || g.key === t; })[0]; if(ex) return ex.key; var c = ranked(gs, q, function(g){ return g.label; }); return c.length === 1 ? c[0].key : null; } },
+    { k:'rscope', skip: function(){ return !payIs('ressources'); }, q:'Un seul document ou tous les niveaux ?',
+      noMatch:'Choisis ci-dessous.',
+      chipsFn: function(){ var g = (window.RESOURCE_GROUPS || {})[T.data.group] || {}; return [ { l:'Un seul document — ' + RESOURCE_PRICE_LABEL_ONE, v:'resource' }, { l:'Tous les niveaux' + (g.label ? ' : ' + g.label : '') + ' — ' + RESOURCE_PRICE_LABEL_GROUP, v:'group' } ]; },
+      resolve: function(q){ var t = norm(q); return /^group$|tous|niveaux/.test(t) ? 'group' : /^resource$|seul|un document|document/.test(t) ? 'resource' : null; } },
+    { k:'res', skip: function(){ return !payIs('ressources'); },
+      qFn: function(){ return T.data.rscope === 'group' ? 'Touche un des documents du groupe (le paiement couvrira tous les niveaux).' : 'Quel **document** ? Touche-le ci-dessous ou écris quelques mots.'; },
+      noMatch:'Je n’ai pas trouvé ce document. Touche un titre ci-dessous.',
+      chipsFn: function(q){ var l = resItems(T.data.group); if(q) l = ranked(l, q, resLabel); return l.slice(0, 16).map(function(r){ return { l:resLabel(r), v:'id:' + r.id }; }); },
+      resolve: function(q){ var l = resItems(T.data.group), m = /^id:(.+)$/.exec(String(q || '').trim());
+        if(m){ var h = l.filter(function(r){ return r.id === m[1]; })[0]; return h ? h.id : null; }
+        var t = norm(q), ex = l.filter(function(r){ return norm(resLabel(r)) === t; })[0]; if(ex) return ex.id; var c = ranked(l, q, resLabel); return c.length === 1 ? c[0].id : null; } },
+    /* ---- Cahier d'expression écrite ---- */
+    { k:'eclasse', skip: function(){ return !payIs('ee'); }, q:'Pour quelle **classe** est le cahier ?', choices:CLASSES_EE },
+    /* ---- Numéro Mobile Money (visiteur sans compte) ---- */
+    { k:'payeur', skip: function(){ return logged() || !(payIs('resumes') || payIs('ressources') || payIs('demarches') || payIs('ee')); },
+      q:'Ton **numéro Mobile Money** pour le paiement (exemple : 0166181906) ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk }
+  ],
+  recap: function(){
+    var d = T.data, L = [], btn = '💳 Payer maintenant';
+    if(d.quoi === 'compte'){
+      var gr = !tiersEnabled || String(d.type).indexOf('gratuit') === 0, pi = payPlanIndex(d), pl = PLANS[pi];
+      var offert = !gr && currentPromo && currentPromo.active && currentPromo.freePlanIndex === pi;
+      L.push('• ' + (logged() ? 'Abonnement' : 'Compte') + ' : **' + (gr ? (tiersEnabled ? accountTypeName('gratuit', 0) : 'Mon compte') : accountTypeName('premium', pl ? pl.days : 0)) + '**');
+      L.push('• Prix : **' + (gr ? 'gratuit' : offert ? 'offert (promotion)' : (pl ? pl.price : '')) + '**');
+      if(!logged()){ var cl = PAY_CLASSES.filter(function(c){ return c.k === d.cclasse; })[0]; L.push('• Classe : **' + (cl ? cl.l : '') + '**', '• Nom : **' + d.nom + '**', '• Prénom : **' + d.prenom + '**', '• Téléphone : **' + d.tel + '**'); }
+      if(gr || offert) btn = '✅ Créer mon compte';
+    } else if(d.quoi === 'ready'){
+      L.push('• Fiches prêtes : **' + (d.rquoi === '*' ? 'toute la classe ' + d.rclasse : readyMatLabel(d.rclasse, d.rquoi) + ' — ' + d.rclasse) + '**');
+      if(d.rformat) L.push('• Format : **' + (d.rformat === 'word' ? 'Word (.docx)' : 'PDF') + '**');
+      L.push('• Nom sur les fiches : **' + d.rnom + '**', '• Prix : **' + readyPriceOf(d) + '**');
+    } else if(d.quoi === 'resumes'){
+      L.push('• Résumés : **' + (d.ztier === 'all' ? 'toutes les classes (CI → CM2)' : d.ztier === 'classe' ? 'toute la classe ' + d.zclasse : d.zmatiere + ' — ' + d.zclasse) + '**', '• Prix : **' + resumePriceOf(d.ztier) + '**');
+    } else if(d.quoi === 'ressources'){
+      var r = getResourcesCatalog().filter(function(x){ return x.id === d.res; })[0], g = (window.RESOURCE_GROUPS || {})[d.group] || {};
+      L.push('• Ressource : **' + (d.rscope === 'group' ? (g.label || 'ressources') + ' — tous les niveaux' : (r ? resLabel(r) : d.res)) + '**', '• Prix : **' + (d.rscope === 'group' ? RESOURCE_PRICE_LABEL_GROUP : RESOURCE_PRICE_LABEL_ONE) + '**');
+    } else if(d.quoi === 'demarches'){
+      L.push('• **Toutes les démarches** (page de garde et nom de l’enseignant)', '• Prix : **' + DEM_ALL_PRICE_LABEL + '**, une seule fois');
+    } else if(d.quoi === 'ee'){
+      L.push('• Cahier d’expression écrite : **liste complète de la classe ' + d.eclasse + '**', '• Prix : **' + EE_LIST_PRICE_LABEL + '**, une seule fois');
+    }
+    if(d.payeur && L.length && !logged() && d.quoi !== 'compte' && d.quoi !== 'ready') L.push('• Numéro Mobile Money : **' + d.payeur + '**');
+    say('Voici ce que tu veux payer :\n' + L.join('\n') + '\n\n' + (btn === '💳 Payer maintenant' ? 'Je t’ouvre ensuite la page de paiement sécurisée **FedaPay** (Mobile Money). Après le paiement, l’application reprend toute seule.' : 'Ton code d’accès sera créé tout de suite.'),
+      { chips:[ { l:btn, a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var d = T.data;
+    /* Lance le paiement habituel : la fenêtre d'aide se ferme pour laisser voir l'écran « Achat en cours » / FedaPay. */
+    function launch(msg, fn, link){
+      busy(false); T = null; syncInput();
+      say(msg + (link === false ? '' : '\n[[go:purchases]]'));
+      setTimeout(function(){ try{ fpbHelpClose(); }catch(e){} try{ fn(); }catch(e){ console.error(e); } }, 250);
+    }
+    function done(msg, extra){ busy(false); T = null; syncInput(); say(msg, extra); }
+    if(d.payeur && !logged()){ try{ localStorage.setItem('fpb_payer_phone', d.payeur); }catch(e){} window.__fpbPayerPhone = d.payeur; }
+
+    if(d.quoi === 'compte'){
+      var se = getSession(), p = getProfile() || {};
+      if(se && se.phone){
+        p.nom = p.nom || se.nom || ''; p.prenom = p.prenom || se.prenom || ''; p.telephone = se.phone;
+        selectedClasse = PAY_CLASSES.some(function(c){ return c.k === se.classe; }) ? se.classe : (selectedClasse || getPendingClasse() || 'ce1-cm2');
+      } else {
+        p.nom = d.nom; p.prenom = d.prenom; p.telephone = d.tel; selectedClasse = d.cclasse;
+      }
+      saveProfile(p);
+      var gr = !tiersEnabled || String(d.type).indexOf('gratuit') === 0;
+      if(gr && se){ done('Ton compte est déjà créé : il n’y a rien à payer. Tu peux voir tes accès ici.\n[[go:access]]'); return; }
+      var pi = gr ? -1 : payPlanIndex(d), pl = PLANS[pi];
+      if(!gr && !pl){ done('Je ne retrouve pas cette formule. Recommence, ou ouvre l’écran des comptes.\n[[go:subscribe]]'); return; }
+      selectedPlanTier = gr ? 'gratuit' : 'premium';
+      if(pl) selectedPlanDays = pl.days;
+      var offert = !gr && currentPromo && currentPromo.active && currentPromo.freePlanIndex === pi;
+      if(!gr && !offert && !AUTO_PAY_ENABLED){ done('Le paiement automatique est momentanément fermé. Je t’ouvre l’écran des comptes pour payer autrement.\n[[go:subscribe]]\n[[go:whatsapp]]'); return; }
+      var msg = gr || offert
+        ? 'C’est parti' + hi() + ' : je crée ton compte. Une vérification par code peut t’être demandée (email ou WhatsApp). Ton **code d’accès** s’affichera ensuite : note-le bien.'
+        : 'C’est parti' + hi() + ' : je t’ouvre le paiement de **' + accountTypeName('premium', pl.days) + '** (' + pl.price + ').' + (se ? '' : ' Une vérification par code peut t’être demandée avant le paiement.') + ' Une fois payé, ton **code d’accès** s’affiche' + (se ? ' et ton compte est mis à jour.' : ' : note-le bien.');
+      launch(msg, function(){ state = { view:'subscribe' }; render(); if(gr) registerFree(); else if(offert) claimFreePlan(); else payAutomatically(); }, false);
+      return;
+    }
+    if(d.quoi === 'ready'){
+      if(d.rquoi !== '*'){ var fr = false; try{ fr = readyFicheIsFree(d.rclasse, d.rquoi); }catch(e){} if(fr){ done('Bonne nouvelle : cette matière est **gratuite** pour le moment, il n’y a rien à payer. Ouvre les fiches prêtes pour la télécharger.\n[[go:ready]]'); return; } }
+      try{ readyTeacherName = d.rnom; }catch(e){}
+      if(d.rformat){ try{ readyFormat = d.rformat; localStorage.setItem('fpb_ready_format', d.rformat); }catch(e){} }
+      try{ readyClasseSel = d.rclasse; readyMatiereSel = d.rquoi; }catch(e){}
+      launch('C’est parti' + hi() + ' : je t’ouvre le paiement des fiches prêtes (' + readyPriceOf(d) + '). Après le paiement, reviens sur l’application : le bouton **Télécharger** apparaît (aussi dans **Mes achats**).',
+        function(){ startReadyFichePurchase(d.rclasse, d.rquoi, d.rquoi === '*' ? 'classe' : 'matiere'); });
+      return;
+    }
+    if(d.quoi === 'resumes'){
+      var bought = false;
+      try{ bought = d.ztier === 'all' ? hasAllPurchased() : d.ztier === 'classe' ? hasClassePurchased(d.zclasse) : hasMatierePurchased(d.zclasse, d.zmatiere); }catch(e){}
+      if(bought){ done('Tu as déjà accès à ces résumés : il n’y a rien à payer. Veux-tu que je t’en télécharge un ?', { chips:[ { l:'📝 Télécharger un résumé', a:'again:resumesDl' } ] }); return; }
+      launch('C’est parti' + hi() + ' : je t’ouvre le paiement des résumés (' + resumePriceOf(d.ztier) + '). Après le paiement, l’application revient ici et le téléchargement démarre tout seul.',
+        function(){ startResumeBundlePurchase(d.ztier === 'all' ? null : d.zclasse, d.ztier === 'matiere' ? d.zmatiere : null, d.ztier); });
+      return;
+    }
+    if(d.quoi === 'ressources'){
+      launch('C’est parti' + hi() + ' : je t’ouvre le paiement de la ressource (' + (d.rscope === 'group' ? RESOURCE_PRICE_LABEL_GROUP : RESOURCE_PRICE_LABEL_ONE) + '). Après le paiement, le téléchargement démarre tout seul.',
+        function(){ buyResource(d.res, d.rscope === 'group' ? 'group' : 'resource'); });
+      return;
+    }
+    if(d.quoi === 'demarches'){
+      var un = false; try{ un = (typeof demTierUnlimited === 'function' && demTierUnlimited()) || isOwnerAccount(); }catch(e){}
+      if(un){ done('Ton compte permet déjà de télécharger toutes les démarches : il n’y a rien à payer.', { chips:[ { l:'📄 Télécharger une démarche', a:'again:demarchesDl' } ] }); return; }
+      launch('C’est parti' + hi() + ' : je t’ouvre le paiement de toutes les démarches (' + DEM_ALL_PRICE_LABEL + ').', function(){ buyDemarches('all'); });
+      return;
+    }
+    if(d.quoi === 'ee'){
+      launch('C’est parti' + hi() + ' : je t’ouvre le paiement du cahier d’expression écrite de **' + d.eclasse + '** (' + EE_LIST_PRICE_LABEL + '). Une fois payé, redemande-moi « Fais mon cahier d’expression écrite » : l’accès sera reconnu.',
+        function(){ buyCahierEE(d.eclasse); });
+      return;
+    }
+    done('Je n’ai pas compris ce que tu veux payer. Recommence.');
+  }
+};
+/* Point d'entrée des paiements (demande écrite, menu, ou bouton « Payer avec Mr KINVOS »). */
+function startPay(kind, rawQ){
+  var A = AUTO.paiement;
+  if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  T = { feat:'paiement', i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  try{ A.init(T, rawQ || ''); }catch(e){ console.error(e); }
+  if(kind){ T.data.quoi = kind; T.pre.quoi = true; }
+  var k = T.data.quoi;
+  if(k === 'regroup'){ T = null; syncInput(); say('Pour regrouper quelques fiches prêtes dans un seul PDF, ouvre **Fiches prêtes** puis **Regrouper quelques fiches** : tu coches les titres et le prix s’affiche (325 FCFA par lot de 25 fiches). Le paiement se fait à la fin de ce choix.\n[[go:ready]]'); return; }
+  if(k === 'papier'){ T = null; syncInput(); say('La commande des fiches en **version papier** se fait dans son formulaire (classe, matières, ram blanc ou couleur, livraison, paiement partiel ou total).\n[[go:paper]]'); return; }
+  if(k === 'compte' && logged() && !tiersEnabled){ T = null; syncInput(); say('Ton compte est déjà actif et il n’y a pas d’abonnement à payer pour le moment.\n[[go:access]]'); return; }
+  if(k === 'ready'){ try{ if(!fichePreteVisible()){ T = null; syncInput(); say('Les fiches prêtes ne sont pas disponibles pour le moment.'); return; } }catch(e){} }
+  say('D’accord' + hi() + ', je m’occupe ' + (k === 'compte' && logged() ? 'de **ton réabonnement**' : (PAY_LABELS[k] || 'de ton paiement')) + '. Je te pose quelques questions, je te montre le prix, puis j’ouvre le paiement sécurisé (FedaPay, Mobile Money).');
+  var st0 = A.steps; while(T.i < st0.length && stepSkipped(st0[T.i])) T.i++;
+  if(T.i >= st0.length){ T.phase = 'recap'; recap(); } else askStep();
+}
+
+/* ------------------------------------------------------------------ */
 /* Demandes                                                             */
 /* ------------------------------------------------------------------ */
 async function showAccesses(){
@@ -1460,6 +1738,7 @@ async function showAccesses(){
   say('Voici l’état de tes accès :\n' + lines.join('\n') + '\n[[go:access]]');
 }
 async function runFeature(f, preList, rawQ){
+  if(f.pay){ startPay(null, rawQ); return; }   // paiements : pas de vérification d'accès (création de compte possible sans connexion)
   if(f.key === 'assiste') f = featByKey('fiches');   // « Mode Assisté » = rédaction de fiche par Mr KINVOS
   busy(true);
   var a;
@@ -1510,6 +1789,7 @@ function runAction(a){
   if(a === 'again'){ runFeature(featByKey('listeAlpha')); return; }
   if(a === 'again-fiche'){ runFeature(featByKey('fiches')); return; }
   if(a.indexOf('again:') === 0){ var af = featByKey(a.slice(6)); if(af) runFeature(af); return; }
+  if(a.indexOf('pay:') === 0){ startPay(a.slice(4) || null, ''); return; }
   if(!T) return;
   if(a.indexOf('resume:') === 0){ var rid = a.slice(7); T.resumeDone = true; if(rid !== 'none'){ T.resumeId = rid; } generate(); return; }
   if(a === 'keep'){ var al = availableList(); if(al.length) useList(al); }
@@ -1640,7 +1920,7 @@ window.MKT = {
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
       if(detectFeature(q) || ACCESS_RE.test(q)) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
-      else { user(q); say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+      else { user(q); if(T.feat === 'paiement'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     if(T){
       var isList = isListStep(), isText = isTextStep(), isTitle = !!(T.phase === 'ask' && T.feat === 'fiches' && curStep().k === 'titre');

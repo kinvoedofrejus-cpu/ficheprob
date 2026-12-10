@@ -1,3 +1,16 @@
+MISE A JOUR FICHEPROBOT (10/12/2026) - Paiements par Mr KINVOS
+  Mr KINVOS prend maintenant en charge les paiements, dans le chat :
+  - Compte : creation (Premium gratuit ou Premium 1, 3, 9 mois : classe, nom, prenom, telephone demandes dans le chat), reabonnement et passage a
+    Premium pour un compte connecte. Meme parcours que l'ecran « Creer mon compte » (verification par code, FedaPay, code d'acces affiche).
+  - Achats : fiches pretes (toute la classe ou une matiere, PDF ou Word, nom sur les fiches), resumes (matiere, classe, toutes les classes),
+    ressources (un document ou tous les niveaux), toutes les demarches, cahier d'expression ecrite (liste complete d'une classe).
+  - Mr KINVOS montre le recapitulatif et le prix, puis lance la MEME fonction de paiement que l'ecran habituel : rien ne change cote serveur.
+  - Sans compte, le numero Mobile Money est demande dans le chat (plus de fenetre « numero » en plus).
+  - Regrouper quelques fiches / version papier : Mr KINVOS explique et ouvre l'ecran.
+  - Nouveau bouton « Payer (compte, achats) » dans le menu de Mr KINVOS ; quand un acces est epuise, bouton « Renouveler / passer a Premium ici ».
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v187), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (09/12/2026) - Corrections de l'aide de Mr KINVOS
   Base d'aide (functions/api/_support-kb.js) : liste de la classe, planification et point d'execution reprennent ecole, circonscription, classe et
   directeur du PROFIL (ils ne sont plus decrits comme demandes dans le chat). Commentaire d'en-tete de mr-kinvos-taches.js : classes des fiches a jour.
