@@ -7794,8 +7794,21 @@ function mpSel(w, k){ const p = mpLoad(); p.sel[w] = p.sel[w] || {}; return (p.s
 function mpApplySeq(w, k){
   const sj = MP_SUBJ.find(x => x.k === k), sel = mpSel(w, k), p = mpLoad(), all = mpEntries(k);
   sj.rows.forEach(r => {
-    p.cells[r + '|' + w] = all.filter(e => e.row === r && sel.ids.indexOf(e.id) >= 0).map(e => e.t).join('\n');
+    p.cells[r + '|' + w] = all.filter(e => e.row === r && sel.ids.indexOf(e.id) >= 0).map(e => { const tg = mpLevelTag(sj, e); return tg ? tg + ' : ' + e.t : e.t; }).join('\n');
   });
+}
+/* Niveau d'une séquence, écrit devant son titre dans la planification : « D1SA1 : titre » (maths), « SA3 : titre » (EST, EPS, ES, EA).
+   Maths : dossier (et SA quand le projet la donne) ; autres matières : numéro de SA. Pas de niveau connu = pas de préfixe. */
+function mpLevelTag(sj, e){
+  try{
+    if(sj.k === 'math'){
+      if(e.gs && e.gs[0]){ const m = String(e.gs[0]).match(/D\s*\d+/); return m ? m[0].replace(/\s/g, '') : ''; }
+      const out = []; (e.sa || []).forEach(x => { const v = String(x).replace(/\s*·\s*/g, ''); if(out.indexOf(v) < 0) out.push(v); });
+      return out.join('+');
+    }
+    const g = String((e.gs && e.gs[0]) || ''), m = g.match(/SA\s*\d+/);
+    return m ? m[0].replace(/\s/g, '') : '';
+  }catch(_){ return ''; }
 }
 function mpMulti(k){ return ['CE1','CM1','CM2'].indexOf(mpLoad().cours) >= 0 && k === 'ea'; }
 function mpSetGroup(k, g){ const s = mpSel(mpWeek, k); s.g = g; if(!mpMulti(k)) s.ids = []; mpApplySeq(mpWeek, k); mpSave(); renderMonthlyPlan(true); }
@@ -7930,10 +7943,31 @@ function renderMonthlyPlan(keep){
 
 /* Page A4 paysage (styles en ligne : le rendu ne dépend pas des feuilles de style de l'appli). Une colonne par semaine du mois choisi. */
 const MP_COLORS = { 'FRANÇAIS':['#1D4ED8','#EAF1FF'], 'MATH':['#C2410C','#FFF1E8'], 'EST':['#15803D','#E9F8EF'], 'EA':['#7E22CE','#F5ECFF'], 'ES':['#0E7490','#E5F6FA'], 'EPS':['#B91C1C','#FDECEC'] };
+/* Titres abrégés dans le PDF seulement (les textes enregistrés ne changent pas) : plus court = plus gros caractères. */
+const MP_ABBR = [
+  [/Évaluation des apprentissages/gi,'Évaluation'], [/Consolidation, enrichissement, réinvestissement/gi,'Consol., enrich., réinvest.'],
+  [/Consolidation/gi,'Consol.'], [/Évaluation/g,'Éval.'], [/évaluation/g,'éval.'], [/Introduction/g,'Intro.'], [/Identification/g,'Identif.'],
+  [/Construction/g,'Constr.'], [/Description/g,'Descr.'], [/Communication orale/g,'Comm. orale'], [/Expression écrite/g,'Expr. écrite'],
+  [/Expression orale/g,'Expr. orale'], [/Vocabulaire thématique/g,'Vocab. thém.'], [/Vocabulaire fonctionnel/g,'Vocab. fonct.'],
+  [/Vocabulaire/g,'Vocab.'], [/Grammaire/g,'Gram.'], [/Orthographe/g,'Orth.'], [/Conjugaison/g,'Conj.'], [/Lecture oralisée/g,'Lect. oralisée'],
+  [/Lecture silencieuse/g,'Lect. silencieuse'], [/Mathématiques/g,'Maths'], [/Multiplication/g,'Multipl.'], [/Soustraction/g,'Soustr.'],
+  [/Addition/g,'Add.'], [/Numération/g,'Numér.'], [/Géométrie/g,'Géom.'], [/Retour et projection/g,'Retour/projection'],
+  [/réinvestissement/g,'réinvest.'], [/enrichissement/g,'enrich.'], [/apprentissages/g,'apprent.'], [/Dossier (\d+)/g,'D$1'],
+  [/exercices?/gi, m => /^E/.test(m) ? (/s$/i.test(m) ? 'Exos' : 'Exo') : (/s$/i.test(m) ? 'exos' : 'exo')],
+  [/environ/g,'env.'], [/ approximativement/g,' approx.'], [/\s{2,}/g,' '], [/(?<!\.)\.\.(?!\.)/g,'.']
+];
+function mpAbbr(t){ let x = String(t == null ? '' : t); MP_ABBR.forEach(r => { x = x.replace(r[0], r[1]); }); return x; }
+/* « D1SA1 : titre » → niveau en gras foncé + titre abrégé */
+function mpFmtLine(line, bullet){
+  const raw = String(line || '').trim(); if(!raw) return '';
+  const m = raw.match(/^((?:D\d+)?(?:SA\d+)?(?:\+(?:D\d+)?(?:SA\d+)?)*)\s:\s(.+)$/);
+  const tag = m && m[1] ? m[1] : '', title = mpAbbr(m && m[1] ? m[2] : raw);
+  return (tag ? `<span style="font-weight:900; color:#B91C1C;">${escapeHtml(tag)}</span><span style="font-weight:900;"> : </span>` : '') + escapeHtml(title);
+}
 function mpBuildPdfElement(p, W, K){
   W = W || 1080; K = K || 1;
   const s = v => +(v * K).toFixed(2);
-  const e = escapeHtml, weeks = mpSlots(p.yr, p.mi), LINE = '1px solid #B8C2D6';
+  const e = escapeHtml, weeks = mpSlots(p.yr, p.mi), LINE = '1px solid #7C89A3';
   const LW = 26, LBL = 104;
   let body = '';
   MP_GROUPS.forEach(g => {
@@ -7947,9 +7981,9 @@ function mpBuildPdfElement(p, W, K){
         if(r.bullets){   /* Mathématiques : un titre de séquence par ligne, précédé d'une puce */
           ws = 'normal';
           inner = raw.split('\n').map(x => x.replace(/^\s*[•·*–-]\s*/, '').trim()).filter(Boolean)
-            .map(x => `<div style="padding-left:${s(10)}px; text-indent:-${s(10)}px; margin-bottom:${s(3)}px;">•&nbsp;${e(x)}</div>`).join('');
-        } else inner = e(raw);
-        return `<td style="border:${LINE}; padding:${s(4)}px ${s(6)}px; vertical-align:top; font-size:${s(10.5)}px; line-height:1.28; white-space:${ws}; word-break:break-word; overflow-wrap:anywhere; color:#1F2937; background:${tint}; box-sizing:border-box; overflow:hidden;">${inner}</td>`;
+            .map(x => `<div style="padding-left:${s(10)}px; text-indent:-${s(10)}px; margin-bottom:${s(3)}px;">•&nbsp;${mpFmtLine(x)}</div>`).join('');
+        } else inner = raw.split('\n').map(x => mpFmtLine(x)).join('\n');
+        return `<td style="border:${LINE}; padding:${s(4)}px ${s(6)}px; vertical-align:top; font-size:${s(11)}px; font-weight:700; -webkit-text-stroke:${s(0.35)}px #0B1220; line-height:1.28; white-space:${ws}; word-break:break-word; overflow-wrap:anywhere; color:#0B1220; background:${tint}; box-sizing:border-box; overflow:hidden;">${inner}</td>`;
       }).join('');
       let tr = '<tr>';
       if(g.flat){
@@ -7958,16 +7992,16 @@ function mpBuildPdfElement(p, W, K){
         if(i === 0){
           tr += `<td rowspan="${rowsG.length}" style="border:${LINE}; background:${col[0]}; width:${LW}px; position:relative; padding:0; overflow:hidden;"><div style="position:absolute; left:50%; top:50%; width:150px; margin-left:-75px; margin-top:-8px; text-align:center; font-size:${s(11)}px; font-weight:800; letter-spacing:1px; color:#fff; transform:rotate(-90deg);">${e(key)}</div></td>`;
         }
-        tr += `<td style="border:${LINE}; background:${col[1]}; padding:${s(4)}px ${s(6)}px; font-size:${s(10.5)}px; font-weight:700; vertical-align:middle; line-height:1.25; color:${col[0]}; box-sizing:border-box; overflow:hidden;">${r.l.map(e).join('<br>')}</td>`;
+        tr += `<td style="border:${LINE}; background:${col[1]}; padding:${s(4)}px ${s(6)}px; font-size:${s(11)}px; font-weight:800; vertical-align:middle; line-height:1.25; color:${col[0]}; box-sizing:border-box; overflow:hidden;">${r.l.map(e).join('<br>')}</td>`;
       }
       body += tr + cells + '</tr>';
     });
   });
   const info = (lab, v) => `<div style="flex:1; background:#fff; border:1px solid #D5DCEA; border-radius:8px; padding:${s(5)}px ${s(12)}px;"><div style="font-size:${s(9)}px; font-weight:700; letter-spacing:.8px; color:#64748B; text-transform:uppercase;">${lab}</div><div style="font-size:${s(14)}px; font-weight:700; color:#0F172A; margin-top:1px; min-height:${s(18)}px;">${v ? e(v) : '&nbsp;'}</div></div>`;
   const el = document.createElement('div');
-  el.style.cssText = 'width:' + W + 'px; background:#fff; padding:0; box-sizing:border-box; overflow:hidden; font-family:Calibri, Arial, sans-serif; color:#111;';
+  el.style.cssText = 'width:' + W + 'px; background:#fff; padding:0; box-sizing:border-box; overflow:hidden; font-family:Calibri, Arial, sans-serif; color:#111; text-rendering:geometricPrecision; -webkit-font-smoothing:antialiased;';
   el.innerHTML = `
-    <div style="background:linear-gradient(90deg,#1E3A8A,#2563EB); border-radius:10px; padding:${s(11)}px ${s(18)}px; text-align:center; color:#fff;">
+    <div style="background:#1E3A8A; border-radius:10px; padding:${s(11)}px ${s(18)}px; text-align:center; color:#fff;">
       <div style="font-size:${s(22)}px; font-weight:800; letter-spacing:1.2px; line-height:1.25; text-align:center;">FICHE DE PLANIFICATION MENSUELLE</div>
     </div>
     <div style="display:flex; gap:10px; margin:${s(8)}px 0;">
@@ -7977,7 +8011,7 @@ function mpBuildPdfElement(p, W, K){
       <colgroup><col style="width:${LW}px"><col style="width:${LBL}px">${weeks.map(() => '<col>').join('')}</colgroup>
       <thead><tr>
         <th colspan="2" style="border:${LINE}; background:#1E293B; padding:${s(6)}px; font-size:${s(11)}px; font-weight:800; letter-spacing:.8px; color:#fff;">CHAMP DE FORMATION</th>
-        ${weeks.map((mon, i) => `<th style="border:${LINE}; background:#1E293B; padding:${s(4)}px ${s(5)}px; color:#fff;"><div style="font-size:${s(11.5)}px; font-weight:800;">${MP_WEEKS[i]}</div><div style="font-size:${s(9.5)}px; font-weight:500; opacity:.8; margin-top:1px; min-height:${s(12)}px;">${mon ? mpWeekRange(mon) : '&nbsp;'}</div></th>`).join('')}
+        ${weeks.map((mon, i) => `<th style="border:${LINE}; background:#1E293B; padding:${s(4)}px ${s(5)}px; color:#fff;"><div style="font-size:${s(11.5)}px; font-weight:800;">${MP_WEEKS[i]}</div><div style="font-size:${s(9.5)}px; font-weight:700; color:#E2E8F0; margin-top:1px; min-height:${s(12)}px;">${mon ? mpWeekRange(mon) : '&nbsp;'}</div></th>`).join('')}
       </tr></thead>
       <tbody>${body}</tbody>
     </table>
@@ -8059,10 +8093,16 @@ async function mpDoDownloadPdf(){
     dlProgressStart('Création de ton PDF', 'Mise en page de la planification…');
     const m = 4;   // marge (mm) : tableau sur toute la largeur et toute la hauteur de la page A4 paysage
     const fit = mpFitElement(p, m);
-    const opt = { margin:0, filename, image:{ type:'jpeg', quality:1 }, html2canvas:{ scale:4, backgroundColor:'#ffffff', scrollX:0, scrollY:0 }, jsPDF:{ unit:'mm', format:'a4', orientation:'landscape' } };
+    const opt = { margin:0, filename, image:{ type:'jpeg', quality:1 }, html2canvas:{ scale:3, backgroundColor:'#ffffff', scrollX:0, scrollY:0 }, jsPDF:{ unit:'mm', format:'a4', orientation:'landscape' } };
     const canvas = await html2pdf().set(opt).from(fit.el).toCanvas().get('canvas');
     const pdf = await html2pdf().set(opt).from(document.createElement('div')).toPdf().get('pdf');
     const pw = 297, ph = 210;
+    /* PDF plus léger : 16 niveaux par couleur (le texte reste net, les aplats se compressent bien) → fichier ~2 à 3 fois plus petit */
+    try{
+      const cx = canvas.getContext('2d'), im = cx.getImageData(0, 0, canvas.width, canvas.height), px = im.data;
+      for(let i = 0; i < px.length; i += 4){ px[i] = Math.round(px[i] / 17) * 17; px[i+1] = Math.round(px[i+1] / 17) * 17; px[i+2] = Math.round(px[i+2] / 17) * 17; }
+      cx.putImageData(im, 0, 0);
+    }catch(_){}
     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', m, m, pw - 2*m, ph - 2*m, undefined, 'FAST');
     downloadPdfBlob(pdf.output('blob'), filename, { kind:'planification', label:'Planification mensuelle — ' + (p.mois || 'mois') + (p.cours ? ' · ' + p.cours : ''), ref:'planification' });
   }catch(err){

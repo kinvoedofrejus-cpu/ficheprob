@@ -1,3 +1,24 @@
+MISE A JOUR FICHEPROBOT (10/12/2026) - PDF de la planification mensuelle : niveau, titres abreges, ecriture plus visible, fichier plus leger
+  - Le niveau est ecrit devant chaque titre : Maths « D1 : titre » (ou « D1SA1 : titre » quand le projet donne la SA), EST / EPS / Education
+    sociale / Education artistique « SA3 : titre ». Pas de niveau connu = pas de prefixe. Le niveau est en rouge gras.
+  - Titres abreges dans le PDF seulement (Evaluation -> Eval., Introduction -> Intro., Communication orale -> Comm. orale, Expression ecrite -> Expr. ecrite,
+    Consolidation -> Consol., Vocabulaire -> Vocab., Grammaire -> Gram., Dossier -> D, etc.). Les textes enregistres ne changent pas.
+  - Ecriture en gras, plus foncee et appuyee ; traits du tableau plus marques ; bandeau uni (sans degrade).
+  - PDF plus leger : image a 3x au lieu de 4x et 16 niveaux par couleur (environ 2 a 3 fois moins lourd, texte toujours net).
+  Fichiers : index.html, service-worker.js (cache v189), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Planification mensuelle par Mr KINVOS : niveau choisi dans CHAQUE matiere
+  Avant : Mr KINVOS demandait une seule semaine du projet et remplissait toutes les matieres a partir d'elle.
+  Maintenant, comme l'ecran de planification de l'application : apres la classe, l'ecole, le mois et la semaine du projet (Francais),
+  Mr KINVOS demande matiere par matiere ou en est l'enseignant : Maths (Dossier), EST, Morale, Civisme, Histoire, Geographie,
+  Langue maternelle/Culture (CE1, CM1, CM2), EPS, Education artistique (Dossier ou SA, liste numerotee propre a la classe).
+  Il prend ensuite les sequences a la suite, semaine apres semaine (Maths 5, EST 2, EPS 2, EA 2, Education sociale 1 par semaine,
+  comme les limites de l'ecran). Bouton « Comme le projet » (matiere suivie d'apres la semaine du projet) et « Comme le projet pour
+  les matieres restantes » pour aller vite. Le recapitulatif montre le point de depart de chaque matiere avant la creation du PDF.
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v188), LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (10/12/2026) - Paiements par Mr KINVOS
   Mr KINVOS prend maintenant en charge les paiements, dans le chat :
   - Compte : creation (Premium gratuit ou Premium 1, 3, 9 mois : classe, nom, prenom, telephone demandes dans le chat), reabonnement et passage a

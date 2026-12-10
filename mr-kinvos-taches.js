@@ -36,7 +36,7 @@
   NOM DU COMPTE (09/12/2026) : le nom écrit sur les PDF (« Par : », signature, filigrane) est TOUJOURS celui du compte (accountName()) : Mr KINVOS ne le
   demande plus (ni pour les fiches, ni pour la liste de classe). askTeacherName est remplacé le temps d'une tâche ; un compte sans nom est renvoyé vers son profil.
 
-  AUTRES TÂCHES AUTOMATISÉES (09/12/2026) : planification mensuelle (remplie semaine par semaine d'après le projet de planification), point d'exécution
+  AUTRES TÂCHES AUTOMATISÉES (09/12/2026) : planification mensuelle (remplie semaine par semaine d'après le projet de planification ; depuis le 10/12/2026 l'enseignant choisit aussi, matière par matière, le Dossier / la SA de départ comme dans l'écran de planification), point d'exécution
   (« Français 6, Maths 4… »), statistiques (évaluation / fin du mois), démarches, résumés et ressources. Chacune est une entrée AUTO avec generic:true
   (steps, recap, run) : le PDF de l'outil habituel est CAPTÉ (window.__fpbCapture) au lieu d'être téléchargé ; les saisies de l'enseignant dans les écrans
   habituels (planification, cases du point d'exécution, chiffres des statistiques) sont sauvegardées puis remises telles quelles. Démarches, résumés et
@@ -815,10 +815,41 @@ function loadPlanData(c){
   });
 }
 function planMonthIndex(q){ var t = norm(q); for(var j = 0; j < MP_MONTH_ORDER.length; j++){ var i = MP_MONTH_ORDER[j]; if(t.indexOf(norm(MP_MONTHS[i])) >= 0) return i; } return null; }
+/* Matières de la planification : où en est l'enseignant dans chacune (comme le menu « Dossier / SA » de l'écran de planification). */
+function planSubjApplies(sj, c){
+  try{
+    if(!sj || sj.k === 'fr') return false;
+    if(sj.only && [].concat(sj.only).indexOf(c) < 0) return false;
+    return mpGroups(sj.k, c).length > 0;
+  }catch(e){ return false; }
+}
+function planSubjOf(k){ try{ return MP_SUBJ.filter(function(x){ return x.k === k; })[0] || null; }catch(e){ return null; } }   // lu au moment de la question (MP_SUBJ vient de index.html)
+function planSubjStep(k){
+  var key = 'g_' + k, unit = function(){ var sj = planSubjOf(k); return sj && sj.grp === 'D' ? 'Dossier' : 'SA'; };
+  return {
+    k: key,
+    skip: function(){ return !!(T && T.data && (T.data.rest || !planSubjApplies(planSubjOf(k), T.data.classe))); },
+    qFn: function(){
+      var sj = planSubjOf(k), c = T.data.classe, gs = mpGroups(k, c);
+      var lines = gs.map(function(g, i){ return '   ' + (i + 1) + '. ' + mpGroupLabel(k, g); });
+      return 'En **' + sj.name + '**, à quel **' + unit() + '** commences-tu ce mois-ci ? Écris son **numéro** dans la liste. Je prends ensuite les séquences à la suite, semaine après semaine (' + (sj.limit || 1) + ' par semaine).\n\n' + lines.join('\n');
+    },
+    chipsFn: function(){ return [ { l:'Comme le projet', v:'projet' }, { l:'Comme le projet pour les matières restantes', v:'reste' } ]; },
+    parse: function(q){
+      var t = norm(q);
+      if(/^(reste|toutes|tout|les autres)\b|restantes?|autres/.test(t) && /projet|comme|pareil|reste/.test(t)){ T.data.rest = true; return 'projet'; }
+      if(/^(projet|comme le projet|pareil|automatique|auto|idem|passer)/.test(t)) return 'projet';
+      var m = /\d+/.exec(String(q || '')); if(!m) return null;
+      var n = parseInt(m[0], 10), gs = mpGroups(k, T.data.classe);
+      return (n >= 1 && n <= gs.length) ? gs[n - 1] : null;
+    },
+    err: function(){ return 'Écris le **numéro** du ' + unit() + ' dans la liste, ou touche « Comme le projet ».'; }
+  };
+}
 AUTO.planification = {
   kind:'planification', label:'ta planification mensuelle', generic:true,
   ready: function(){ return typeof mpLoad === 'function' && typeof mpDoDownloadPdf === 'function' && typeof MP_FILES !== 'undefined'; },
-  intro: ' Je te demande ta classe, ton école, le mois et la semaine du projet où tu commences. Je remplis chaque semaine du mois à partir du **projet de planification** et je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique). Ta planification enregistrée dans l’écran habituel n’est pas modifiée.',
+  intro: ' Je te demande ta classe, ton école, le mois, la semaine du projet où tu commences en Français, puis **matière par matière** le Dossier ou la SA où tu en es (comme dans l’écran de planification). Je remplis chaque semaine du mois à partir du **projet de planification** et je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique). Ta planification enregistrée dans l’écran habituel n’est pas modifiée.',
   init: function(t, q){
     t.data.ecole = clean(mpLoad().ecole || '');
     var c = classOf(q); if(c && MP_FILES[c]){ t.data.classe = c; t.pre = { classe:true }; }
@@ -834,16 +865,22 @@ AUTO.planification = {
         var c = T.data.classe, d = window.PLANIF_DATA && window.PLANIF_DATA[c];
         if(!d) return 'Je n’arrive pas à charger le projet de planification du ' + c + ' (réseau ?). Annule et réessaie dans un instant.';
         var yr = mpMonthYear(T.data.mois), k = mpWeeksOf(yr, T.data.mois).length;
-        return 'Le projet de planification du **' + c + '** compte **' + d.length + ' semaines**, et **' + MP_MONTHS[T.data.mois] + '** compte **' + k + ' semaine' + (k > 1 ? 's' : '') + '** de classe. À quelle **semaine du projet** commences-tu ce mois-ci ? Écris son numéro (1 = première semaine du projet). Les semaines suivantes du mois reprennent les semaines suivantes du projet.';
+        return 'Le projet de planification du **' + c + '** compte **' + d.length + ' semaines**, et **' + MP_MONTHS[T.data.mois] + '** compte **' + k + ' semaine' + (k > 1 ? 's' : '') + '** de classe. À quelle **semaine du projet** commences-tu ce mois-ci en **Français** ? Écris son numéro (1 = première semaine du projet). Les semaines suivantes du mois reprennent les semaines suivantes du projet. Ensuite, je te demanderai où tu en es dans **chaque autre matière**.';
       },
       chipsFn: function(){ return [ { l:'1 (début du projet)', v:'1' } ]; },
       parse: function(q){ var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe], m = /\d+/.exec(String(q || '')); if(!d || !m) return null; var n = parseInt(m[0], 10); return (n >= 1 && n <= d.length) ? n - 1 : null; },
       err: function(){ var d = window.PLANIF_DATA && window.PLANIF_DATA[T.data.classe]; return 'Écris un numéro de semaine du projet' + (d ? ' entre 1 et ' + d.length : '') + '.'; } }
-  ],
+  ].concat(['math','est','morale','civisme','histoire','geographie','lm_cult','eps','ea'].map(planSubjStep)),
   recap: function(){
     var d = T.data, data = window.PLANIF_DATA && window.PLANIF_DATA[d.classe] || [], yr = mpMonthYear(d.mois), k = mpWeeksOf(yr, d.mois).length, lines = [];
     for(var w = 0; w < k; w++){ var o = data[d.debut + w]; lines.push('   – Semaine ' + (w + 1) + ' du mois ← semaine **' + (d.debut + w + 1) + '** du projet' + (o ? (o.m ? ' (' + o.m + ')' : '') : ' (fin du projet : case vide)')); }
-    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '**', '• Titulaire : **' + accountName() + '**', '• Semaines :'].concat(lines), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
+    var subj = [];
+    MP_SUBJ.forEach(function(sj){
+      if(sj.k === 'fr' || !planSubjApplies(sj, d.classe)) return;
+      var g = d['g_' + sj.k];
+      subj.push('   – ' + sj.name + ' : ' + (g && g !== 'projet' ? '**' + mpGroupLabel(sj.k, g) + '** (puis les séquences suivantes, semaine après semaine)' : 'comme le projet (semaine **' + (d.debut + 1) + '**)'));
+    });
+    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '**', '• Titulaire : **' + accountName() + '**', '• Français, semaine par semaine :'].concat(lines, ['• Où tu en es dans les autres matières :'], subj), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
   },
   run: async function(){
     var d = T.data, c = d.classe, nm = accountName();
@@ -860,8 +897,14 @@ AUTO.planification = {
       MP_SUBJ.forEach(function(sj){
         if(sj.only && [].concat(sj.only).indexOf(c) < 0) return;
         if(sj.k === 'fr'){ mpSrc(w, 'fr').push(pi); mpApply(w, 'fr'); return; }
-        var ents = mpEntries(sj.k).filter(function(e){ return e.id.indexOf(pi + ':') === 0; });
-        var lim = mpLimit(sj); if(lim) ents = ents.slice(0, lim);
+        var lim = mpLimit(sj), ents, g0 = d['g_' + sj.k];
+        if(g0 && g0 !== 'projet'){   // l'enseignant a choisi son Dossier / SA de départ pour cette matière : séquences à la suite, semaine après semaine
+          var allE = mpEntries(sj.k), ge = mpGroupEntries(sj.k, g0), at = ge[0] ? allE.map(function(e){ return e.id; }).indexOf(ge[0].id) : -1;
+          ents = at >= 0 ? allE.slice(at + w * (lim || 1), at + (w + 1) * (lim || 1)) : [];
+        } else {
+          ents = mpEntries(sj.k).filter(function(e){ return e.id.indexOf(pi + ':') === 0; });
+          if(lim) ents = ents.slice(0, lim);
+        }
         var s = mpSel(w, sj.k); s.ids = ents.map(function(e){ return e.id; }); s.g = ents[0] ? (mpEntGroups(sj, ents[0])[0] || '') : '';
         mpApplySeq(w, sj.k);
       });
