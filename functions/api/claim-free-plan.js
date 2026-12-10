@@ -1,11 +1,11 @@
 import { PLANS, normalizePhone, json, getUser, upsertUser, upsertTx, generateUniqueCode, listPromos, findActivePromo, GRATUIT_PLAN_INDEX, getEffectivePlans, getTiersEnabled } from './_shared.js';
-import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken } from './_verify.js';
+import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken, ensureVerifTables, cleanEmail } from './_verify.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   const db = env.FPB_DB;
   try {
-    const { nom, prenom, phone, planIndex, verifyToken } = await request.json();
+    const { nom, prenom, phone, planIndex, verifyToken, email, currentCode } = await request.json();
 
     if (!(await getTiersEnabled(db))) return json({ error: "Les abonnements ne sont pas disponibles pour le moment." }, 403);
     const list = await listPromos(db);
@@ -22,11 +22,16 @@ export async function onRequestPost(context) {
     if (!nom || !nom.trim()) return json({ error: 'Nom manquant' }, 400);
 
     const existing = await getUser(db, phoneDigits);
+    /* Compte existant : seul son propriétaire (qui connaît le code actuel) peut prendre l'offre. Sinon, n'importe qui
+       connaissant le numéro recevrait le code du compte. */
+    if (existing && String(currentCode || '').trim().toUpperCase() !== String(existing.code || '').toUpperCase()) {
+      return json({ error: "Un compte existe déjà avec ce numéro. Connecte-toi d'abord avec ton code (ou utilise « Code oublié »), puis reprends l'offre.", reason: 'login_required' }, 403);
+    }
 
     const gate = await requireVerifiedForNewAccount(db, env, phoneDigits, verifyToken, existing);
     if (!gate.ok) return json({ error: 'Vérifie ton email avant de créer ton compte.', reason: 'verification_required' }, 403);
 
-    const code = await generateUniqueCode(db, 8);
+    const code = (existing && existing.code) ? existing.code : await generateUniqueCode(db, 8);   // compte existant : il garde son code
     if (!code) return json({ error: 'Impossible de générer un code unique, réessaie.' }, 500);
 
     const now = Date.now();
@@ -53,6 +58,10 @@ export async function onRequestPost(context) {
     };
 
     await upsertUser(db, record);
+    /* Nouveau compte sans vérification par code : on garde l'email saisi pour « Code oublié ». Jamais pour un compte existant. */
+    if (!existing && !gate.token && cleanEmail(email)) {
+      try { await ensureVerifTables(db); await saveAccountEmail(db, phoneDigits, cleanEmail(email)); } catch (e) { console.error(e); }
+    }
     if (gate.token) { if (gate.email) await saveAccountEmail(db, phoneDigits, gate.email); await consumeToken(db, env, verifyToken); }
 
     await upsertTx(db, `promo_${now}`, {

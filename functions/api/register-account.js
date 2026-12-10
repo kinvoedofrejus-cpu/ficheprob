@@ -2,7 +2,7 @@ import {
   normalizePhone, json, getUser, upsertUser, generateUniqueCode,
   GRATUIT_PLAN_INDEX, GRATUIT_PLAN_LABEL
 } from './_shared.js';
-import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken } from './_verify.js';
+import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken, ensureVerifTables, cleanEmail } from './_verify.js';
 
 /* Cloudflare Function — /api/register-account   (niveaux de compte, novembre 2026)
    Création d'un compte du niveau GRATUIT : le visiteur donne son nom, prénom et numéro, et reçoit tout de suite son
@@ -18,7 +18,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const db = env.FPB_DB;
   try {
-    const { nom, prenom, phone, classe, verifyToken } = await request.json();
+    const { nom, prenom, phone, classe, verifyToken, email } = await request.json();
     const phoneDigits = normalizePhone(phone);
     if (phoneDigits.length < 8) return json({ error: 'Numéro de téléphone invalide.' }, 400);
     if (!nom || !String(nom).trim()) return json({ error: 'Nom manquant.' }, 400);
@@ -55,6 +55,10 @@ export async function onRequestPost(context) {
       history: [{ code, planLabel: GRATUIT_PLAN_LABEL, expiryTs, generatedAt: now, source: 'inscription-gratuite' }]
     });
 
+    /* Nouveau compte sans vérification par code : on garde l'email saisi pour « Code oublié ». Jamais pour un compte existant. */
+    if (!existing && !gate.token && cleanEmail(email)) {
+      try { await ensureVerifTables(db); await saveAccountEmail(db, phoneDigits, cleanEmail(email)); } catch (e) { console.error(e); }
+    }
     if (gate.token) { if (gate.email) await saveAccountEmail(db, phoneDigits, gate.email); await consumeToken(db, env, verifyToken); }
     return json({ ok: true, phone: phoneDigits, code });
   } catch (err) {

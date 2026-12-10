@@ -36,7 +36,7 @@ COMPTE ET CONNEXION
 - Créer un compte : « Créer mon compte » (écran de connexion) : choisir le type de compte, la classe (Maternelle, CI – CP ou CE1 – CM2 ; ce choix ne bloque rien : on peut ensuite faire des fiches pour n'importe quelle classe), puis saisir nom, prénom, numéro de téléphone (e-mail et WhatsApp facultatifs).
 - Types de compte : Premium gratuit (sans paiement, le code est généré tout de suite) ; Premium 1 mois (1 000 FCFA), Premium 3 mois (2 000 FCFA), Premium 9 mois (6 000 FCFA). Le nombre de fiches et de fonctions possibles dépend du type de compte : voir « Mes accès » dans le profil.
 - Payer : paiement en ligne sécurisé FedaPay (Mobile Money ou carte). Une fois payé, le code d'accès est généré automatiquement. Si le paiement automatique échoue plusieurs fois, le paiement manuel apparaît : envoyer le montant au 01 66 66 18 46 (Mobile Money) puis envoyer la preuve de paiement sur WhatsApp ; l'équipe active le compte à la main.
-- Code d'accès oublié : sur l'écran « Me connecter », cliquer « Code oublié ? Le recevoir par email » (il faut avoir enregistré une adresse e-mail dans son profil).
+- Code d'accès oublié : écrire « J'ai oublié mon code » à Mr KINVOS dans ce chat ; il demande le numéro du compte, envoie un code de vérification (email enregistré, ou WhatsApp si disponible) puis affiche le code d'accès. Possible aussi avec « Code oublié » sur l'accueil.
 - Renouveler ou changer de niveau : Profil puis « Renouveler ou changer de niveau ». Quand un abonnement payant se termine, le compte repasse au niveau gratuit avec le même numéro et le même code.
 - Se déconnecter : Profil, bouton « Se déconnecter » en bas.
 
