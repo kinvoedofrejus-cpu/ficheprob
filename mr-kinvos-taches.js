@@ -194,7 +194,45 @@ function say(text, extra){
   if(chips.length) extra = Object.assign({}, extra || {}, { chips: chips });
   fpbHelpPush('bot', text, extra); syncInput();
 }
-function user(text){ fpbHelpPush('user', text); }
+var ECHO_OFF = false;               // message envoyé hors connexion : déjà affiché dans la conversation, on ne le répète pas
+function user(text){ if(ECHO_OFF){ ECHO_OFF = false; return; } fpbHelpPush('user', text); }
+/* --- Hors connexion (11/12/2026) ---
+   Les questions de chaque tâche se posent sans internet ; seul le LANCEMENT (accès, rédaction IA, PDF, paiement, connexion) en a besoin.
+   Sans réseau, Mr KINVOS garde les réponses, le dit clairement et prévient dès que le réseau revient (MKT.netBack). */
+function online(){ try{ return navigator.onLine !== false; }catch(e){ return true; } }
+var NET_ACTS = /^(go$|pay:|dl-again:|cp-open$|rec-wa$|forgot$|rec-resend$)/;
+function offlineBlock(a){
+  if(online()) return false;
+  var lab = (T && AUTO[T.feat] && AUTO[T.feat].label) ? '**' + AUTO[T.feat].label + '**' : 'cette action';
+  if(T){ if(T.phase === 'work') T.phase = 'recap'; T.netWait = a || 'go'; }
+  say('📴 Pas de connexion internet pour le moment : je ne peux pas lancer ' + lab + ' (il faut internet pour vérifier tes accès, rédiger ou préparer le document).'
+    + (T ? ' Tes réponses sont **gardées** : dès que le réseau revient, je te préviens et tu n’auras qu’à appuyer sur le bouton.' : ' Réessaie dès que le réseau revient.'),
+    { chips: T ? [ { l:'🔁 Réessayer', a: a || 'go' }, { l:'Annuler', a:'cancel' } ] : [ { l:'🔁 Réessayer', a: a || 'go' } ] });
+  return true;
+}
+function netBack(){
+  if(!T || !T.netWait) return;
+  var a = T.netWait; T.netWait = null;
+  var lab = (AUTO[T.feat] && AUTO[T.feat].label) ? '**' + AUTO[T.feat].label + '**' : 'ta tâche';
+  say('📶 Le réseau est revenu' + hi() + ' : tu peux lancer ' + lab + ' maintenant.', { chips:[ { l:'▶️ Lancer maintenant', a:a }, { l:'Annuler', a:'cancel' } ] });
+}
+/* Contexte de la tâche en cours pour le message à l'équipe : jamais de code, de liste d'élèves ni de texte long. */
+function taskCtx(){
+  if(!T || !AUTO[T.feat]) return null;
+  var out = { label: AUTO[T.feat].label || T.feat, phase: T.phase, step:'', data:[] };
+  try{ if(T.phase === 'ask'){ var st = curStep(); out.step = st && !st.secret ? (st.k || '') : ''; } }catch(e){}
+  try{
+    Object.keys(T.data || {}).forEach(function(k){
+      if(out.data.length >= 8 || /code|secret|pass|liste|list|texte|text|eleve|phone|tel|whatsapp|email|adresse/i.test(k)) return;
+      var v = T.data[k];
+      if(Array.isArray(v)) v = v.length <= 5 && v.every(function(x){ return typeof x === 'string' || typeof x === 'number'; }) ? v.join(', ') : '';
+      if(typeof v !== 'string' && typeof v !== 'number') return;
+      v = clean(String(v)); if(!v) return;
+      out.data.push(k + ' : ' + (v.length > 60 ? v.slice(0, 57) + '…' : v));
+    });
+  }catch(e){}
+  return out;
+}
 function busy(on){ fpbHelpBusy = !!on; fpbHelpRender(); }
 function isSecretStep(){ try{ if(!T || T.phase !== 'ask') return false; var st = AUTO[T.feat] && AUTO[T.feat].steps && AUTO[T.feat].steps[T.i]; return !!(st && st.secret); }catch(e){ return false; } }
 /* Bandeau « Tâche en cours » avec le bouton pour la quitter. */
@@ -734,10 +772,64 @@ function ranked(list, q, get){   // candidats dont le texte contient tous les mo
 }
 
 /* ---------------- Point d'exécution du programme ---------------- */
+/* Choix matière par matière (comme les cases de l'écran) : un bouton par unité / dossier / SA ; toucher le bouton = « jusqu'ici » (tout ce qui précède est fait).
+   Pour cocher autrement : écrire les numéros (« 1, 3, 5 » ou « 2-6 »). Le résultat est la liste exacte des groupes cochés, par matière (T.data['av_' + k]). */
+var EX_MATS = ['fr','math','est','morale','civisme','histoire','geographie','lm_cult','eps','ea'];
+function exMat(k){ try{ return EXEC._api.MATS.filter(function(m){ return m.k === k; })[0] || null; }catch(e){ return null; } }
+function exGroups(k){ try{ var m = exMat(k); return (m && T && T.data && T.data.classe) ? EXEC._api.groups(T.data.classe, m) : []; }catch(e){ return []; } }
+function exUpTo(gs, i){ return gs.slice(0, i + 1).map(function(g){ return g.key; }); }
+function exParse(k, q){
+  var gs = exGroups(k), t = norm(q), i, raw = String(q || '');
+  if(!gs.length) return null;
+  if(/^(rien|aucun|aucune|zero|pas encore)( |$)/.test(t) || /^0$/.test(t.trim())) return [];
+  if(/^(tout|toute|toutes|tous|fini|finie|termine|complet)( |$)/.test(t)) return gs.map(function(g){ return g.key; });
+  for(i = 0; i < gs.length; i++){ if(norm(gs[i].label) === t) return exUpTo(gs, i); }   // bouton touché : jusqu'ici
+  var r = /(\d+)\s*(?:-|–|à|a|au|jusqu\S*)\s*(\d+)/i.exec(raw);
+  if(r){
+    var a = parseInt(r[1], 10), b = parseInt(r[2], 10); if(a > b){ var x = a; a = b; b = x; }
+    var out = gs.filter(function(g, j){ return j + 1 >= a && j + 1 <= b; }).map(function(g){ return g.key; });
+    return out.length ? out : null;
+  }
+  var nums = (raw.match(/\d+/g) || []).map(function(n){ return parseInt(n, 10); });
+  if(!nums.length) return null;
+  if(nums.length === 1){ var n = nums[0]; if(n < 1) return []; return exUpTo(gs, Math.min(n, gs.length) - 1); }
+  var seen = {}, keys = [];
+  nums.forEach(function(n){ if(n >= 1 && n <= gs.length && !seen[n]){ seen[n] = 1; } });
+  gs.forEach(function(g, j){ if(seen[j + 1]) keys.push(g.key); });
+  return keys.length ? keys : null;
+}
+function exSubjStep(k){
+  var first = (k === 'fr');
+  return {
+    k: 'av_' + k,
+    pre: first ? function(){ return EXEC._api.ensure(T.data.classe); } : null,
+    skip: function(){ return first ? false : !exGroups(k).length; },
+    qFn: function(){
+      var m = exMat(k), gs = exGroups(k);
+      if(!gs.length) return 'Je n’arrive pas à charger le projet de planification du ' + T.data.classe + ' (réseau ?). Annule et réessaie dans un instant.';
+      var list = gs.map(function(g, i){ return (i + 1) + '. ' + g.label; }).join('\n');
+      return (first ? 'Maintenant, **matière par matière**, dis-moi ce que tu as déjà fait au **' + T.data.classe + '**, comme les cases à cocher de l’écran du point d’exécution.\n\n' : '') +
+        'En **' + m.nom + '**, le projet compte **' + gs.length + ' ' + (gs.length > 1 ? m.units : m.unit) + '**. Touche **la dernière que tu as terminée** : je coche tout ce qui la précède (comme « jusqu’ici »).\n\n' + list +
+        '\n\nPour cocher autrement, écris les numéros : « 1, 3, 5 » ou « 2-6 ». Ou touche « Rien fait » / « Tout fait ».';
+    },
+    chipsFn: function(){
+      var gs = exGroups(k);
+      return [ { l:'Rien fait', v:'rien' }, { l:'Tout fait', v:'tout' } ].concat(gs.slice(0, 40).map(function(g){ return { l:g.label, v:g.label }; }));
+    },
+    parse: function(q){ return exParse(k, q); },
+    err: function(){ return exGroups(k).length ? 'Touche une ' + (exMat(k).unit) + ' ci-dessous, ou écris des numéros (exemple : « 1, 3, 5 » ou « 2-6 »), « rien » ou « tout ».' : 'Je n’arrive pas à charger le projet de planification (réseau ?). Annule et réessaie dans un instant.'; }
+  };
+}
+function exAvLine(d, m, gs){
+  var keys = d['av_' + m.k] || [], idx = [];
+  gs.forEach(function(g, j){ if(keys.indexOf(g.key) >= 0) idx.push(j); });
+  var contiguous = idx.length > 0 && idx.every(function(v, j){ return v === j; });
+  return '   – ' + m.nom + ' : **' + idx.length + '** sur ' + gs.length + ' ' + (gs.length > 1 ? m.units : m.unit) + (idx.length && contiguous && idx.length < gs.length ? ' (jusqu’à **' + gs[idx.length - 1].label + '**)' : (idx.length && !contiguous ? ' (' + idx.map(function(v){ return v + 1; }).join(', ') + ')' : ''));
+}
 AUTO.pointExecution = {
   kind:'execution', label:'ton point d’exécution du programme', generic:true,
   ready: function(){ return !!(window.EXEC && EXEC._api); },
-  intro: ' Je te demande ta classe, ton école, ta circonscription et où tu en es dans chaque matière, puis je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique).',
+  intro: ' Je te demande ta classe, ton école, ta circonscription, puis **matière par matière** les unités, dossiers ou SA déjà faits (un bouton par élément, comme les cases de l’écran), puis je t’envoie le PDF (l’accès sera décompté et le PDF ira dans ton historique).',
   init: function(t, q){
     var X = EXEC._api; X.load();
     t.data.ecole = clean(X.state.id.ecole); t.data.circ = clean(X.state.id.circ);
@@ -746,39 +838,11 @@ AUTO.pointExecution = {
   steps: [
     { k:'classe', q:'Pour quelle classe est le point d’exécution ?', choices:CLASSES },
     { k:'ecole',  q:'Quel est le nom de ton école ?' },
-    { k:'circ',   q:'Quelle est ta circonscription scolaire ?' },
-    { k:'avance',
-      pre: function(){ return EXEC._api.ensure(T.data.classe); },
-      qFn: function(){
-        var X = EXEC._api, c = T.data.classe, lines = [];
-        X.MATS.forEach(function(m){ var n = X.groups(c, m).length; if(n) lines.push('• ' + m.nom + ' : ' + n + ' ' + (n > 1 ? m.units : m.unit)); });
-        if(!lines.length) return 'Je n’arrive pas à charger le projet de planification du ' + c + ' (réseau ?). Annule et réessaie dans un instant.';
-        return 'Où en es-tu dans le programme du **' + c + '** ? Écris, matière par matière, **le nombre déjà fait** (les premiers dans l’ordre du projet). Exemple : « Français 6, Maths 4, EST 3, EPS 2 ». Ce que tu ne cites pas compte pour 0 ; tu peux aussi écrire « tout » après une matière.\n\nCe que le projet prévoit :\n' + lines.join('\n');
-      },
-      err: function(){ return 'Je n’ai reconnu aucune matière. Écris par exemple : « Français 6, Maths 4, EST 3 » (ou « rien » si tu n’as encore rien fait).'; },
-      parse: function(q){
-        var X = EXEC._api, c = T.data.classe, t = ' ' + norm(q) + ' ', out = {}, hit = false;
-        var tot = {}; X.MATS.forEach(function(m){ tot[m.k] = X.groups(c, m).length; });
-        if(/^ (rien|aucun|aucune|zero) /.test(t)){ X.MATS.forEach(function(m){ if(tot[m.k]) out[m.k] = 0; }); return out; }
-        if(/^ (tout|toutes|tous) /.test(t)){ X.MATS.forEach(function(m){ if(tot[m.k]) out[m.k] = tot[m.k]; }); return out; }
-        var RE = [ ['fr', /francais/], ['math', /math/], ['est', /\best\b|scientifique/], ['morale', /morale/], ['civisme', /civisme/], ['histoire', /histoire/], ['geographie', /geo/], ['lm_cult', /langue|culture/], ['eps', /\beps\b|sport|physique/], ['ea', /artistique|\bea\b/] ];
-        var pos = [];
-        RE.forEach(function(r){ var m = r[1].exec(t); if(m && tot[r[0]]) pos.push({ k:r[0], i:m.index }); });
-        pos.sort(function(a, b){ return a.i - b.i; });
-        pos.forEach(function(p, j){
-          var seg = t.slice(p.i, j + 1 < pos.length ? pos[j + 1].i : t.length), n = null;
-          var nm = /\b(\d+)\b/.exec(seg);
-          if(nm) n = parseInt(nm[1], 10);
-          else if(/\b(tout|toute|toutes|tous|fini|finie|finis|termine|complet)\b/.test(seg)) n = tot[p.k];
-          else if(/\b(aucun|aucune|rien|zero)\b/.test(seg)) n = 0;
-          if(n !== null){ out[p.k] = Math.max(0, Math.min(n, tot[p.k])); hit = true; }
-        });
-        return hit ? out : null;
-      } }
-  ],
+    { k:'circ',   q:'Quelle est ta circonscription scolaire ?' }
+  ].concat(EX_MATS.map(exSubjStep)),
   recap: function(){
     var d = T.data, X = EXEC._api, lines = [];
-    X.MATS.forEach(function(m){ var tot = X.groups(d.classe, m).length; if(!tot) return; var n = (d.avance && d.avance[m.k]) || 0; lines.push('   – ' + m.nom + ' : **' + n + '** sur ' + tot + ' ' + (tot > 1 ? m.units : m.unit)); });
+    X.MATS.forEach(function(m){ var gs = X.groups(d.classe, m); if(!gs.length) return; lines.push(exAvLine(d, m, gs)); });
     recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Circonscription : **' + d.circ + '**', '• Enseignant : **' + nameLabel() + '**', '• Programme exécuté :'].concat(lines), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
   },
   run: async function(){
@@ -786,7 +850,7 @@ AUTO.pointExecution = {
     busy(true);
     if(!(await gate('pointExecution'))) return;
     X.state.id.nom = accountName(); X.state.id.ecole = d.ecole; X.state.id.circ = d.circ; X.state.classe = d.classe;
-    X.MATS.forEach(function(m){ X.setCount(d.classe, m.k, (d.avance && d.avance[m.k]) || 0); });
+    X.MATS.forEach(function(m){ X.setKeys(d.classe, m.k, d['av_' + m.k] || []); });
     var got = await capture(function(){ return EXEC.pdf(); });
     X.restore(snap);   // les cases cochées de l'enseignant dans l'écran habituel ne sont pas touchées
     await deliver(got, { feat:'pointExecution', kind:'execution', label:'Point d’exécution du programme — ' + d.classe, ref:'execution', classe:d.classe, gated:true });
@@ -2753,6 +2817,7 @@ function startForgot(rawQ){
 async function loginSubmit(){
   var m = fpbHelpHist[fpbHelpHist.length - 1], box = m && m.loginBox;
   if(!box || box.busy) return;
+  if(!online()){ box.err = 'Pas de connexion internet : réessaie dès que le réseau revient.'; fpbHelpRender(); return; }
   var tel = digitsOk(box.tel), code = String(box.code || '').replace(/\s+/g, '');
   if(!tel || code.length < 3 || code.length > 40){ box.err = !tel ? 'Numéro invalide : au moins 8 chiffres.' : 'Écris ton code d’accès.'; fpbHelpRender(); return; }
   box.busy = true; box.err = ''; fpbHelpRender();
@@ -2769,7 +2834,7 @@ async function loginSubmit(){
       /* La conversation continue sous le compte : on la place à la suite de l'historique déjà gardé pour ce compte, sans l'écraser. */
       try{
         var key = (typeof fpbHelpKey === 'function') ? fpbHelpKey() : '';
-        if(key){ var old = JSON.parse(localStorage.getItem(key) || '[]') || []; fpbHelpHist = old.concat(fpbHelpHist); fpbHelpKeyCur = key; }
+        if(key){ var old = JSON.parse(localStorage.getItem(key) || '[]') || []; fpbHelpHist = (typeof fpbHelpDedupe === 'function') ? fpbHelpDedupe(old.concat(fpbHelpHist)) : old.concat(fpbHelpHist); fpbHelpKeyCur = key; }
       }catch(e){}
       try{ if(typeof state !== 'undefined' && state && (state.view === 'login' || state.view === 'subscribe' || state.view === 'list') && typeof render === 'function'){ state = { view:'list' }; render(); } }catch(e){}
       var plan = se.unlimited && !se.ambassador ? 'Ton compte a **tous les accès, sans limite**.' : 'Ton accès est actif jusqu’au **' + new Date(se.expiryTs).toLocaleDateString('fr-FR') + '**' + (se.planLabel ? ' (' + se.planLabel + ')' : '') + '.';
@@ -2809,6 +2874,7 @@ async function startSignup(){
 async function signSubmit(){
   var m = fpbHelpHist[fpbHelpHist.length - 1], b = m && m.signBox;
   if(!b || b.busy) return;
+  if(!online()){ b.err = 'Pas de connexion internet : réessaie dès que le réseau revient.'; fpbHelpRender(); return; }
   var nom = textOk(b.nom), prenom = textOk(b.prenom), tel = digitsOk(b.tel), email = String(b.email || '').trim().toLowerCase();
   b.err = !b.cclasse ? 'Choisis la classe.' : !nom ? 'Écris ton nom de famille.' : !prenom ? 'Écris ton prénom.' : !tel ? 'Numéro invalide : au moins 8 chiffres.' : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'Adresse email invalide.' : '';
   if(b.err){ fpbHelpRender(); return; }
@@ -2928,6 +2994,9 @@ function featByKey(k){ return FEATS.filter(function(f){ return f.key === k; })[0
 
 function detectAndRun(q){ var f = detectFeature(q); if(f) runFeature(f, null, q); }
 function runAction(a){
+  if(a.indexOf('pr-') === 0){ pedaAction(a); return; }
+  if(a === 'ho-note'){ try{ fpbHelpHoNote = true; }catch(e){} say('D’accord, écris ce que tu veux ajouter pour l’équipe (une ou deux phrases suffisent) :'); return; }
+  if(NET_ACTS.test(a) && offlineBlock(a)) return;
   if(a === 'cancel'){ T = null; syncInput(); say('D’accord, j’arrête là. Dis-moi si tu as besoin d’autre chose.'); return; }
   if(a === 'prof-again'){ startProfil(''); return; }
   if(a === 'again-fiche-m'){ runFeature(featByKey('fiches'), null, 'fiche en mode manuel'); return; }
@@ -3181,6 +3250,104 @@ function remind(){
   }catch(e){ return false; }
 }
 
+/* --- RAPPELS PÉDAGOGIQUES (11/12/2026) ---
+   Mr KINVOS rappelle, à l'ouverture du chat (une fois par jour au plus, jamais pendant une tâche ni le même jour que le rappel d'abonnement) :
+    - la PLANIFICATION MENSUELLE du mois qui vient : du 26 à la fin du mois (pour le mois suivant) et du 1er au 7 (pour le mois en cours) ;
+    - le POINT D'EXÉCUTION et les STATISTIQUES du mois qui se termine : du 25 à la fin du mois et du 1er au 3 (pour le mois précédent).
+   Seulement si le compte est connecté et que la fonctionnalité fait partie de son niveau. Une tâche déjà faite pour la période (journal des
+   téléchargements de l'appareil ou historique du serveur déjà chargé, ou bouton « C'est déjà fait ») n'est plus rappelée.
+   Boutons : « Faire … maintenant » (Mr KINVOS lance la tâche dans le chat), « C'est déjà fait », « Plus tard » (demain), « Ne plus me rappeler ».
+   « Active / désactive les rappels » se dit aussi dans le chat. La pastille rouge du bouton de Mr KINVOS signale un rappel en attente. */
+var PR_KEY = 'fpb_mk_peda_v1';
+var PR_ITEMS = {
+  planification:  { feat:'planification',  kind:'planification', ic:'🗓️', lab:'la planification mensuelle', btn:'la planification' },
+  pointExecution: { feat:'pointExecution', kind:'execution',     ic:'📊', lab:'le point d’exécution du programme', btn:'le point d’exécution' },
+  statistiques:   { feat:'statistiques',   kind:'stats',         ic:'📈', lab:'les statistiques de classe', btn:'les statistiques' }
+};
+function prPhone(){ try{ var se = getSession(); return se && se.phone ? clean(se.phone) : ''; }catch(e){ return ''; } }
+function prGet(){ var ph = prPhone(); if(!ph) return null; try{ return JSON.parse(localStorage.getItem(PR_KEY + '_' + ph) || '{}') || {}; }catch(e){ return {}; } }
+function prSet(o){ var ph = prPhone(); if(!ph) return; try{ localStorage.setItem(PR_KEY + '_' + ph, JSON.stringify(o)); }catch(e){} }
+function prToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function prMonthId(y, m){ var d = new Date(y, m, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+function prMonthName(id){ var p = id.split('-'); try{ return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('fr-FR', { month:'long' }); }catch(e){ return id; } }
+/* Période visée par chaque rappel aujourd'hui (mois « AAAA-MM »), ou rien hors de sa fenêtre. */
+function prPeriods(){
+  var d = new Date(), day = d.getDate(), y = d.getFullYear(), m = d.getMonth(), out = {};
+  if(day >= 26) out.planification = prMonthId(y, m + 1); else if(day <= 7) out.planification = prMonthId(y, m);
+  if(day >= 25){ out.pointExecution = out.statistiques = prMonthId(y, m); }
+  else if(day <= 3){ out.pointExecution = out.statistiques = prMonthId(y, m - 1); }
+  return out;
+}
+function prFeatOk(k){
+  try{ if(typeof tiersEnabled !== 'undefined' && !tiersEnabled) return true; }catch(e){}
+  try{ return tierLimitOf(k) !== 0; }catch(e){ return true; }
+}
+/* Déjà fait pour la période ? Planification : depuis le 20 du mois précédent la période ; point d'exécution / statistiques : depuis le 20 du mois concerné. */
+function prDoneSince(kind, since){
+  var lists = [];
+  try{ lists.push(JSON.parse(localStorage.getItem(FPB_DL_LOG_KEY) || '[]') || []); }catch(e){}
+  try{ if(typeof fpbDlHistory !== 'undefined' && Array.isArray(fpbDlHistory)) lists.push(fpbDlHistory); }catch(e){}
+  return lists.some(function(l){ return l.some(function(it){
+    if(!it || it.kind !== kind) return false;
+    var t = Number(it.ts) || Date.parse(it.created_at || it.date || '') || 0;
+    return t >= since;
+  }); });
+}
+function prPending(){
+  if(!logged()) return [];
+  var st = prGet() || {}; if(st.off) return [];
+  var per = prPeriods(), done = st.done || {}, out = [];
+  Object.keys(per).forEach(function(k){
+    var it = PR_ITEMS[k], id = per[k], p = id.split('-');
+    if(done[k] === id || !prFeatOk(it.feat)) return;
+    var since = k === 'planification' ? new Date(+p[0], +p[1] - 2, 20).getTime() : new Date(+p[0], +p[1] - 1, 20).getTime();
+    if(prDoneSince(it.kind, since)) return;
+    out.push({ k:k, id:id, it:it });
+  });
+  return out;
+}
+function pedaDue(){ try{ var st = prGet(); return !!st && st.day !== prToday() && prPending().length > 0; }catch(e){ return false; } }
+function pedaRemind(force){
+  try{
+    if(T) return false;
+    var st = prGet(); if(!st) return false;
+    if(!force && st.day === prToday()) return false;
+    var list = prPending(); if(!list.length){ if(force) say('Tu es à jour' + hi() + ' : aucun rappel de planification, de point d’exécution ou de statistiques pour le moment. ✅'); return false; }
+    st.day = prToday(); prSet(st);
+    var lines = list.map(function(x){
+      return '• ' + x.it.ic + ' ' + x.it.lab.charAt(0).toUpperCase() + x.it.lab.slice(1) + (x.k === 'planification' ? ' de **' + prMonthName(x.id) + '**' : ' du mois de **' + prMonthName(x.id) + '**');
+    });
+    var fin = list.some(function(x){ return x.k !== 'planification'; });
+    say('📅 **Rappel' + (fin ? ' de fin de mois' : '') + '**' + hi() + ' : ' + (list.length > 1 ? 'voici ce qui t’attend' : 'c’est le moment') + ' :\n' + lines.join('\n')
+      + '\nJe peux le faire avec toi ici : je te pose les questions et je t’envoie le PDF.',
+      { chips: list.map(function(x){ return { l: x.it.ic + ' Faire ' + x.it.btn, a:'pr-go:' + x.k }; })
+          .concat([ { l:'✅ C’est déjà fait', a:'pr-done' }, { l:'Plus tard', a:'pr-later' }, { l:'🔕 Ne plus me rappeler', a:'pr-off' } ]) });
+    return true;
+  }catch(e){ return false; }
+}
+function pedaAction(a){
+  var st = prGet() || {};
+  if(a.indexOf('pr-go:') === 0){ var k = a.slice(6), f = featByKey(k); if(f) runFeature(f, null, ''); return; }
+  if(a === 'pr-done' || a.indexOf('pr-done:') === 0){
+    var per = prPeriods(), pend = prPending(), only = a.slice(8);
+    if(a === 'pr-done' && pend.length > 1){
+      say('Qu’est-ce qui est déjà fait ?', { chips: pend.map(function(x){ return { l: x.it.ic + ' ' + x.it.btn.charAt(0).toUpperCase() + x.it.btn.slice(1), a:'pr-done:' + x.k }; }).concat([ { l:'✅ Tout', a:'pr-done:all' } ]) });
+      return;
+    }
+    st.done = st.done || {};
+    pend.forEach(function(x){ if(!only || only === 'all' || only === x.k) st.done[x.k] = per[x.k]; }); prSet(st);
+    var rest = prPending();
+    if(rest.length){ say('C’est noté' + hi() + '. Il reste encore :', { chips: rest.map(function(x){ return { l: x.it.ic + ' Faire ' + x.it.btn, a:'pr-go:' + x.k }; }).concat([ { l:'✅ C’est déjà fait', a:'pr-done' }, { l:'Plus tard', a:'pr-later' } ]) }); return; }
+    say('Très bien' + hi() + ', je n’en parle plus pour cette période. 👍'); return;
+  }
+  if(a === 'pr-later'){ say('D’accord' + hi() + ', je te le rappellerai demain.'); return; }
+  if(a === 'pr-off'){ st.off = true; prSet(st); say('C’est noté : je ne te rappelle plus la planification, le point d’exécution ni les statistiques. Pour les réactiver, écris-moi « active les rappels ».'); return; }
+  if(a === 'pr-on'){ st.off = false; st.day = ''; prSet(st); say('C’est fait' + hi() + ' : les **rappels pédagogiques** sont réactivés (planification en début de mois, point d’exécution et statistiques en fin de mois).'); pedaRemind(true); return; }
+}
+var PR_OFF_RE = /(d[ée]sactiv|arr[êe]t|coupe|stop|plus\s+de|ne\s+plus)[^.!?]{0,25}rappels?/i;
+var PR_ON_RE = /(r[ée]?activ|remet|rallum|active)[^.!?]{0,25}rappels?/i;
+var PR_ASK_RE = /^(mes\s+rappels|quels?\s+rappels|rappels?\s+p[ée]dagogiques?|qu.?est.?ce\s+que\s+j.?ai\s+[àa]\s+faire\s+ce\s+mois)/i;
+
 /* --- Mes achats --- */
 var MP_ROWS = [];
 function shortTxt(t, n){ t = clean(String(t || '').replace(/^↳\s*/, '')); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
@@ -3350,13 +3517,14 @@ async function histPdf(i){
 }
 
 window.MKT = {
-  remind: remind,
-  remindDue: remindDue,
+  remind: function(){ return remind() || pedaRemind(false); },
+  remindDue: function(){ return remindDue() || pedaDue(); },
   payBoot: function(retId){ setTimeout(function(){ cpResume(retId); }, 1200); },
   /* Renvoie true quand Mr KINVOS a traité le message lui-même (sinon, la question part au serveur d'aide). */
   tryHandle: async function(rawQ){
     var raw = String(rawQ == null ? '' : rawQ), q = clean(raw);
     var rawStep = !!(T && T.phase === 'ask' && curStep().raw);   // message ou adresse : texte libre, jamais pris pour une autre demande
+    if(!online() && !T && isForgot(q)) return false;
     if(isForgot(q) && !rawStep && !isListStep() && !isTextStep()){ user(q); startForgot(q); return true; }
     /* Propriétaire : autre nom sur les documents (« Je veux le calcul mental CE2 au nom de Mme Dossou », « Mets le nom Mme Dossou », bouton « Autre nom »). */
     if(NAME_ASK){
@@ -3413,10 +3581,17 @@ window.MKT = {
     }
     /* L'enseignant envoie directement la liste de sa classe : Mr KINVOS demande ce qu'il doit en faire. */
     /* Suivi d'une demande d'Ambassadeur ou d'une commande papier : peut se dire sous forme de question (« Où en est ma commande ? »). */
+    if(!T && q.length < 120 && /rappel/i.test(q) && !/abonnement|expir/i.test(q)){
+      if(PR_OFF_RE.test(q) && !/^(r[ée]?activ|active|remet)/i.test(q)){ user(q); pedaAction('pr-off'); return true; }
+      if(PR_ON_RE.test(q)){ user(q); pedaAction('pr-on'); return true; }
+      if(PR_ASK_RE.test(q)){ user(q); pedaRemind(true); return true; }
+    }
     var ti = trackIntent(q);
+    if(ti && !online()) return false;   // hors connexion : message gardé, rejoué au retour du réseau
     if(ti){ user(q); if(ti === 'amb') startAmbTrack(q); else startPaperTrack(q); return true; }
     /* Abonnement (date de fin), achats, historique des fiches : réponses directes, y compris sous forme de question. */
     var ii = T ? null : infoIntent(q);
+    if(ii && (ii === 'purchases' || ii === 'dlh') && !online()) return false;
     if(ii){ user(q); if(ii === 'expiry') showExpiry(); else if(ii === 'purchases') await showPurchases(); else if(ii === 'dlh') await showDlHistory(''); else showHistory(q); return true; }
     var arr = looksLikeList(raw);
     if(arr){
@@ -3433,6 +3608,7 @@ window.MKT = {
       if(SUG_RE.test(q)){ user(q); startTask('suggestion', 'D’accord' + hi() + ', je transmets ton message à l’équipe.'); return true; }
       if(PRINT_RE.test(q) && !/t[ée]l[ée]charg/i.test(q)){ user(q); startPay('impression', q); return true; }
     }
+    if(ACCESS_RE.test(q) && q.length < 160 && !online()) return false;
     if(ACCESS_RE.test(q) && q.length < 160){ user(q); await showAccesses(); return true; }
     var f = detectFeature(q);
     if(!f) return false;
@@ -3450,6 +3626,13 @@ window.MKT = {
     else if(T) handleStepText(clean(c.v));
   },
   pickFile: pickFile,
+  /* Message gardé hors connexion, rejoué au retour du réseau : il est déjà dans la conversation, on ne le réaffiche pas. */
+  tryQueued: async function(q){ ECHO_OFF = true; try{ return await window.MKT.tryHandle(q); } finally { ECHO_OFF = false; } },
+  inTask: function(){ return !!T; },
+  /* Étape où l'enseignant écrit librement (message, adresse, texte, liste, titre) : « parler à l'équipe » y reste du texte. */
+  freeStep: function(){ try{ return !!(T && T.phase === 'ask' && (curStep().raw || curStep().free || isTextStep() || isListStep() || (T.feat === 'suggestion'))); }catch(e){ return false; } },
+  netBack: netBack,
+  ctx: taskCtx,
   loginSubmit: loginSubmit,
   signSubmit: signSubmit,
   bar: taskBar,

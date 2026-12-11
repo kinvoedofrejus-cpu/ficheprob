@@ -117,6 +117,7 @@ import * as tierUse from './functions/api/tier-use.js';
 import * as verification from './functions/api/verification.js';
 import * as whatsappWebhook from './functions/api/whatsapp-webhook.js';
 import * as syncFiches from './functions/api/sync-fiches.js';
+import * as syncChat from './functions/api/sync-chat.js';
 import * as notifConfig from './functions/api/notif-config.js';
 import * as saveContact from './functions/api/save-contact.js';
 import * as profileGet from './functions/api/profile-get.js';
@@ -247,6 +248,7 @@ const routes = {
   '/api/verification': verification,
   '/api/whatsapp-webhook': whatsappWebhook,
   '/api/sync-fiches': syncFiches,
+  '/api/sync-chat': syncChat,
   '/api/notif-config': notifConfig,
   '/api/save-contact': saveContact,
   '/api/profile-get': profileGet,

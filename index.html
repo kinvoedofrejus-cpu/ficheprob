@@ -614,9 +614,13 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-head small{ display:block; font:500 11px 'Inter',sans-serif; opacity:.85; }
   .hp-x{ border:none; background:rgba(255,255,255,.18); color:#fff; width:32px; height:32px; border-radius:50%; font-size:20px; line-height:1; cursor:pointer; }
   .hp-msgs{ flex:1; overflow-y:auto; padding:14px 14px 6px; background:var(--bg-soft); display:flex; flex-direction:column; gap:10px; }
-  .hp-m{ max-width:88%; padding:10px 13px; border-radius:14px; font:400 13.5px/1.5 'Inter',sans-serif; color:var(--ink); word-break:break-word; }
-  .hp-m.bot{ align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
-  .hp-m.me{ align-self:flex-end; background:var(--blue); color:#fff; border-bottom-right-radius:4px; }
+  .hp-m{ max-width:86%; padding:10px 14px 8px; border-radius:18px; font:400 14px/1.55 'Inter',sans-serif; color:var(--ink); word-break:break-word; box-shadow:0 1px 2px rgba(16,38,63,.10); }
+  .hp-m b{ font-weight:700; }
+  .hp-m a.hp-lnk{ color:var(--blue); font-weight:600; text-decoration:underline; word-break:break-all; }
+  .hp-m a.hp-tel{ white-space:nowrap; word-break:normal; }
+  .hp-m.bot{ align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:5px; }
+  .hp-m.me{ align-self:flex-end; background:linear-gradient(135deg,#1A7FEA,#0757B0); color:#fff; border-bottom-right-radius:5px; box-shadow:0 2px 5px rgba(7,87,176,.28); }
+  .hp-m.me .hp-tm{ color:#fff; opacity:.75; }
   .hp-acts{ display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
   .hp-go{ border:1.5px solid var(--blue); background:#fff; color:var(--blue); border-radius:16px; padding:6px 12px; font:700 12px 'Inter',sans-serif; cursor:pointer; }
   .hp-go.wa{ border-color:#128C4A; color:#128C4A; }
@@ -625,12 +629,22 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-menu-t{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12.5px; color:var(--ink); margin:10px 0 6px; }
 .hp-form{ align-items:flex-end; }
 .hp-form textarea{ min-width:0; max-height:160px; font-size:16px; line-height:1.4; overflow-y:auto; }
-.hp-menu{ display:none; max-height:45%; overflow-y:auto; padding:10px 12px; background:#fff; border-top:1px solid var(--line); }
+.hp-menu{ display:none; max-height:62%; overflow-y:auto; padding:4px 12px 12px; background:var(--bg-soft); border-top:1px solid var(--line); -webkit-overflow-scrolling:touch; }
+.hp-gt{ flex:none; font:800 11px 'Poppins',sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); margin:14px 2px 6px; }
+.hp-tl{ flex:none; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; box-shadow:0 1px 3px rgba(16,38,63,.06); }
+.hp-ti{ flex:none; display:flex; align-items:center; gap:11px; width:100%; padding:10px 12px; border:none; border-bottom:1px solid var(--line); background:#fff; text-align:left; font:600 13.5px 'Inter',sans-serif; color:var(--ink); cursor:pointer; }
+.hp-ti:last-child{ border-bottom:none; }
+.hp-ti:active{ background:#EAF2FD; }
+.hp-ti .ic{ flex:none; width:32px; height:32px; border-radius:10px; background:#EAF2FD; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.hp-ti .lb{ flex:1; min-width:0; line-height:1.3; }
+.hp-ti .ar{ flex:none; color:#9AA7B8; font-size:20px; line-height:1; }
+.hp-day{ flex:none; align-self:center; margin:6px 0 2px; padding:3px 12px; border-radius:12px; background:rgba(16,38,63,.08); color:var(--ink-soft); font:600 11px 'Inter',sans-serif; }
+.hp-tm{ display:block; margin-top:4px; font:500 10.5px 'Inter',sans-serif; text-align:right; opacity:.6; }
 .hp-menu.on{ display:block; flex:none; }
 .hp-bar{ display:none; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; background:#FFF6E8; border-top:1px solid #F4C98B; font:600 12px 'Inter',sans-serif; color:#8A4300; }
 .hp-bar.on{ display:flex; }
 .hp-bar button{ flex:none; border:1.5px solid #B25000; background:#fff; color:#B25000; border-radius:14px; padding:5px 11px; font:700 12px 'Inter',sans-serif; cursor:pointer; }
-@media (max-width:600px){ .hp-sheet{ height:100%; max-height:100%; border-radius:0; } .hp-head{ padding-top:calc(13px + env(safe-area-inset-top)); } .hp-m{ font-size:14.5px; } .hp-row{ max-width:98%; } }
+@media (max-width:600px){ .hp-sheet{ height:100%; max-height:100%; border-radius:0; } .hp-head{ padding-top:calc(13px + env(safe-area-inset-top)); } .hp-m{ font-size:15px; } .hp-row{ max-width:98%; } }
 .hp-task{ background:#FFF6E8; border-color:#E56F00; color:#B25000; }
 .hp-dl{ background:var(--blue); color:#fff; }
 .hp-chips{ display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 6px; }
@@ -659,6 +673,12 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-prev button{ border:none; background:#fde8e8; color:#c0392b; width:26px; height:26px; border-radius:50%; font-size:16px; line-height:1; cursor:pointer; margin-left:auto; }
   .hp-pic{ display:block; max-width:100%; max-height:190px; border-radius:10px; margin-bottom:6px; }
   .hp-on{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#57E389; margin-right:5px; }
+  .hp-on.off{ background:#B8BEC8; }
+  .hp-net{ display:none; padding:7px 12px; background:#EEF1F6; border-top:1px solid var(--line); font:600 12px 'Inter',sans-serif; color:#3D4656; line-height:1.35; }
+  .hp-net.on{ display:block; }
+  .hp-net.back{ background:#E8F8EE; color:#1E6B3A; }
+  .hp-wait{ display:block; font:600 10.5px 'Inter',sans-serif; opacity:.85; margin-top:2px; }
+  .hp-ho{ white-space:pre-wrap; font:500 12.5px/1.4 'Inter',sans-serif; background:#F4F7FB; border:1px dashed #C9D3E2; border-radius:10px; padding:8px 10px; margin-top:8px; color:#26303F; }
 
   /* ---------- Zone de saisie de la fiche ---------- */
   .fm-sticky{
@@ -5901,7 +5921,7 @@ function fpbSyncSchedule(ms){
 function fpbSyncOnSession(){
   var cr = fpbSyncCreds();
   var ph = cr ? cr.phone : '';
-  if(ph && ph !== _syncLastPhone){ _syncLastPhone = ph; fpbSyncSchedule(800); }
+  if(ph && ph !== _syncLastPhone){ _syncLastPhone = ph; fpbSyncSchedule(800); try{ fpbHelpSyncSchedule(1200); }catch(e){} }
   if(!ph) _syncLastPhone = '';
 }
 function fpbSyncMerge(items, pushed){
@@ -13798,18 +13818,66 @@ var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
 var fpbHelpBusy = false;
 /* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
 /* Menu de Mr KINVOS : « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
-function fpbHelpTasks(){ let l = FPB_HELP_TASKS; try{ if(isOwnerAccount()) l = l.concat([ ['📦 Fiches prêtes', 'Je veux télécharger des fiches prêtes'] ]); }catch(e){} return l; }
-var FPB_HELP_TASKS = [
-  ['💡 Envoyer une suggestion', 'Je veux envoyer une suggestion'], ['📘 Imprimer les résumés', 'Je veux commander l’impression des résumés'],
-  ['📋 Liste de la classe', 'Fais ma liste de classe'], ['📓 Cahier d\'expression écrite', 'Fais mon cahier d\'expression écrite'],
-  ['🗓️ Planification mensuelle', 'Je veux ma planification mensuelle'], ['📊 Statistiques de classe', 'Je veux mes statistiques de classe'],
-  ['✅ Point d\'exécution', 'Je veux mon point d\'exécution'], ['📄 Démarches', 'Je veux télécharger les démarches'],
-  ['📝 Résumés', 'Je veux télécharger les résumés'], ['📚 Ressources', 'Je veux télécharger les ressources'],
-  ['🧾 Épreuves', 'Je veux une épreuve'], ['🧩 Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
-  ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['📝 Fiche en mode manuel', 'Je veux créer une fiche en mode manuel'], ['🔑 Me connecter', 'Je veux me connecter'], ['✏️ Modifier mon profil', 'Je veux modifier mon profil'], ['💳 Payer (compte, achats)', 'Je veux payer'], ['🔢 Mes accès restants', 'Mes accès'],
-  ['🧾 Mes achats', 'Je veux voir mes achats'], ['🕘 Mes téléchargements', 'Je veux voir l’historique de mes téléchargements'], ['🗂️ Historique des fiches', 'Je veux voir l’historique de mes fiches'], ['⏰ Mon abonnement', 'Quand expire mon abonnement ?'],
-  ['🌟 Devenir Ambassadeur', 'Je veux devenir ambassadeur'], ['🔎 Suivre ma demande d\'Ambassadeur', 'Je veux suivre ma demande d\'ambassadeur'], ['📦 Suivre ma commande papier', 'Je veux suivre ma commande papier']
+/* Menu des tâches, rangé par thème : [icône, libellé, phrase envoyée]. « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
+var FPB_HELP_GROUPS = [
+  { t:'Rédiger mes fiches', items:[
+    ['✍️', 'Rédiger une fiche', 'Je veux créer une fiche'],
+    ['📝', 'Fiche en mode manuel', 'Je veux créer une fiche en mode manuel'],
+    ['🧩', 'Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
+    ['📓', 'Cahier d\'expression écrite', 'Fais mon cahier d\'expression écrite'] ] },
+  { t:'Mon travail de classe', items:[
+    ['🗓️', 'Planification mensuelle', 'Je veux ma planification mensuelle'],
+    ['✅', 'Point d\'exécution du programme', 'Je veux mon point d\'exécution'],
+    ['📊', 'Statistiques de classe', 'Je veux mes statistiques de classe'],
+    ['📋', 'Liste de la classe', 'Fais ma liste de classe'],
+    ['🧾', 'Épreuves', 'Je veux une épreuve'],
+    ['🔔', 'Mes rappels du mois', 'Mes rappels'] ] },
+  { t:'Documents à télécharger', items:[
+    ['📄', 'Démarches pédagogiques', 'Je veux télécharger les démarches'],
+    ['📝', 'Résumés', 'Je veux télécharger les résumés'],
+    ['📚', 'Ressources', 'Je veux télécharger les ressources'],
+    ['📘', 'Imprimer les résumés (papier)', 'Je veux commander l’impression des résumés'] ] },
+  { t:'Mes documents et achats', items:[
+    ['🗂️', 'Historique des fiches', 'Je veux voir l’historique de mes fiches'],
+    ['🕘', 'Mes téléchargements', 'Je veux voir l’historique de mes téléchargements'],
+    ['🧾', 'Mes achats', 'Je veux voir mes achats'],
+    ['📦', 'Suivre ma commande papier', 'Je veux suivre ma commande papier'] ] },
+  { t:'Mon compte', items:[
+    ['🔑', 'Me connecter', 'Je veux me connecter'],
+    ['👤', 'Créer un compte', 'Je veux créer un compte'],
+    ['❓', 'Code d\'accès oublié', 'J\'ai oublié mon code'],
+    ['✏️', 'Modifier mon profil', 'Je veux modifier mon profil'],
+    ['⏰', 'Mon abonnement', 'Quand expire mon abonnement ?'],
+    ['🔢', 'Mes accès restants', 'Mes accès'],
+    ['💳', 'Payer (compte, achats)', 'Je veux payer'] ] },
+  { t:'Autres services', items:[
+    ['🌟', 'Devenir Ambassadeur', 'Je veux devenir ambassadeur'],
+    ['🔎', 'Suivre ma demande d\'Ambassadeur', 'Je veux suivre ma demande d\'ambassadeur'],
+    ['💡', 'Envoyer une suggestion', 'Je veux envoyer une suggestion'],
+    ['🧑‍💼', 'Parler à l’équipe (WhatsApp)', 'Je veux parler à l’équipe'] ] }
 ];
+function fpbHelpGroups(){
+  var g = FPB_HELP_GROUPS.map(function(x){ return { t:x.t, items:x.items.slice() }; });
+  try{ if(isOwnerAccount()) g[0].items.push(['📦', 'Fiches prêtes', 'Je veux télécharger des fiches prêtes']); }catch(e){}
+  return g;
+}
+/* Liste à plat (compatibilité) : [« 🗓️ Libellé », phrase]. */
+var FPB_HELP_TASKS = [].concat.apply([], FPB_HELP_GROUPS.map(function(g){ return g.items.map(function(it){ return [ it[0] + ' ' + it[1], it[2] ]; }); }));
+function fpbHelpTasks(){ return [].concat.apply([], fpbHelpGroups().map(function(g){ return g.items.map(function(it){ return [ it[0] + ' ' + it[1], it[2] ]; }); })); }
+/* Liste rangée par thème (une ligne par tâche). viaMenu = true : menu ☰ ; false : écran d'accueil du chat. */
+function fpbHelpTaskListHtml(viaMenu){
+  return fpbHelpGroups().map(function(g, gi){
+    return '<div class="hp-gt">' + escapeHtml(g.t) + '</div><div class="hp-tl">' + g.items.map(function(it, ii){
+      return '<button type="button" class="hp-ti" onclick="fpbHelpTaskPick(' + gi + ',' + ii + ',' + (viaMenu ? 'true' : 'false') + ')"><span class="ic" aria-hidden="true">' + it[0] + '</span><span class="lb">' + escapeHtml(it[1]) + '</span><span class="ar" aria-hidden="true">›</span></button>';
+    }).join('') + '</div>';
+  }).join('');
+}
+function fpbHelpTaskPick(gi, ii, viaMenu){
+  if(fpbHelpBusy) return;
+  var g = fpbHelpGroups()[gi], it = g && g.items[ii]; if(!it) return;
+  if(viaMenu){ if(!window.MKT) return; fpbHelpMenu(); MKT.menu(it[2]); }
+  else fpbHelpAsk(it[2]);
+}
 var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
 var FPB_HELP_GO = {
   new:['Créer une fiche', () => createFiche()], ready:['Fiches prêtes', () => { if(fichePreteVisible()) openReadyWithoutAccount(); }],
@@ -13847,12 +13915,36 @@ function fpbHelpLoad(){
     fpbHelpHist = JSON.parse(raw || '[]') || [];
   }catch(e){ fpbHelpHist = []; }
 }
-function fpbHelpSave(){
+/* ---- Synchronisation de l'historique entre téléphones (décembre 2026) ----
+   La conversation reste d'abord sur l'appareil (marche hors-ligne), puis est copiée sur le compte (API /api/sync-chat, table D1 chat_sync).
+   Chaque message a un identifiant k + une heure t : la fusion se fait par k (aucun doublon), l'ordre est celui de t.
+   Un nouveau téléphone qui se connecte avec le même compte retrouve donc toute la conversation. « Effacer » vaut pour tous les téléphones. */
+function fpbHelpPh(){ var c = fpbSyncCreds(); return c ? c.phone : ''; }
+function fpbHelpClearedGet(){ try{ var ph = fpbHelpPh(); return ph ? (Number(localStorage.getItem('fpb_help_clr_' + ph)) || 0) : 0; }catch(e){ return 0; } }
+function fpbHelpClearedSet(v){ try{ var ph = fpbHelpPh(); if(ph) localStorage.setItem('fpb_help_clr_' + ph, String(v)); }catch(e){} }
+function fpbHelpStamp(){
+  /* Donne un identifiant (k) et une heure (t) strictement croissante aux messages qui n'en ont pas encore. */
+  var prev = fpbHelpClearedGet(), now = Date.now();
+  fpbHelpHist.forEach(function(m){
+    if(!m.t) m.t = Math.max(now, prev + 1);
+    if(m.t <= prev) m.t = prev + 1;
+    prev = m.t;
+    if(!m.k) m.k = m.t.toString(36) + Math.random().toString(36).slice(2, 8);
+  });
+}
+function fpbHelpDedupe(list){
+  var seen = {}, out = [];
+  (list || []).forEach(function(m){ if(m && m.k){ if(seen[m.k]) return; seen[m.k] = 1; } out.push(m); });
+  return out;
+}
+function fpbHelpPersist(){
   try{
     /* Les puces et le bouton d'import n'ont de sens que dans la tâche en cours : on ne les garde pas. Les photos ne sont jamais gardées. */
     const list = fpbHelpHist.slice(-FPB_HELP_MAX).map(m => {
       const c = { role:m.role, text:m.text };
       if(m.id) c.id = m.id;
+      if(m.k) c.k = m.k;
+      if(m.t) c.t = m.t;
       if(m.img || m.photo) c.photo = true;
       return c;
     });
@@ -13860,10 +13952,100 @@ function fpbHelpSave(){
     if(k) localStorage.setItem(k, JSON.stringify(list)); else sessionStorage.setItem('fpb_help_hist', JSON.stringify(list));
   }catch(e){}
 }
+function fpbHelpSave(){
+  try{ fpbHelpStamp(); }catch(e){}
+  fpbHelpPersist();
+  try{ fpbHelpSyncSchedule(2500); }catch(e){}
+}
+var _hpSyncBusy = false, _hpSyncAgain = false, _hpSyncTimer = null;
+function fpbHelpSyncSchedule(ms){
+  if(!fpbSyncCreds()) return;
+  clearTimeout(_hpSyncTimer);
+  _hpSyncTimer = setTimeout(function(){ fpbHelpSyncNow(); }, ms || 2500);
+}
+/* Messages reçus d'un autre téléphone : on les ajoute sans toucher aux messages locaux (la tâche en cours garde ses boutons). */
+function fpbHelpMergeRemote(remote, clearedAt){
+  var changed = false;
+  clearedAt = Number(clearedAt) || 0;
+  if(clearedAt > fpbHelpClearedGet()){
+    fpbHelpClearedSet(clearedAt);
+    var n0 = fpbHelpHist.length;
+    fpbHelpHist = fpbHelpHist.filter(function(m){ return !m.t || m.t > clearedAt; });
+    if(fpbHelpHist.length !== n0) changed = true;
+  }
+  var known = {};
+  fpbHelpHist.forEach(function(m){ if(m.k) known[m.k] = 1; });
+  var add = [];
+  (remote || []).forEach(function(r){
+    if(!r || !r.k || known[r.k] || !r.t || r.t <= clearedAt || !r.text) return;
+    known[r.k] = 1;
+    var c = { role: r.role === 'user' ? 'user' : 'bot', text: String(r.text), k: r.k, t: Number(r.t) };
+    if(r.id) c.id = String(r.id);
+    if(r.photo) c.photo = true;
+    add.push(c);
+  });
+  if(add.length){
+    var last = fpbHelpHist[fpbHelpHist.length - 1];
+    var keepLast = !!(last && (last.chips || last.loginBox || last.signBox || last.fileBtn));
+    if(keepLast) fpbHelpHist.pop();
+    fpbHelpHist = fpbHelpHist.concat(add).sort(function(a, b){ return (a.t || 0) - (b.t || 0); });
+    if(keepLast) fpbHelpHist.push(last);
+    if(fpbHelpHist.length > FPB_HELP_MAX) fpbHelpHist = fpbHelpHist.slice(-FPB_HELP_MAX);
+    changed = true;
+  }
+  return changed;
+}
+async function fpbHelpSyncNow(){
+  var cr = fpbSyncCreds();
+  if(!cr || navigator.onLine === false) return;
+  if(_hpSyncBusy){ _hpSyncAgain = true; return; }
+  var chatOpen = !!document.getElementById('hpOv');
+  if(fpbHelpKeyCur !== fpbHelpKey()){
+    if(chatOpen) return;          // la connexion faite dans le chat règle elle-même la fusion (voir loginSubmit)
+    fpbHelpLoad();                // autre compte sur cet appareil : on charge sa conversation locale
+  }
+  _hpSyncBusy = true;
+  try{
+    fpbHelpStamp();
+    var ph = cr.phone;
+    var mark = Number(localStorage.getItem('fpb_help_mark_' + ph)) || 0;
+    var pclear = Number(localStorage.getItem('fpb_help_pclear_' + ph)) || 0;
+    var add = fpbHelpHist.filter(function(m){ return m.t && m.t > mark && m.text; }).slice(-FPB_HELP_MAX).map(function(m){
+      var c = { k:m.k, t:m.t, role:m.role, text:String(m.text).slice(0, 5000) };
+      if(m.id) c.id = m.id;
+      if(m.img || m.photo) c.photo = true;
+      return c;
+    });
+    var body = { phone:cr.phone, code:cr.code, add:add };
+    if(pclear){ body.clear = true; body.clearedAt = pclear; }
+    var res = await fetch((typeof PAYMENT_API_BASE !== 'undefined' ? PAYMENT_API_BASE : '') + '/api/sync-chat', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    var d = await res.json().catch(function(){ return {}; });
+    var now = fpbSyncCreds();
+    if(!now || now.phone !== ph) return;    // changement de compte pendant l'appel
+    if(!res.ok || !d || !d.ok) return;
+    if(pclear && Number(localStorage.getItem('fpb_help_pclear_' + ph)) === pclear) localStorage.removeItem('fpb_help_pclear_' + ph);
+    if(add.length){ var mx = 0; add.forEach(function(m){ if(m.t > mx) mx = m.t; }); if(mx > mark) localStorage.setItem('fpb_help_mark_' + ph, String(mx)); }
+    if(fpbHelpMergeRemote(d.messages, d.clearedAt)){
+      fpbHelpPersist();
+      fpbHelpRender();
+    }
+  }catch(e){}
+  finally{
+    _hpSyncBusy = false;
+    if(_hpSyncAgain){ _hpSyncAgain = false; fpbHelpSyncSchedule(1500); }
+  }
+}
 function fpbHelpNew(){
   if(fpbHelpBusy) return;
-  if(!confirm('Effacer cette conversation avec ' + FPB_HELP_NAME + ' ?')) return;
-  fpbHelpHist = []; fpbHelpSave(); fpbHelpRender();
+  var logged = !!fpbSyncCreds();
+  if(!confirm('Effacer cette conversation avec ' + FPB_HELP_NAME + ' ?' + (logged ? ' Elle sera aussi effacée sur tes autres téléphones.' : ''))) return;
+  fpbHelpHist = []; fpbHelpQSet([]); fpbHelpQImg = {}; fpbHelpNetPaint();
+  try{
+    var ph = fpbHelpPh();
+    if(ph){ var t = Date.now(); fpbHelpClearedSet(t); localStorage.setItem('fpb_help_pclear_' + ph, String(t)); }
+  }catch(e){}
+  fpbHelpSave(); fpbHelpRender();
+  try{ fpbHelpSyncSchedule(300); }catch(e){}
 }
 
 function fpbHelpInit(){
@@ -13875,30 +14057,78 @@ function fpbHelpInit(){
   b.innerHTML = fpbHelpAvatar() + FPB_HELP_NAME;
   document.body.appendChild(b);
   setTimeout(fpbHelpDot, 1500); setInterval(fpbHelpDot, 600000);
+  setInterval(function(){ if(document.getElementById('hpOv') && !document.hidden) fpbHelpSyncNow(); }, 30000);   // conversation ouverte : on récupère ce qui vient d'un autre téléphone
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && document.getElementById('hpOv')) fpbHelpSyncNow(); });
+  window.addEventListener('online', function(){ fpbHelpNetPaint(); fpbHelpFlush(); try{ if(window.MKT && MKT.netBack) MKT.netBack(); }catch(e){} });
+  window.addEventListener('offline', fpbHelpNetPaint);
+  setTimeout(fpbHelpFlush, 4000);   // messages gardés lors d'une visite précédente : envoyés dès l'ouverture de l'application
 }
 /* Pastille rouge sur le bouton de Mr KINVOS : un rappel d'expiration d'abonnement l'attend (une fois par jour). */
 function fpbHelpDot(){
   try{
     const b = document.getElementById('hpFab'); if(!b) return;
-    const on = !!(window.MKT && MKT.remindDue && MKT.remindDue());
+    const on = !!(window.MKT && MKT.remindDue && MKT.remindDue()) || fpbHelpUnread;
     let d = b.querySelector('.hp-dot');
     if(on && !d){ d = document.createElement('i'); d.className = 'hp-dot'; b.appendChild(d); }
     else if(!on && d) d.remove();
   }catch(e){}
 }
+/* Coordonnées cliquables dans les réponses de Mr KINVOS : lien → navigateur, e-mail → messagerie,
+   numéro de l'équipe → WhatsApp, autre numéro → appel téléphonique. Le texte reçoit déjà escapeHtml : on ne touche qu'au texte, jamais à une balise. */
+function fpbHelpLinkify(html){
+  var re = /(https?:\/\/[^\s<]*[^\s<.,;:!?)\]])|([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})|((?:\+\s?)?\d(?:[ .]?\d){7,13})(?!\d)/g;
+  return html.replace(re, function(m, url, mail, tel){
+    if(url){
+      var u = url.replace(/&amp;/g, '&'), lab = /facebook\.com/i.test(u) ? 'Page Facebook' : url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+      return '<a class="hp-lnk" href="' + escapeHtml(u) + '" target="_blank" rel="noopener">' + lab + '</a>';
+    }
+    if(mail) return '<a class="hp-lnk" href="mailto:' + mail + '">' + mail + '</a>';
+    if(tel){
+      var d = tel.replace(/\D/g, ''), plus = /^\+/.test(tel.trim());
+      var ok = plus || /^229/.test(d) || (d.length === 10 && d.charAt(0) === '0') || (d.length === 8 && /^\d{2}([ .]\d{2}){3}$/.test(tel.trim()));
+      if(!ok || d.length < 8 || d.length > 13) return m;
+      var intl = plus ? d : (/^229/.test(d) && d.length >= 11 ? d : '229' + d);
+      if(intl === (typeof WHATSAPP_NUMBER !== 'undefined' ? WHATSAPP_NUMBER : '2290166661846'))
+        return '<a class="hp-lnk hp-tel" href="https://wa.me/' + intl + '?text=' + encodeURIComponent("Bonjour, je vous contacte depuis l'application FicheProBot") + '" target="_blank" rel="noopener">' + m + '</a>';
+      return '<a class="hp-lnk hp-tel" href="tel:+' + intl + '">' + m + '</a>';
+    }
+    return m;
+  });
+}
 function fpbHelpFormat(text){
   const acts = [];
   const clean = String(text || '').replace(/\[\[go:([a-z]+)\]\]/gi, (m, k) => { k = k.toLowerCase(); if(FPB_HELP_GO[k] && acts.indexOf(k) < 0) acts.push(k); return ''; }).trim();
-  const html = escapeHtml(clean).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const html = fpbHelpLinkify(escapeHtml(clean).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')).replace(/\n/g, '<br>');
   return { html, acts };
 }
+function fpbHelpTime(m){
+  var t = m.t || (m.t0 = m.t0 || Date.now());
+  var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+function fpbHelpDayLabel(t){
+  var d = new Date(t), n = new Date(), s0 = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+  var diff = Math.round((s0(n) - s0(d)) / 86400000);
+  if(diff === 0) return "Aujourd'hui"; if(diff === 1) return 'Hier';
+  var l = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' + (d.getFullYear() !== n.getFullYear() ? '' : '') });
+  return l.charAt(0).toUpperCase() + l.slice(1) + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '');
+}
+function fpbHelpMsgsHtml(){
+  var out = '', prev = '';
+  fpbHelpHist.forEach(function(m, i){
+    var t = m.t || (m.t0 = m.t0 || Date.now()), key = new Date(t).toDateString();
+    if(key !== prev){ out += '<div class="hp-day">' + escapeHtml(fpbHelpDayLabel(t)) + '</div>'; prev = key; }
+    out += fpbHelpMsgHtml(m, i);
+  });
+  return out;
+}
 function fpbHelpMsgHtml(m, i){
-  if(m.role === 'user') return `<div class="hp-m me">${m.img ? `<img class="hp-pic" src="${m.img}" alt="Photo envoyée">` : (m.photo ? '📷 Photo envoyée<br>' : '')}${escapeHtml(m.text)}</div>`;
+  if(m.role === 'user') return `<div class="hp-m me">${m.img ? `<img class="hp-pic" src="${m.img}" alt="Photo envoyée">` : (m.photo ? '📷 Photo envoyée<br>' : '')}${escapeHtml(m.text)}<span class="hp-tm">${fpbHelpTime(m)}</span>${m.k && fpbHelpQHas(m.k) ? '<span class="hp-wait">⏳ En attente du réseau</span>' : ''}</div>`;
   const f = fpbHelpFormat(m.text);
   return `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${f.html}
     ${f.acts.length ? `<div class="hp-acts">${f.acts.map(k => `<button type="button" class="hp-go${k === 'whatsapp' ? ' wa' : ''}" onclick="fpbHelpGo('${k}')">${escapeHtml(FPB_HELP_GO[k][0])} →</button>`).join('')}</div>` : ''}
     ${fpbHelpExtraHtml(m, i)}
     ${m.id ? `<div class="hp-fb" id="hpFb${i}">Cette réponse t'a aidé(e) ? <button type="button" onclick="fpbHelpFeedback(${i}, true)">👍</button><button type="button" onclick="fpbHelpFeedback(${i}, false)">👎</button></div>` : ''}
+    <span class="hp-tm">${fpbHelpTime(m)}</span>
   </div></div>`;
 }
 /* Éléments ajoutés par les tâches de Mr KINVOS (mr-kinvos-taches.js) : puces de réponse, import de fichier, téléchargement du PDF. */
@@ -13935,6 +14165,7 @@ function fpbHelpExtraHtml(m, i){
     </div>`;
   }
   if(m.accessCode) h += `<div class="mono" style="border:1.5px dashed var(--line);border-radius:8px;padding:10px;margin-top:8px;font-size:20px;font-weight:700;text-align:center;letter-spacing:.08em;user-select:all;">${escapeHtml(m.accessCode)}</div>`;
+  if(m.hoText) h += `<div class="hp-ho">${escapeHtml(m.hoText)}</div>`;
   if(last && m.waLink) h += `<div class="hp-acts"><a class="hp-go wa" href="${escapeHtml(m.waLink)}" target="_blank" rel="noopener" style="text-decoration:none;">Ouvrir WhatsApp</a></div>`;
   if(m.pdfId && window.MKT && MKT.hasPdf(m.pdfId)) h += `<div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.download('${m.pdfId}')">⬇️ Télécharger le PDF</button></div>`;
   if(last && m.fileBtn) h += `<div class="hp-acts"><button type="button" class="hp-go" onclick="MKT.pickFile()">📎 Importer un fichier (photo, PDF, Word, Excel)</button></div>`;
@@ -13944,9 +14175,9 @@ function fpbHelpExtraHtml(m, i){
 function fpbHelpRender(){
   const box = document.getElementById('hpMsgs'); if(!box) return;
   const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistant virtuel de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.<br>Je peux aussi <b>faire certaines tâches à ta place</b> (par exemple ta liste de classe en PDF) : je te demande les informations, je prépare le PDF et tu n'as plus qu'à le télécharger. Si un accès est épuisé ou absent de ton compte, je te le dis.</div></div>`;
-  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div><div class="hp-chips">${fpbHelpTasks().map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpAsk(FPB_HELP_TASKS[${i}][1])">${t[0]}</button>`).join('')}</div><div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
-    + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
-  box.scrollTop = box.scrollHeight;
+  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div>${fpbHelpTaskListHtml(false)}<div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
+    + fpbHelpMsgsHtml() + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
+  box.scrollTop = fpbHelpHist.length ? box.scrollHeight : 0;   // conversation vide : on montre le début (présentation + liste des tâches)
   try{ if(window.MKT && MKT.bar) MKT.bar(); }catch(e){}
 }
 function fpbHelpOpen(){
@@ -13957,9 +14188,10 @@ function fpbHelpOpen(){
   o.id = 'hpOv'; o.className = 'hp-ov';
   o.onclick = e => { if(e.target === o) fpbHelpClose(); };
   o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Mr KINVOS, ton assistant">
-    <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpNew()" aria-label="Effacer la conversation" title="Effacer la conversation" style="font-size:15px">🗑️</button><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
+    <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small id="hpStat"><i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpNew()" aria-label="Effacer la conversation" title="Effacer la conversation" style="font-size:15px">🗑️</button><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
     <div class="hp-msgs" id="hpMsgs"></div>
-    <div class="hp-menu" id="hpMenu"><div class="hp-chips">${fpbHelpTasks().map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(${i})">${t[0]}</button>`).join('')}<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-1)">👤 Créer un compte</button><button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-2)">❓ Code oublié</button></div></div>
+    <div class="hp-menu" id="hpMenu">${fpbHelpTaskListHtml(true)}</div>
+    <div class="hp-net" id="hpNet" role="status" aria-live="polite"></div>
     <div class="hp-bar" id="hpBar"><span id="hpBarTxt"></span><button type="button" onclick="MKT.quit()">✕ Quitter la tâche</button></div>
     <div class="hp-prev" id="hpPrev"></div>
     <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
@@ -13970,8 +14202,10 @@ function fpbHelpOpen(){
   document.body.appendChild(o);
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
   fpbHelpRender();
+  try{ fpbHelpSyncNow(); }catch(e){}   // retrouve la conversation faite sur un autre téléphone
   try{ if(window.MKT && MKT.sync) MKT.sync(); }catch(e){}
   try{ if(window.MKT && MKT.remind) MKT.remind(); }catch(e){}   // rappel d'expiration de l'abonnement
+  fpbHelpUnread = false; fpbHelpNetPaint(); fpbHelpFlush();   // hors connexion : bandeau + envoi des messages gardés
   fpbHelpFit();
   if(window.visualViewport){ visualViewport.addEventListener('resize', fpbHelpFit); visualViewport.addEventListener('scroll', fpbHelpFit); }
   fpbLayerOpen('help', () => fpbHelpClose(true));
@@ -13986,11 +14220,6 @@ function fpbHelpGrow(){
   t.style.height = 'auto'; if(t.value) t.style.height = Math.min(160, t.scrollHeight + 3) + 'px';
 }
 function fpbHelpMenu(){ const m = document.getElementById('hpMenu'); if(m) m.classList.toggle('on'); }
-function fpbHelpMenuPick(i){
-  if(fpbHelpBusy || !window.MKT) return;
-  fpbHelpMenu();
-  MKT.menu(i === -1 ? 'Je veux créer un compte' : i === -2 ? "J'ai oublié mon code" : fpbHelpTasks()[i][1]);
-}
 function fpbHelpClose(viaBack){
   if(window.visualViewport){ visualViewport.removeEventListener('resize', fpbHelpFit); visualViewport.removeEventListener('scroll', fpbHelpFit); }
   const o = document.getElementById('hpOv'); if(o) o.remove();
@@ -14000,6 +14229,7 @@ function fpbHelpClose(viaBack){
 }
 function fpbHelpGo(k){
   const g = FPB_HELP_GO[k]; if(!g) return;
+  if(k === 'whatsapp' && document.getElementById('hpOv')){ fpbHelpHandoff(''); return; }   // dans le chat : message à l'équipe avec le contexte
   fpbHelpClose(true);
   fpbLayerDone('help', () => { try{ g[1](); }catch(e){ console.error(e); } });
 }
@@ -14038,26 +14268,162 @@ function fpbHelpSend(){
   const img = fpbHelpPhoto; fpbHelpPhoto = null; fpbHelpPhotoPaint();
   fpbHelpAsk(q, img);
 }
-async function fpbHelpAsk(q, img){
-  if(fpbHelpBusy) return;
-  /* Tâches de Mr KINVOS (accès et fonctionnalités de l'application) : traitées sur l'appareil, sans passer par le serveur d'aide. */
-  if(!img && window.MKT){ let done = false; try{ done = await MKT.tryHandle(q); }catch(e){ console.error(e); fpbHelpBusy = false; } if(done) return; }
-  const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
-  fpbHelpHist.push(img ? { role:'user', text:q, img } : { role:'user', text:q });
-  fpbHelpBusy = true; fpbHelpRender();
-  const send = document.getElementById('hpSend'); if(send) send.disabled = true;
-  let ans = '', id = '';
+/* ===== Mr KINVOS HORS CONNEXION (11/12/2026) =====
+   Sans réseau, le message de l'enseignant est affiché et GARDÉ (file d'attente sur l'appareil, par compte) ; Mr KINVOS le dit tout de suite.
+   Au retour du réseau (événement « online », ouverture du chat ou de l'application), les messages gardés partent dans l'ordre :
+   d'abord vers les tâches de Mr KINVOS (MKT.tryQueued), sinon vers le serveur d'aide. Les photos jointes restent en mémoire seulement
+   (perdues si l'application est fermée avant le retour du réseau). Les étapes des tâches se font sans réseau ; seul le lancement est bloqué (MKT). */
+var fpbHelpQImg = {}, fpbHelpFlushing = false, fpbHelpUnread = false, fpbHelpHoNote = false, fpbHelpHoLast = '';
+function fpbHelpOnline(){ try{ return navigator.onLine !== false; }catch(e){ return true; } }
+function fpbHelpQKey(){ var k = fpbHelpKey(); return k ? k.replace('fpb_help_hist_', 'fpb_help_q_') : 'fpb_help_q_anon'; }
+function fpbHelpQGet(){ try{ var l = JSON.parse(localStorage.getItem(fpbHelpQKey()) || '[]'); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
+function fpbHelpQSet(l){ try{ if(l && l.length) localStorage.setItem(fpbHelpQKey(), JSON.stringify(l.slice(-20))); else localStorage.removeItem(fpbHelpQKey()); }catch(e){} }
+function fpbHelpQHas(k){ return fpbHelpQGet().some(function(x){ return x.k === k; }); }
+function fpbHelpNetPaint(){
+  var on = fpbHelpOnline(), n = fpbHelpQGet().length;
+  var st = document.getElementById('hpStat');
+  if(st) st.innerHTML = on ? '<i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24' : '<i class="hp-on off"></i>Hors connexion · tes messages sont gardés';
+  var b = document.getElementById('hpNet'); if(!b) return;
+  if(!on){
+    b.className = 'hp-net on';
+    b.textContent = '📴 Pas de connexion internet. Tu peux écrire et répondre à mes questions : je garde tout et j’envoie dès que le réseau revient.' + (n ? ' (' + n + ' message' + (n > 1 ? 's' : '') + ' en attente)' : '');
+  } else if(n || fpbHelpFlushing){
+    b.className = 'hp-net on back';
+    b.textContent = '📶 Réseau revenu : j’envoie ' + (n > 1 ? 'tes ' + n + ' messages gardés' : 'ton message gardé') + '…';
+  } else { b.className = 'hp-net'; b.textContent = ''; }
+}
+/* Appel au serveur d'aide. net = true : échec réseau (le message peut être gardé). */
+async function fpbHelpServer(q, img, history){
   try{
     const s = getSession() || {};
     const r = await fetch(`${PAYMENT_API_BASE}/api/support-chat`, { method:'POST', headers:{ 'Content-Type':'application/json' },
       body: JSON.stringify({ question: q.slice(0, 500), history, phone: s.phone || '', code: s.code || '', prenom: fpbHelpFirstName() || undefined, image: img || undefined }) });
     const d = await r.json().catch(() => ({}));
-    if(r.ok && d.ok && d.answer){ ans = d.answer; id = d.id || ''; }
-    else ans = (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (réseau ?). Réessaie, ou écris à l'équipe.\n[[go:whatsapp]]";
-  }catch(e){ ans = "Je n'arrive pas à te répondre sans connexion internet. Réessaie dès que le réseau revient, ou écris à l'équipe.\n[[go:whatsapp]]"; }
-  fpbHelpHist.push({ role:'bot', text:ans, id });
-  fpbHelpBusy = false; fpbHelpSave(); fpbHelpRender();
+    if(r.ok && d.ok && d.answer) return { ans: d.answer, id: d.id || '' };
+    return { ans: (d && d.error && r.status === 400) ? d.error : "Je n'arrive pas à répondre pour le moment (souci du serveur). Réessaie dans un instant, ou écris à l'équipe : je lui prépare un message avec ton problème.\n[[go:whatsapp]]", id:'' };
+  }catch(e){ return { net:true }; }
+}
+/* Garde un message de l'enseignant déjà affiché (ou l'affiche) pour l'envoyer au retour du réseau. */
+function fpbHelpQueueAdd(q, img, msg){
+  if(!msg){ msg = img ? { role:'user', text:q, img } : { role:'user', text:q }; fpbHelpHist.push(msg); }
+  fpbHelpSave();   // donne son identifiant (k) au message
+  const l = fpbHelpQGet(); l.push({ k: msg.k, q: String(q).slice(0, 500) }); fpbHelpQSet(l);
+  if(img) fpbHelpQImg[msg.k] = img;
+  const n = l.length;
+  fpbHelpHist.push({ role:'bot', text: n > 1
+    ? '📴 Toujours pas de réseau : celui-ci est gardé aussi (**' + n + ' messages en attente**). Je les envoie dans l’ordre dès que la connexion revient.'
+    : '📴 Je n’ai pas de connexion internet pour le moment. Ton message est **gardé** : je te réponds dès que le réseau revient (ou à la prochaine ouverture de l’application). Pas besoin de le réécrire.' + (img ? ' La photo jointe sera envoyée si l’application reste ouverte d’ici là.' : '') });
+  fpbHelpSave(); fpbHelpRender(); fpbHelpNetPaint();
+}
+async function fpbHelpFlush(){
+  if(fpbHelpFlushing || fpbHelpBusy || !fpbHelpOnline() || ADMIN_BRIDGE) return;
+  if(fpbHelpKeyCur !== fpbHelpKey()) fpbHelpLoad();
+  let l = fpbHelpQGet(); if(!l.length) return;
+  fpbHelpFlushing = true; fpbHelpNetPaint();
+  let sent = 0;
+  try{
+    while(l.length && fpbHelpOnline()){
+      const it = l[0], img = fpbHelpQImg[it.k];
+      let done = false;
+      if(!img && window.MKT && MKT.tryQueued){ try{ done = await MKT.tryQueued(it.q); }catch(e){ console.error(e); fpbHelpBusy = false; } }
+      if(!done){
+        const i = fpbHelpHist.findIndex(m => m.k === it.k);
+        const history = (i >= 0 ? fpbHelpHist.slice(Math.max(0, i - 6), i) : fpbHelpHist.slice(-6)).map(m => ({ role: m.role, text: m.text }));
+        fpbHelpBusy = true; fpbHelpRender();
+        const r = await fpbHelpServer(it.q, img, history);
+        fpbHelpBusy = false;
+        if(r.net) break;   // le réseau est retombé : on garde la suite
+        const short = it.q.length > 60 ? it.q.slice(0, 57) + '…' : it.q;
+        fpbHelpHist.push({ role:'bot', text: (l.length > 1 || sent ? '↪️ À propos de « ' + short + ' » :\n' : '') + r.ans, id: r.id });
+      }
+      delete fpbHelpQImg[it.k]; l = fpbHelpQGet().filter(x => x.k !== it.k); fpbHelpQSet(l); sent++;
+      fpbHelpSave(); fpbHelpRender();
+      try{ if(!done && window.MKT && MKT.resume) MKT.resume(); }catch(e){}
+    }
+  } finally {
+    fpbHelpFlushing = false; fpbHelpBusy = false;
+    if(sent && !document.getElementById('hpOv')){ fpbHelpUnread = true; try{ fpbHelpDot(); }catch(e){} }
+    fpbHelpRender(); fpbHelpNetPaint();
+  }
+}
+
+/* ===== PASSER LA MAIN À L'ÉQUIPE (11/12/2026) =====
+   « Parler à l'équipe », le bouton WhatsApp de Mr KINVOS ou « je veux parler à quelqu'un » : Mr KINVOS prépare un message WhatsApp
+   qui résume la situation (compte, niveau, classe, tâche en cours, dernier message reçu, derniers messages de l'enseignant, appareil),
+   le montre AVANT l'envoi, puis ouvre WhatsApp sur le numéro de l'équipe. Jamais de code d'accès ni de liste d'élèves (déjà masqués dans la conversation). */
+var FPB_HANDOFF_RE = /(parler|[ée]crire|contacter|joindre|appeler|discuter)\s+(?:avec\s+|[àa]\s+)?(?:l['’]\s*|une?\s+|la\s+|le\s+|votre\s+|ton\s+|ta\s+)?(?:[ée]quipe|quelqu['’]\s*un|humain|vraie?\s+personne|personne\s+r[ée]elle|conseiller|support|service\s+client|administrat|responsable|agent)|service\s+client|un\s+humain|une\s+vraie\s+personne/i;
+function fpbHelpShort(t, n){ t = String(t || '').replace(/\[\[go:[a-z]+\]\]/gi, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+async function fpbHelpAppVersion(){
+  try{ if(window.caches){ const ks = await caches.keys(); const k = ks.filter(x => /ficheprobot-cache-v\d+/.test(x)).sort().pop(); if(k) return k.replace('ficheprobot-cache-', ''); } }catch(e){}
+  return '?';
+}
+async function fpbHelpHandoffText(note){
+  const L = ["Bonjour l'équipe FicheProBot, j'ai besoin d'aide."];
+  if(note) L.push('', '📝 ' + fpbHelpShort(note, 400));
+  L.push('', '— Ce que Mr KINVOS a noté pour vous —');
+  let se = null; try{ se = getSession(); }catch(e){}
+  if(se && se.phone){
+    let tier = ''; try{ tier = sessionTierName(); }catch(e){}
+    L.push('• Compte : ' + (fpbHelpShort(((se.prenom || '') + ' ' + (se.nom || '')).trim(), 60) || 'sans nom') + ' · ' + se.phone + (tier ? ' · niveau ' + tier : ''));
+  } else L.push('• Compte : non connecté');
+  let cl = ''; try{ cl = typeof fpbPI === 'function' ? String(fpbPI('classe') || '').trim() : ''; }catch(e){}
+  if(cl) L.push('• Classe : ' + cl);
+  let c = null; try{ c = window.MKT && MKT.ctx ? MKT.ctx() : null; }catch(e){}
+  if(c) L.push('• Tâche en cours avec Mr KINVOS : ' + c.label + (c.step ? ' (étape « ' + c.step + ' »)' : c.phase === 'recap' ? ' (prête à lancer)' : '') + (c.data.length ? '\n   ' + c.data.join(' ; ') : ''));
+  const bots = fpbHelpHist.filter(m => m.role === 'bot' && !m.hoText && !/^(📴|📶)/.test(m.text || ''));
+  const lastBot = bots[bots.length - 1];
+  if(lastBot) L.push('• Dernière réponse de Mr KINVOS : « ' + fpbHelpShort(lastBot.text, 220) + ' »');
+  const mine = fpbHelpHist.filter(m => m.role === 'user' && !FPB_HANDOFF_RE.test(m.text || '') && !/^Je veux parler à l’équipe$/.test(m.text || '')).slice(-3);
+  if(mine.length) L.push('• Mes derniers messages : ' + mine.map(m => '« ' + fpbHelpShort(m.text, 120) + ' »').join(' / '));
+  const n = fpbHelpQGet().length;
+  const ua = navigator.userAgent || '', dev = /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Android/i.test(ua) ? 'Android' : 'ordinateur';
+  L.push('• Appareil : ' + dev + ' · appli ' + (await fpbHelpAppVersion()) + ' · ' + (fpbHelpOnline() ? 'en ligne' : 'hors connexion') + (n ? ' · ' + n + ' message(s) en attente' : '') + ' · ' + new Date().toLocaleString('fr-FR', { dateStyle:'short', timeStyle:'short' }));
+  return L.join('\n');
+}
+async function fpbHelpHandoff(note){
+  if(fpbHelpBusy) return;
+  const txt = await fpbHelpHandoffText(note || '');
+  fpbHelpHoLast = note || '';
+  const num = (typeof WHATSAPP_NUMBER !== 'undefined') ? WHATSAPP_NUMBER : '2290166661846';
+  const link = 'https://wa.me/' + num + '?text=' + encodeURIComponent(txt);
+  const n = (() => { try{ return fpbHelpFirstName(); }catch(e){ return ''; } })();
+  fpbHelpHist.push({ role:'bot', hoText: txt, waLink: link,
+    text: 'D’accord' + (n ? ' ' + n : '') + ', je passe la main à l’équipe. Voici le message que j’ai préparé : il explique ta situation pour qu’on ne te repose pas les mêmes questions (ton code d’accès n’y figure jamais). Tu peux encore le modifier dans WhatsApp avant de l’envoyer.'
+      + (fpbHelpOnline() ? '' : '\n📴 Tu n’as pas de connexion : WhatsApp l’enverra dès que le réseau revient.'),
+    chips: note ? [] : [ { l:'✏️ Ajouter une précision', a:'ho-note' } ] });
+  fpbHelpSave(); fpbHelpRender();
+}
+
+async function fpbHelpAsk(q, img){
+  if(fpbHelpBusy) return;
+  /* Précision demandée pour le message à l'équipe. */
+  if(fpbHelpHoNote && !img){ fpbHelpHoNote = false; fpbHelpPush('user', q); await fpbHelpHandoff(q); return; }
+  fpbHelpHoNote = false;
+  /* « Je veux parler à l'équipe / à quelqu'un » : message WhatsApp préparé avec le contexte. */
+  if(!img && q.length < 160 && FPB_HANDOFF_RE.test(q) && !(window.MKT && MKT.freeStep && MKT.freeStep())){ fpbHelpPush('user', q); await fpbHelpHandoff(''); return; }
+  /* Messages encore en attente : le nouveau passe après eux (même ordre que l'enseignant). */
+  if(fpbHelpQGet().length){
+    if(!fpbHelpOnline()){ fpbHelpQueueAdd(q, img); return; }
+    const m0 = img ? { role:'user', text:q, img } : { role:'user', text:q };
+    fpbHelpHist.push(m0); fpbHelpSave();
+    const l0 = fpbHelpQGet(); l0.push({ k: m0.k, q: String(q).slice(0, 500) }); fpbHelpQSet(l0); if(img) fpbHelpQImg[m0.k] = img;
+    fpbHelpRender(); fpbHelpNetPaint(); fpbHelpFlush(); return;
+  }
+  /* Tâches de Mr KINVOS (accès et fonctionnalités de l'application) : traitées sur l'appareil, sans passer par le serveur d'aide.
+     Elles marchent aussi hors connexion pour les questions ; seul le lancement demande internet (MKT le signale). */
+  if(!img && window.MKT){ let done = false; try{ done = await MKT.tryHandle(q); }catch(e){ console.error(e); fpbHelpBusy = false; } if(done) return; }
+  if(!fpbHelpOnline()){ fpbHelpQueueAdd(q, img); return; }
+  const history = fpbHelpHist.slice(-6).map(m => ({ role: m.role, text: m.text }));
+  const msg = img ? { role:'user', text:q, img } : { role:'user', text:q };
+  fpbHelpHist.push(msg);
+  fpbHelpBusy = true; fpbHelpRender();
+  const send = document.getElementById('hpSend'); if(send) send.disabled = true;
+  const r = await fpbHelpServer(q, img, history);
+  fpbHelpBusy = false;
   const s2 = document.getElementById('hpSend'); if(s2) s2.disabled = false;
+  if(r.net){ fpbHelpQueueAdd(q, img, msg); return; }   // réseau coupé pendant l'envoi : message gardé
+  fpbHelpHist.push({ role:'bot', text:r.ans, id:r.id });
+  fpbHelpSave(); fpbHelpRender();
   try{ if(window.MKT && MKT.resume) MKT.resume(); }catch(e){}   // tâche en cours : Mr KINVOS la reprend après une question libre
 }
 function fpbHelpFeedback(i, ok){

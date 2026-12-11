@@ -1,3 +1,58 @@
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : RAPPELS PEDAGOGIQUES
+  A l'ouverture du chat (une fois par jour au plus, jamais pendant une tache, ni le meme jour que le rappel d'abonnement), Mr KINVOS rappelle :
+   - la PLANIFICATION MENSUELLE : du 26 a la fin du mois (pour le mois suivant) et du 1er au 7 (pour le mois en cours) ;
+   - le POINT D'EXECUTION et les STATISTIQUES du mois qui se termine : du 25 a la fin du mois et du 1er au 3 du mois suivant.
+  Seulement pour un compte connecte dont le niveau comprend la fonctionnalite. Ce qui est deja fait pour la periode (journal des telechargements)
+  n'est plus rappele. Boutons : « Faire ... » (la tache se lance dans le chat), « C'est deja fait » (au choix, tache par tache), « Plus tard »
+  (demain), « Ne plus me rappeler ». Dans le chat : « mes rappels », « desactive les rappels », « active les rappels ».
+  Nouvelle ligne du menu : « Mes rappels du mois » (Mon travail de classe). Pastille rouge sur le bouton de Mr KINVOS quand un rappel attend.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v215), LISEZMOI-MISE-A-JOUR.txt. Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MODE HORS CONNEXION + PASSAGE A L'EQUIPE AVEC LE CONTEXTE
+  1) HORS CONNEXION : en-tete du chat « Hors connexion · tes messages sont gardes » (point gris) et bandeau sous la conversation.
+     - Une question ecrite sans reseau est affichee, marquee « En attente du reseau » et GARDEE sur le telephone (par compte, 20 maxi).
+       Mr KINVOS le dit tout de suite. Au retour du reseau (ou a la prochaine ouverture de l'application), il envoie les messages dans l'ordre
+       et repond a chacun ; si le chat est ferme, une pastille rouge apparait sur son bouton.
+     - Les taches (fiches, epreuves, listes, paiements...) : les questions se posent sans reseau ; seul le LANCEMENT est bloque, avec un message
+       clair. Les reponses sont gardees et, des que le reseau revient, Mr KINVOS propose « Lancer maintenant ».
+     - Connexion / creation de compte dans le chat, mes achats, mes acces, suivis de demande, code oublie : signales ou gardes de la meme facon.
+     - Photo jointe hors connexion : envoyee seulement si l'application reste ouverte jusqu'au retour du reseau.
+  2) PASSER LA MAIN A L'EQUIPE : nouvelle ligne « Parler a l'equipe (WhatsApp) » (groupe Autres services), phrases comme « je veux parler a
+     quelqu'un / a l'equipe / un humain », et tous les boutons WhatsApp DANS le chat. Mr KINVOS prepare un message qui resume la situation :
+     compte (nom, numero, niveau), classe, tache en cours et ses reponses, derniere reponse de Mr KINVOS, 3 derniers messages de l'enseignant,
+     appareil, version de l'appli, en ligne ou non. Il le MONTRE avant l'envoi, propose « Ajouter une precision », puis « Ouvrir WhatsApp »
+     (numero de l'equipe, message pre-rempli, modifiable). Jamais de code d'acces, de liste d'eleves ni de texte long dans le message.
+  Fichiers : index.html, mr-kinvos-taches.js, service-worker.js (cache v214), LISEZMOI-MISE-A-JOUR.txt. Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MENU DES TACHES RANGE + BULLES DE DISCUSSION
+  1) MENU (bouton des trois traits, et ecran d'accueil du chat) : les taches sont rangees par theme, une ligne par tache avec icone et fleche :
+     Rediger mes fiches / Mon travail de classe / Documents a telecharger / Mes documents et achats / Mon compte / Autres services.
+     (« Creer un compte » et « Code oublie » font maintenant partie du groupe « Mon compte ». « Fiches pretes » reste reserve au proprietaire.)
+  2) BULLES : coins plus arrondis, ombre legere, bulle de l'enseignant en degrade bleu, heure sous chaque message, separateurs de jour
+     (Aujourd'hui / Hier / date), texte un peu plus grand. Les numeros de telephone ne se coupent plus en fin de ligne.
+  Fichiers : index.html, service-worker.js (cache v213), LISEZMOI-MISE-A-JOUR.txt. Rien a lancer cote serveur.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : POINT D'EXECUTION matiere par matiere + COORDONNEES CLIQUABLES
+  1) POINT D'EXECUTION : comme la planification mensuelle, Mr KINVOS demande maintenant MATIERE PAR MATIERE (Francais, Maths, EST, Morale, Civisme, Histoire,
+     Geographie, Langues/Culture, EPS, Education artistique) : un BOUTON par unite / dossier / SA du projet. Toucher un bouton = « jusqu'ici » (tout ce qui
+     precede est coche). Aussi : « Rien fait », « Tout fait », ou des numeros (« 1, 3, 5 » pour des cases precises, « 2-6 » pour une serie).
+     Le recapitulatif montre, par matiere, « n sur total » (+ « jusqu'a ... » ou les numeros coches). Le PDF est identique a celui de l'ecran.
+     Les cases cochees dans l'ecran habituel ne sont pas modifiees.
+  2) COORDONNEES CLIQUABLES dans les reponses de Mr KINVOS : numero de l'equipe -> WhatsApp (message pre-rempli) ; autre numero -> appel ; e-mail -> messagerie ;
+     liens (site, Facebook, groupe WhatsApp) -> navigateur / application concernee.
+  Fichiers : mr-kinvos-taches.js, execution.js, index.html, service-worker.js (cache v212), LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees / Worker : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : HISTORIQUE DES DISCUSSIONS SYNCHRONISE ENTRE TELEPHONES
+  Avant : la conversation n'etait gardee que dans le telephone. Maintenant elle est copiee sur le COMPTE (numero + code), comme l'historique des fiches.
+  - Nouveau telephone : se connecter avec le meme compte (dans le chat ou avec « Me connecter »), ouvrir Mr KINVOS : toute la conversation s'affiche.
+  - Les messages ecrits sur un telephone apparaissent sur les autres (a l'ouverture du chat, puis toutes les 30 s tant qu'il est ouvert).
+  - « Effacer la conversation » efface aussi sur les autres telephones (message de confirmation en consequence).
+  - Fusion par identifiant de message : jamais de doublon, ordre chronologique. Les 80 derniers messages sont gardes. Hors connexion : tout reste sur le telephone, envoye des le retour d'internet.
+  - Les photos et les boutons de la tache en cours ne sont pas synchronises (comme avant). Sans compte connecte : rien n'est envoye.
+  Fichiers : functions/api/sync-chat.js (NOUVEAU), worker.js (route /api/sync-chat), index.html, mr-kinvos-taches.js, service-worker.js (cache v211), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer (la table chat_sync se cree toute seule). Il faut redeployer le Worker (wrangler deploy) car il y a une nouvelle route.
+
 MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : FICHE EN MODE MANUEL
   « Je veux creer une fiche en mode manuel », « Fais une fiche manuelle de grammaire CM1 » ou bouton « 📝 Fiche en mode manuel » du menu.
   Mr KINVOS demande classe / matiere (ou domaine + composante en Maternelle) / titre, puis cree une fiche VIERGE (en-tete rempli : classe, titre, nom du compte),

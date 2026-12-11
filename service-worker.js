@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ficheprobot-cache-v210';
+const CACHE_NAME = 'ficheprobot-cache-v215';
 const FILES_TO_CACHE = [
   './index.html',
   './exercices-structuraux-data.js',

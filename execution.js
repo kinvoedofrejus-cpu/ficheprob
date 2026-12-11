@@ -415,6 +415,13 @@ window.EXEC = {
       var s = selOf(c, k); Object.keys(s).forEach(function(x){ delete s[x]; });
       groupsOf(c, m).forEach(function(g, j){ if(j < n) s[g.key] = true; });
     },
+    /* Coche exactement ces groupes (clés) pour la matière k : choix fait matière par matière dans le chat. */
+    setKeys: function(c, k, keys){
+      var m = matOf(k); if(!m) return;
+      var s = selOf(c, k); Object.keys(s).forEach(function(x){ delete s[x]; });
+      var ok = {}; groupsOf(c, m).forEach(function(g){ ok[g.key] = 1; });
+      (keys || []).forEach(function(x){ if(ok[x]) s[x] = true; });
+    },
     snap: function(){ return JSON.stringify(S.sel); },
     restore: function(j){ try{ S.sel = JSON.parse(j) || {}; }catch(e){} save(); }
   }
