@@ -105,6 +105,7 @@ INSTALLER L'APPLICATION
 MODE HORS-LIGNE ET SYNCHRONISATION
 - Les fiches sont d'abord enregistrées sur l'appareil, donc on peut travailler sans réseau. Dès que le réseau revient, la sauvegarde sur le compte reprend (pastille d'état en haut de l'Historique : synchronisé, hors ligne ou erreur).
 - Pour retrouver ses fiches sur un autre téléphone : se connecter avec le même numéro et le même code.
+- Pour retrouver ses DISCUSSIONS avec Mr KINVOS sur un autre téléphone : se connecter avec le même numéro et le même code (dans le chat ou avec « Me connecter »), puis ouvrir Mr KINVOS : toute la conversation s'affiche, et elle reste identique sur tous les téléphones du compte (internet nécessaire). Le bouton « Effacer la conversation » l'efface sur tous les téléphones. Sans connexion, la conversation reste seulement sur le téléphone.
 
 LIMITES SELON LE TYPE DE COMPTE (réglées par l'équipe, elles peuvent changer ; les chiffres exacts du compte sont dans le profil, section « Mes accès »)
 - Premium gratuit : un petit nombre de fiches de préparation par jour (2 par défaut) et par semaine (20 au maximum) ; le mode Assisté et les fiches d'intégration n'y sont pas inclus. Quand la limite est atteinte, un écran « Limite atteinte » s'affiche : revenir le lendemain (ou le lundi pour la semaine) ou passer à un Premium payant.
