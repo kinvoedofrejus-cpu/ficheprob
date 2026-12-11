@@ -649,6 +649,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .hp-row .hp-m.bot{ max-width:none; }
   .hp-head .hp-av{ width:42px; height:42px; border:2px solid rgba(255,255,255,.85); }
   .hp-fab{ white-space:nowrap; }
+.hp-fab .hp-dot{ position:absolute; top:-2px; right:-2px; width:14px; height:14px; border-radius:50%; background:#E53935; border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); }
 .hp-fab .hp-av{ width:40px; height:40px; margin:-6px 0 -6px -8px; border:2px solid #fff; box-shadow:none; }
   .hp-att{ border:none; background:#EAF2FD; color:#0757B0; width:42px; height:42px; border-radius:50%; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center; }
   .hp-att svg{ width:21px; height:21px; }
@@ -10984,7 +10985,8 @@ async function downloadReadyFiche(classe, key, opts){
     let withWatermark = true;
     if(isOwnerAccount()){
       withWatermark = !!(session && session.watermarkEnabled);
-      if(!teacherName) teacherName = withWatermark
+      if(window.__fpbOwnerNoName){ teacherName = ''; withWatermark = false; }   // Mr KINVOS : propriétaire « sans nom »
+      else if(!teacherName) teacherName = withWatermark
         ? downloadNameToStamp()
         : [(session && session.prenom) || '', (session && session.nom) || ''].join(' ').replace(/\s+/g, ' ').trim();
     } else if(!teacherName) teacherName = knownTeacherName();
@@ -13795,6 +13797,8 @@ function fpbHelpAvatar(){
 var fpbHelpHist = [];      // [{role:'user'|'bot', text, id?}]
 var fpbHelpBusy = false;
 /* Menu des tâches de Mr KINVOS : [libellé du bouton, phrase envoyée]. L'enseignant peut aussi écrire sa demande librement. */
+/* Menu de Mr KINVOS : « Fiches prêtes » n'apparaît que pour le compte propriétaire. */
+function fpbHelpTasks(){ let l = FPB_HELP_TASKS; try{ if(isOwnerAccount()) l = l.concat([ ['📦 Fiches prêtes', 'Je veux télécharger des fiches prêtes'] ]); }catch(e){} return l; }
 var FPB_HELP_TASKS = [
   ['💡 Envoyer une suggestion', 'Je veux envoyer une suggestion'], ['📘 Imprimer les résumés', 'Je veux commander l’impression des résumés'],
   ['📋 Liste de la classe', 'Fais ma liste de classe'], ['📓 Cahier d\'expression écrite', 'Fais mon cahier d\'expression écrite'],
@@ -13803,6 +13807,7 @@ var FPB_HELP_TASKS = [
   ['📝 Résumés', 'Je veux télécharger les résumés'], ['📚 Ressources', 'Je veux télécharger les ressources'],
   ['🧾 Épreuves', 'Je veux une épreuve'], ['🧩 Fiche d\'intégration', 'Je veux une fiche d\'intégration'],
   ['✍️ Rédiger une fiche', 'Je veux créer une fiche'], ['🔑 Me connecter', 'Je veux me connecter'], ['💳 Payer (compte, achats)', 'Je veux payer'], ['🔢 Mes accès restants', 'Mes accès'],
+  ['🧾 Mes achats', 'Je veux voir mes achats'], ['🕘 Mes téléchargements', 'Je veux voir l’historique de mes téléchargements'], ['🗂️ Historique des fiches', 'Je veux voir l’historique de mes fiches'], ['⏰ Mon abonnement', 'Quand expire mon abonnement ?'],
   ['🌟 Devenir Ambassadeur', 'Je veux devenir ambassadeur'], ['🔎 Suivre ma demande d\'Ambassadeur', 'Je veux suivre ma demande d\'ambassadeur'], ['📦 Suivre ma commande papier', 'Je veux suivre ma commande papier']
 ];
 var FPB_HELP_CHIPS = ['Comment créer une fiche ?', "J'ai oublié mon code d'accès", 'Comment payer et créer mon compte ?', 'Comment ajouter ma photo de profil ?', 'Où retrouver mes fiches et mes achats ?', 'Comment télécharger les résumés ?'];
@@ -13869,6 +13874,17 @@ function fpbHelpInit(){
   b.onclick = fpbHelpOpen;
   b.innerHTML = fpbHelpAvatar() + FPB_HELP_NAME;
   document.body.appendChild(b);
+  setTimeout(fpbHelpDot, 1500); setInterval(fpbHelpDot, 600000);
+}
+/* Pastille rouge sur le bouton de Mr KINVOS : un rappel d'expiration d'abonnement l'attend (une fois par jour). */
+function fpbHelpDot(){
+  try{
+    const b = document.getElementById('hpFab'); if(!b) return;
+    const on = !!(window.MKT && MKT.remindDue && MKT.remindDue());
+    let d = b.querySelector('.hp-dot');
+    if(on && !d){ d = document.createElement('i'); d.className = 'hp-dot'; b.appendChild(d); }
+    else if(!on && d) d.remove();
+  }catch(e){}
 }
 function fpbHelpFormat(text){
   const acts = [];
@@ -13928,7 +13944,7 @@ function fpbHelpExtraHtml(m, i){
 function fpbHelpRender(){
   const box = document.getElementById('hpMsgs'); if(!box) return;
   const hello = `<div class="hp-row">${fpbHelpAvatar()}<div class="hp-m bot">${(() => { const n = fpbHelpFirstName(); return n ? 'Bonjour <b>' + escapeHtml(n) + '</b> ! ' : 'Bonjour ! '; })()}Moi, c'est <b>${FPB_HELP_NAME}</b>, l'assistant virtuel de FicheProBot 👋<br>Pose-moi ta question : je t'explique comment faire, étape par étape, et je t'ouvre directement le bon écran.<br>Je peux aussi <b>faire certaines tâches à ta place</b> (par exemple ta liste de classe en PDF) : je te demande les informations, je prépare le PDF et tu n'as plus qu'à le télécharger. Si un accès est épuisé ou absent de ton compte, je te le dis.</div></div>`;
-  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div><div class="hp-chips">${FPB_HELP_TASKS.map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpAsk(FPB_HELP_TASKS[${i}][1])">${t[0]}</button>`).join('')}</div><div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
+  box.innerHTML = hello + (fpbHelpHist.length ? '' : `<div class="hp-menu-t">Que veux-tu que je fasse ?</div><div class="hp-chips">${fpbHelpTasks().map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpAsk(FPB_HELP_TASKS[${i}][1])">${t[0]}</button>`).join('')}</div><div class="hp-menu-t">Ou pose-moi n'importe quelle question :</div><div class="hp-chips">${FPB_HELP_CHIPS.map((q, i) => `<button type="button" class="hp-chip" onclick="fpbHelpAsk(FPB_HELP_CHIPS[${i}])">${escapeHtml(q)}</button>`).join('')}</div>`)
     + fpbHelpHist.map(fpbHelpMsgHtml).join('') + (fpbHelpBusy ? `<div class="hp-typing">${FPB_HELP_NAME} écrit…</div>` : '');
   box.scrollTop = box.scrollHeight;
   try{ if(window.MKT && MKT.bar) MKT.bar(); }catch(e){}
@@ -13943,7 +13959,7 @@ function fpbHelpOpen(){
   o.innerHTML = `<div class="hp-sheet" role="dialog" aria-label="Mr KINVOS, ton assistant">
     <div class="hp-head">${fpbHelpAvatar()}<b>${FPB_HELP_NAME}<small><i class="hp-on"></i>Ton assistant FicheProBot · réponses 24 h/24</small></b><button type="button" class="hp-x" onclick="fpbHelpNew()" aria-label="Effacer la conversation" title="Effacer la conversation" style="font-size:15px">🗑️</button><button type="button" class="hp-x" onclick="fpbHelpClose()" aria-label="Fermer">×</button></div>
     <div class="hp-msgs" id="hpMsgs"></div>
-    <div class="hp-menu" id="hpMenu"><div class="hp-chips">${FPB_HELP_TASKS.map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(${i})">${t[0]}</button>`).join('')}<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-1)">👤 Créer un compte</button><button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-2)">❓ Code oublié</button></div></div>
+    <div class="hp-menu" id="hpMenu"><div class="hp-chips">${fpbHelpTasks().map((t, i) => `<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(${i})">${t[0]}</button>`).join('')}<button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-1)">👤 Créer un compte</button><button type="button" class="hp-chip hp-task" onclick="fpbHelpMenuPick(-2)">❓ Code oublié</button></div></div>
     <div class="hp-bar" id="hpBar"><span id="hpBarTxt"></span><button type="button" onclick="MKT.quit()">✕ Quitter la tâche</button></div>
     <div class="hp-prev" id="hpPrev"></div>
     <div class="hp-form"><input type="file" id="hpFile" accept="image/*" hidden onchange="fpbHelpPick(this.files); this.value=''">
@@ -13955,6 +13971,7 @@ function fpbHelpOpen(){
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = 'none';
   fpbHelpRender();
   try{ if(window.MKT && MKT.sync) MKT.sync(); }catch(e){}
+  try{ if(window.MKT && MKT.remind) MKT.remind(); }catch(e){}   // rappel d'expiration de l'abonnement
   fpbHelpFit();
   if(window.visualViewport){ visualViewport.addEventListener('resize', fpbHelpFit); visualViewport.addEventListener('scroll', fpbHelpFit); }
   fpbLayerOpen('help', () => fpbHelpClose(true));
@@ -13972,12 +13989,13 @@ function fpbHelpMenu(){ const m = document.getElementById('hpMenu'); if(m) m.cla
 function fpbHelpMenuPick(i){
   if(fpbHelpBusy || !window.MKT) return;
   fpbHelpMenu();
-  MKT.menu(i === -1 ? 'Je veux créer un compte' : i === -2 ? "J'ai oublié mon code" : FPB_HELP_TASKS[i][1]);
+  MKT.menu(i === -1 ? 'Je veux créer un compte' : i === -2 ? "J'ai oublié mon code" : fpbHelpTasks()[i][1]);
 }
 function fpbHelpClose(viaBack){
   if(window.visualViewport){ visualViewport.removeEventListener('resize', fpbHelpFit); visualViewport.removeEventListener('scroll', fpbHelpFit); }
   const o = document.getElementById('hpOv'); if(o) o.remove();
   const fab = document.getElementById('hpFab'); if(fab) fab.style.display = '';
+  try{ fpbHelpDot(); }catch(e){}
   if(viaBack !== true) fpbLayerDone('help');
 }
 function fpbHelpGo(k){
@@ -20188,6 +20206,8 @@ async function fpbLoadExtraPurchases(){
   }catch(e){ /* hors ligne : on garde la liste précédente */ }
 }
 let fpbPurchaseActs = [];
+let fpbPurchChatRows = [];   // lignes de « Mes achats » (titre, statut, bouton, action) : lues par Mr KINVOS
+let fpbPurchSec = '';
 /* « Supprimer » un achat de la liste = le MASQUER : l'achat, le reçu et le droit de télécharger restent intacts, et les achats
    masqués se réaffichent d'un clic en bas de « Mes achats » (demande du 13/11/2026). La liste masquée est gardée sur le serveur
    (compte ou appareil) avec une copie locale. */
@@ -20248,6 +20268,13 @@ function openPurchases(){
   Promise.all([ loadReadyStatus().catch(() => {}), silentReloadResumes().catch(() => {}), loadReadyFichesData().catch(() => {}), loadReadyDocxList().catch(() => {}), fpbLoadExtraPurchases(), fpbSyncHiddenFromServer() ]).then(() => { if(state.view === 'purchases') render(); });
 }
 function fpbFmtLabel(f){ return f === 'word' ? 'Word' : 'PDF'; }
+/* « Mes achats » demandé à Mr KINVOS (10/12/2026) : mêmes données et mêmes boutons que l'écran, sans l'ouvrir ni le modifier. */
+async function fpbPurchasesForChat(){
+  await Promise.all([ loadReadyStatus().catch(() => {}), silentReloadResumes().catch(() => {}), loadReadyFichesData().catch(() => {}), loadReadyDocxList().catch(() => {}), fpbLoadExtraPurchases(), fpbSyncHiddenFromServer() ]);
+  const sa = fpbPurchaseActs, sk = fpbPurchKeys;
+  try{ renderPurchases(true); return fpbPurchChatRows.slice(); }
+  finally{ fpbPurchaseActs = sa; fpbPurchKeys = sk; }
+}
 /* Bouton « Télécharger » de « Mes achats » : lance le téléchargement tout de suite, sans repasser par l'écran de la fiche. */
 async function fpbPurchaseDlReady(classe, matiere){
   try{ await loadReadyFichesData(); }catch(e){}
@@ -20257,12 +20284,14 @@ async function fpbPurchaseDlReady(classe, matiere){
   if(state.view === 'purchases'){ try{ await loadReadyStatus(); }catch(e){} render(); }
 }
 function fpbPurchaseGo(i){ const a = fpbPurchaseActs[i]; if(a) a(); }
-function renderPurchases(){
+function renderPurchases(chatOnly){
   fpbPurchaseActs = [];
+  fpbPurchChatRows = []; fpbPurchSec = '';
   const rows = [];
   fpbPurchKeys = [];
   const add = (title, status, ok, btn, act, key) => {
     if(key && fpbHiddenPurchases.has(key)) return '';
+    fpbPurchChatRows.push({ sec: fpbPurchSec, title: title, status: status, ok: !!ok, btn: btn || '', act: act || null, key: key || '' });   // copie pour Mr KINVOS (liste « Mes achats » dans le chat)
     const sub = title.indexOf('↳') === 0;
     const ki = key ? (fpbPurchKeys.push(key) - 1) : -1;
     const chk = (fpbPurchSelectMode && ki >= 0) ? `<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--ink-soft);"><input type="checkbox" ${fpbPurchSel.has(key) ? 'checked' : ''} onchange="fpbPurchToggle(${ki})" style="width:18px;height:18px;"> Sélectionner</label>` : '';
@@ -20274,6 +20303,7 @@ function renderPurchases(){
       ${chk}<div style="font-weight:700;font-size:14px;overflow-wrap:anywhere;">${escapeHtml(title)}</div>
       <div style="font-size:12px;margin-top:3px;color:${ok ? 'var(--ok)' : 'var(--ink-soft)'};font-weight:${ok ? 700 : 500};">${escapeHtml(status)}</div>${b}</div>`;
   };
+  fpbPurchSec = 'Fiches prêtes';
   // --- Fiches prêtes : achats de cet appareil (sans compte) puis achats du compte. Chaque ligne montre le format payé
   //     et son bouton « Télécharger » lance directement le téléchargement.
   const ready = [];
@@ -20306,6 +20336,7 @@ function renderPurchases(){
     }
   });
   // --- Résumés
+  fpbPurchSec = 'Résumés';
   const res = [];
   (resumePurchases || []).forEach(p => {
     const all = p.classe === '*' && p.matiere === '*';
@@ -20316,6 +20347,7 @@ function renderPurchases(){
     }, 'resume:' + p.classe + '|' + p.matiere));
   });
   // --- Ressources, démarches, cahiers d'expression écrite (achats gardés par le serveur)
+  fpbPurchSec = 'Ressources, démarches et cahiers';
   const extra = [];
   fpbExtraPurchases.forEach(it => {
     const status = it.included ? 'Inclus dans ton niveau' : 'Payé';
@@ -20335,6 +20367,7 @@ function renderPurchases(){
       extra.push(add('Toutes les démarches pédagogiques', status, true, 'Télécharger', async () => { await downloadDemarches('all'); }, 'extra:dem:all'));
     }
   });
+  if(chatOnly) return;   // appel de Mr KINVOS : on garde seulement la liste des achats, l'écran n'est pas touché
   const section = (t, list) => list.length ? `<div style="margin-bottom:18px;"><div style="font-weight:800;font-size:15px;">${t}</div>${list.join('')}</div>` : '';
   const R = ready.filter(Boolean), RS = res.filter(Boolean), E = extra.filter(Boolean);
   const hiddenN = fpbHiddenPurchases.size;

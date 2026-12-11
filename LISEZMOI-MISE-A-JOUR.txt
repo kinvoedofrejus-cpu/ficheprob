@@ -1,3 +1,69 @@
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : Mes achats corrige, « sans nom » proprietaire, Historique des telechargements
+  1) MES ACHATS corrige : (a) un achat « Tous les niveaux » ouvre maintenant le choix du niveau (avant : bouton qui changeait l'ecran de l'appli) ;
+     (b) les messages d'erreur de l'application (fichier absent, Word indisponible, forfait...) s'affichent dans le chat avec « Reessayer » au lieu d'une
+     fenetre ou d'un message vague ; (c) l'ecran de l'application n'est plus modifie par un telechargement lance depuis le chat ; (d) au-dela de 8 achats a
+     telecharger : boutons « Autres achats → » (pages de 8). Le telechargement Word des fiches pretes passe par le meme chemin que le PDF.
+  2) « SANS NOM » (proprietaire) : « Telecharge le calcul mental CE2 sans nom », « Sans nom », bouton « Sans nom » au recapitulatif ou dans « Autre nom ».
+     Aucun nom n'est ecrit (ni « Par : », ni filigrane), pour tous les documents de Mr KINVOS, fiches pretes (PDF et Word) comprises. « Reprends mon nom »
+     revient au nom du compte. Valable le temps de la page. Reserve au proprietaire.
+  3) HISTORIQUE DES TELECHARGEMENTS : « Je veux voir l'historique de mes telechargements » ou bouton « Mes telechargements » : liste (6 par page), filtre par type,
+     « ⬇️ » pour retelecharger dans le chat (2 telechargements maximum par document pour les autres comptes, illimite pour le proprietaire ; le telechargement
+     est enregistre dans l'historique), « Vider l'historique » (avec confirmation).
+  COMMANDE PAPIER : deja en place (tache « papier » / « impression » + suivi) : rien a changer.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v209), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des lots precedents, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : le PROPRIETAIRE peut mettre N'IMPORTE QUEL NOM sur ses documents
+  Comme dans l'application (ou le proprietaire saisit le nom a chaque telechargement), Mr KINVOS n'impose plus le nom du compte au proprietaire :
+  1) Dans la phrase : « Je veux le calcul mental CE2 au nom de Mme Dossou », « ... avec le nom ... », « ... sous le nom ... ».
+  2) A tout moment : « Mets le nom Mme Dossou » (ou « Utilise le nom ... »).
+  3) Au recapitulatif de chaque document : nouveau bouton « Autre nom » (ecris le nom ; ou « Mon nom habituel »).
+  Retour au nom du compte : « Reprends mon nom » ou « nom par defaut ». Le nom choisi est affiche dans les recapitulatifs, vaut pour TOUS les documents
+  que Mr KINVOS cree ensuite (fiches, ressources, resumes, demarches, liste, statistiques, execution, planification, fiches pretes...) et reste en
+  memoire le temps de la page seulement (jamais enregistre : au rechargement, retour au nom du compte).
+  Reserve au compte proprietaire : pour les autres comptes, rien ne change (leur nom de compte reste ecrit sur leurs PDF).
+  Fichiers : mr-kinvos-taches.js, service-worker.js (cache v208), LISEZMOI-MISE-A-JOUR.txt (+ tous les fichiers des lots precedents dans ce zip cumulatif).
+  Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : FICHES PRETES, COMPTE PROPRIETAIRE UNIQUEMENT
+  Nouvelle tache « Fiches prêtes » dans le chat, visible et utilisable UNIQUEMENT quand le compte connecte est le compte proprietaire
+  (meme test que l'application : isOwnerAccount). Pour tout autre compte, le bouton du menu n'existe pas, la phrase n'est pas reconnue
+  (elle suit le parcours habituel) et la tache refuse de se lancer meme si elle est appelee a la main.
+  Parcours : classe -> matiere -> format (PDF ou Word, si le Word existe ; Maternelle = Word) -> recap -> document envoye dans le chat.
+  Phrases : « Je veux telecharger des fiches pretes », bouton « Fiches pretes » du menu (proprietaire). Apres l'envoi : bouton « Une autre matiere ».
+  Utilise le meme code que l'ecran (downloadReadyFiche) : gratuit, aucun decompte, nom/filigrane selon le profil du proprietaire.
+  Une matiere a la fois (pas « toute la classe » dans le chat). Le format choisi dans le chat ne change pas le format memorise dans l'application.
+  Non repris dans l'aide publique (_support-kb.js), puisque reserve au proprietaire.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v207), LISEZMOI-MISE-A-JOUR.txt
+  (+ tous les fichiers des lots precedents, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - 2e lot : Mr KINVOS et les ressources
+  1) PHRASE LIBRE : « Je veux le calcul mental CE2 », « Telecharge les exercices structuraux CM1 », « Je veux l'emploi du temps » : Mr KINVOS reconnait
+     le type (Exercices structuraux, Calcul mental, Concretisation, Schema / Support, Emploi du temps, Fournitures scolaires) meme sans le mot « ressource »,
+     reprend le type ET le niveau cites dans la phrase, et ne redemande que ce qui manque.
+  2) PAIEMENT DANS LE CHAT : quand le telechargement offert est deja utilise, Mr KINVOS propose « Ce document » ou « Tous les niveaux » et lance le meme
+     paiement que l'ecran (FedaPay), au lieu d'ouvrir la fenetre des formules.
+  3) Apres chaque ressource : bouton « Un autre niveau » (meme type, niveau a choisir).
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v206), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  (+ les fichiers du 09/12 et du 1er lot du 10/12, deja dans ce zip cumulatif). Base de donnees : rien a lancer.
+
+MISE A JOUR FICHEPROBOT (10/12/2026) - Mr KINVOS : rappel d'expiration, Mes achats, Historique des fiches
+  1) RAPPEL D'EXPIRATION : a 7 jours ou moins de la fin de l'abonnement (ou du code ambassadeur), et apres la fin, une PASTILLE ROUGE apparait sur le bouton
+     de Mr KINVOS. En ouvrant le chat, il ecrit un rappel (une fois par jour) : date de fin, fiches restantes, boutons « Renouveler ici » / « Plus tard »
+     (meme parcours de paiement que « Payer »). Sur demande (« Quand expire mon abonnement ? », « Combien de jours il me reste ? », bouton « Mon abonnement »)
+     il donne la date et les jours restants. Compte illimite : il le dit. Le rappel est dans l'application ; pas de message WhatsApp automatique (il faudrait
+     une tache planifiee cote serveur : a faire a part si tu le veux).
+  2) MES ACHATS : « Je veux voir mes achats » ou bouton « Mes achats » : Mr KINVOS liste fiches pretes, resumes, ressources, demarches et cahiers payes
+     (memes donnees que l'ecran, achats retires de la liste exclus) et met un bouton « Telecharger » par achat. Les PDF arrivent dans le chat ; un fichier Word
+     ou un cas particulier se telecharge comme sur l'ecran (Mr KINVOS le dit et donne le lien vers « Mes achats »). index.html : renderPurchases(chatOnly) et
+     fpbPurchasesForChat() reutilisent le code de l'ecran sans le modifier.
+  3) HISTORIQUE DES FICHES : « Je veux voir l'historique de mes fiches » ou bouton « Historique des fiches » : fiches de la plus recente a la plus ancienne
+     (6 par page), recherche par mots (« Retrouve ma fiche de grammaire CE2 »). Sur une fiche : « L'ouvrir et la modifier » / « La consulter » (PDF deja genere,
+     ouvre l'ecran de la fiche), ou « Son PDF » (PDF renvoye dans le chat, sans decompte d'acces).
+  Menu de Mr KINVOS : 3 nouveaux boutons (Mes achats, Historique des fiches, Mon abonnement). Aide de Mr KINVOS (_support-kb.js) mise a jour.
+  Fichiers : mr-kinvos-taches.js, index.html, service-worker.js (cache v205), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (10/12/2026) - Mr KINVOS : devenir Ambassadeur, suivi de la demande, suivi de la commande papier
   1) DEVENIR AMBASSADEUR dans le chat (« Je veux devenir ambassadeur » ou menu « 🌟 Devenir Ambassadeur ») : Mr KINVOS demande nom, prenoms, statut, fonction,
      residence, lieu, WhatsApp, email (facultatif) ; nom, prenoms, telephone et email du compte sont proposes (« Garder : ... »). Recapitulatif, puis envoi a la MEME

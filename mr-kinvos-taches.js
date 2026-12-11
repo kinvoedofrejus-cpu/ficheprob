@@ -100,6 +100,7 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 var FEATS = [
   { key:'connexion',      label:'Connexion',                     go:'login',      auto:true, login:true, not:/arrive\s+pas|oubli|perdu|impossible|probl[èe]me|pourquoi|comment|d[ée]connect|cr[ée]e/i, re:/(?:me|se|te|nous)\s+connecter|connecte[- ]?moi|\bconnexion\b|\bme\s+loguer|\blogin\b/i },
   { key:'paiement',       label:'Paiements',                     go:'purchases',  auto:true, pay:true, not:/\bfiches?\s+(?:p[ée]dagogiques?|de\s+(?!pr[êe]))|[ée]preuve|int[ée]gration|planification|statistique|liste\s+de/i, re:/(\bpa[yi]e[rsz]?\b|\bpaiements?\b|\bach[eè]te[rsz]?\b|\bachats?\b|r[ée]abonn|renouvel|\babonnement|m.abonner|passer\s+(?:à|a|au)\s+(?:premium|un\s+niveau)|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte)/i },
+  { key:'pretes',        label:'Fiches prêtes',                 go:'ready',      auto:true, owner:true, not:/pay|ach[eè]t|regroup|prix|combien|tarif|abonn/i, re:/fiches?\s+pr[êe]tes?/i },
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
   { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
   { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(maternelle|grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|conte|dessin|eps|est|histoire|g[ée]ographie|morale|civisme))|fiche\b[^.!?]{0,40}\bmaternelle|fiche\s+(du\s+)?domaine\s*[1-5])/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
@@ -110,7 +111,7 @@ var FEATS = [
   { key:'expression',     label:'Cahier d’expression écrite',    go:'expression', auto:true, re:/expression\s+[ée]crite|cahier\s+d.?expression/i, not:/[ée]preuve/i },
   { key:'demarchesDl',    label:'Téléchargement des démarches',  go:'demarches',  auto:true, re:/d[ée]marches?/i, not:/[ée]preuve/i },
   { key:'resumesDl',      label:'Téléchargement des résumés',    go:'resumes',    auto:true, re:/r[ée]sum[ée]s?/i, not:/[ée]preuve/i },
-  { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  auto:true, re:/ressources?/i, not:/[ée]preuve/i },
+  { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  auto:true, re:/ressources?|exercices?\s+structuraux|calcul\s+mental|concr[ée]tisation|emploi\s+du\s+temps|fournitures?\s+scolaires?|sch[ée]ma\s*\/?\s*support/i, not:/[ée]preuve/i },
   { key:'epreuve',        label:'Épreuves',                      go:'epreuves',   auto:true, re:/[ée]preuves?/i },
 ];
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
@@ -122,7 +123,7 @@ var CANCEL_RE = /^(annule|annuler|stop|laisse\s+tomber|quitter|arr[êe]te)/i;
 
 function detectFeature(q){
   if(q.length > 220 || QUESTION_RE.test(q) || !ACTION_RE.test(q)) return null;
-  for(var i = 0; i < FEATS.length; i++) if(FEATS[i].re.test(q) && !(FEATS[i].not && FEATS[i].not.test(q))) return FEATS[i];
+  for(var i = 0; i < FEATS.length; i++) if(FEATS[i].re.test(q) && !(FEATS[i].not && FEATS[i].not.test(q)) && (!FEATS[i].owner || isOwnerNow())) return FEATS[i];
   return null;
 }
 
@@ -446,12 +447,29 @@ function sortieOf(q){
   return '';
 }
 /* Nom du compte : c'est lui qui est écrit sur tous les PDF de Mr KINVOS (« Par : », signature, filigrane). Il n'est jamais redemandé dans le chat. */
+/* Nom choisi par le PROPRIÉTAIRE pour ses documents (autre que celui de son compte). null = nom du compte. Gardé en mémoire le temps de la page, jamais enregistré. */
+var OWNER_NAME = null, OWNER_NONAME = false, NAME_ASK = false;   // OWNER_NONAME : aucun nom écrit (ni « Par : » ni filigrane)
+var NAME_SET_RE = /(?:^|\s)(?:au\s+nom\s+(?:de\s+|d['’]\s*)|avec\s+le\s+nom\s+(?:de\s+|d['’]\s*)?|sous\s+le\s+nom\s+(?:de\s+|d['’]\s*)?|(?:mets?|utilise[rz]?|inscris|[ée]cris)\s+(?:le\s+)?nom\s+(?:de\s+|d['’]\s*)?|nom\s*:\s*)\s*[«"]?\s*([^.;!?\n"»]{2,60}?)\s*[»"]?\s*[.!]?\s*$/i;
+var NAME_NONE_RE = /\bsans\s+(?:aucun\s+|mettre\s+(?:de\s+)?)?(?:mon\s+|le\s+)?nom\b|\bpas\s+de\s+nom\b|n['’]?\s*[ée]cris\s+(?:pas|aucun)\s+(?:de\s+|mon\s+)?nom|\baucun\s+nom\b/i;
+var NAME_RESET_RE = /(?:reprends?|remets?|reviens?|retour)[^.!?]{0,25}(?:mon\s+nom|nom\s+du\s+compte|nom\s+habituel)|mon\s+nom\s+(?:habituel|normal)|nom\s+par\s+d[ée]faut/i;
+function ownerNameFrom(raw){
+  var t = String(raw || '');
+  if(NAME_RESET_RE.test(t)) return { reset:true, rest: t.replace(NAME_RESET_RE, ' ').replace(/\s+/g, ' ').trim() };
+  if(NAME_NONE_RE.test(t)) return { noname:true, rest: t.replace(NAME_NONE_RE, ' ').replace(/\s+/g, ' ').trim() };
+  var m = NAME_SET_RE.exec(t);
+  if(!m) return null;
+  var nm = clean(m[1]).replace(/^[:\-–\s]+/, ''); if(nm.length < 2) return null;
+  return { name: nm.slice(0, 60), rest: t.slice(0, m.index).replace(/\s+/g, ' ').trim() };
+}
+var NO_NAME_FEATS = ['paiement','regroup','papier','impression','suggestion','ambassadeur','ambSuivi','papSuivi','connexion'];
 function accountName(){
+  if(isOwnerNow()){ if(OWNER_NONAME) return ''; if(OWNER_NAME !== null) return OWNER_NAME; }
   try{ var se = getSession(); var nm = se ? clean((se.prenom || '') + ' ' + (se.nom || '')) : ''; if(nm.length >= 2) return nm; }catch(e){}
   try{ var k = typeof knownTeacherName === 'function' ? clean(knownTeacherName()) : ''; if(k.length >= 2) return k; }catch(e){}
   return '';
 }
-function knownNameOk(){ return accountName().length >= 2; }
+function knownNameOk(){ return (OWNER_NONAME && isOwnerNow()) || accountName().length >= 2; }
+function nameLabel(){ return accountName() || (OWNER_NONAME && isOwnerNow() ? 'aucun nom' : ''); }
 /* Compte sans nom (cas rare) : on renvoie vers le profil au lieu de poser la question dans le chat. */
 function needName(){
   if(knownNameOk()) return false;
@@ -551,7 +569,7 @@ function useList(arr){
   PL = arr.map(function(e){ return { n: clean(e.n), f: !!e.f }; });
   if(T.feat === 'listeAlpha'){
     var s = S();
-    var an = accountName(); if(an) window.LC.set('enseignant', an);   // signature = nom du compte, jamais redemandé
+    var an = accountName(); if(an || OWNER_NONAME) window.LC.set('enseignant', an);   // signature = nom du compte, jamais redemandé
     s.eleves = PL.map(function(e, i){ return { id: uidBase + i, n: e.n, f: e.f }; });
     window.LC.set('classe', s.classe);   // enregistre aussi la liste sur l'appareil, comme l'outil
   } else {
@@ -566,7 +584,7 @@ function counts(){
 function recap(){
   if(AUTO[T.feat] && AUTO[T.feat].recap){ AUTO[T.feat].recap(); return; }
   if(T.feat === 'fiches'){
-    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + (T.data.titres ? '\n• Titres (' + T.data.titres.length + ' fiches) :\n' + T.data.titres.map(function(x, i){ return '   ' + (i + 1) + '. **' + x + '**'; }).join('\n') : '\n• Titre : **' + T.data.titre + '**') + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + accountName() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **' + (T.data.titres ? T.data.titres.length + ' accès « Fiches » et ' + T.data.titres.length + ' accès « Mode Assisté » seront décomptés (un par fiche)' : '1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés') + '**.',
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + (T.data.titres ? '\n• Titres (' + T.data.titres.length + ' fiches) :\n' + T.data.titres.map(function(x, i){ return '   ' + (i + 1) + '. **' + x + '**'; }).join('\n') : '\n• Titre : **' + T.data.titre + '**') + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + nameLabel() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **' + (T.data.titres ? T.data.titres.length + ' accès « Fiches » et ' + T.data.titres.length + ' accès « Mode Assisté » seront décomptés (un par fiche)' : '1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés') + '**.',
       { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
     return;
   }
@@ -659,6 +677,22 @@ async function capture(fn){
   window.__fpbCapture = prevCap; window.askTeacherName = prevAsk;
   return got;
 }
+/* capture() renforcé : les alert() de l'application sont lus (et affichés dans le chat au lieu d'une fenêtre), l'écran de l'application n'est pas modifié,
+   et le propriétaire « sans nom » est respecté. Renvoie { got, alerts }. */
+async function captureFull(fn){
+  var prevState = null, alerts = [], prevAlert = window.alert, prevAdm = null, noName = OWNER_NONAME && isOwnerNow();
+  try{ prevState = state; prevAdm = adminDownloadName; }catch(e){}
+  window.alert = function(m){ alerts.push(clean(String(m == null ? '' : m).replace(/\[Diagnostic\][\s\S]*$/, ''))); };
+  if(noName){ try{ adminDownloadName = ''; window.__fpbOwnerNoName = true; }catch(e){} }
+  var got = null;
+  try{ got = await capture(fn); }
+  finally{
+    window.alert = prevAlert;
+    try{ adminDownloadName = prevAdm; window.__fpbOwnerNoName = false; }catch(e){}
+  }
+  try{ if(prevState && state !== prevState){ state = prevState; render(); } }catch(e){}
+  return { got:got, alerts:alerts.filter(Boolean) };
+}
 async function deliver(got, o){
   busy(false);
   if(!got){
@@ -667,15 +701,19 @@ async function deliver(got, o){
     return;
   }
   var id = 'p' + Date.now(); PDFS[id] = got;
-  try{ fpbLogDownload(o.kind, o.label, o.ref, o.classe || ''); }catch(e){}   // « Historique des téléchargements »
+  if(!o.nolog){ try{ fpbLogDownload(o.kind, o.label, o.ref, o.classe || ''); }catch(e){} }   // « Historique des téléchargements »
   try{ await tierRefreshStatus(); }catch(e){}
   var left = '';
   if(o.gated){ try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf(o.feat); left = x.lim < 0 ? ' Tes accès sont illimités.' : (x.left === 0 ? ' Tu as maintenant **épuisé** tous tes accès à cette fonctionnalité.' : ' Il te reste **' + x.left + ' accès** à cette fonctionnalité.'); } }catch(e){} }
   T = null; syncInput();
-  say('Voilà' + hi() + ', ton PDF est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger. Il est aussi dans ton **historique des téléchargements**' + (o.gated ? ', et l’accès a bien été décompté.' : '.') + left + '\n[[go:dlhistory]]\n[[go:access]]',
-    { pdfId: id, chips:[ { l:'Faire un autre PDF du même type', a:'again:' + o.feat } ] });
+  say('Voilà' + hi() + ', ' + (/\.docx$/i.test(got.filename) ? 'ton document Word' : 'ton PDF') + ' est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger.' + (o.nolog ? '' : ' Il est aussi dans ton **historique des téléchargements**' + (o.gated ? ', et l’accès a bien été décompté.' : '.')) + left + (o.nolog ? '' : '\n[[go:dlhistory]]\n[[go:access]]'),
+    { pdfId: id, chips:(o.chips || []).concat([ { l:'Faire un autre PDF du même type', a:'again:' + o.feat } ]) });
 }
-function recapChips(){ return [ { l:'Créer mon PDF', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ]; }
+function recapChips(){
+  var c = [ { l:'Créer mon PDF', a:'go' } ];
+  if(isOwnerNow() && T && NO_NAME_FEATS.indexOf(T.feat) < 0) c.push({ l:'✏️ Autre nom', a:'name' }, { l:'🚫 Sans nom', a:'name-none' });   // propriétaire : n'importe quel nom sur le document
+  return c.concat([ { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ]);
+}
 function recapSay(lines, tail){ say('Voici ce que j’ai reçu :\n' + lines.join('\n') + '\n\n' + tail, { chips: recapChips() }); }
 function pair(q){ var m = String(q || '').match(/\d+/g); return (m && m.length >= 2) ? [ m[0], m[1] ] : null; }
 async function runGeneric(){
@@ -734,7 +772,7 @@ AUTO.pointExecution = {
   recap: function(){
     var d = T.data, X = EXEC._api, lines = [];
     X.MATS.forEach(function(m){ var tot = X.groups(d.classe, m).length; if(!tot) return; var n = (d.avance && d.avance[m.k]) || 0; lines.push('   – ' + m.nom + ' : **' + n + '** sur ' + tot + ' ' + (tot > 1 ? m.units : m.unit)); });
-    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Circonscription : **' + d.circ + '**', '• Enseignant : **' + accountName() + '**', '• Programme exécuté :'].concat(lines), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
+    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Circonscription : **' + d.circ + '**', '• Enseignant : **' + nameLabel() + '**', '• Programme exécuté :'].concat(lines), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
   },
   run: async function(){
     var d = T.data, X = EXEC._api; X.load(); var snap = X.snap();
@@ -804,7 +842,7 @@ AUTO.statistiques = {
     var d = T.data, ev = d.kind === 'ev', snap = (SC._load(), SC._snap()), err = '';
     try{ applyStats(); err = SC._validate(d.kind); }catch(e){ console.error(e); }
     try{ SC._restore(snap); }catch(e){}
-    var lines = ['• Fiche : **' + (ev ? 'statistiques d’évaluation' : 'statistiques de fin du mois') + '**', '• École : **' + d.ecole + '**', '• Circonscription : **' + d.circ + '**', '• Classe : **' + d.classe + '**', '• Directeur : **' + (d.directeur || '—') + '**', '• Enseignant : **' + accountName() + '**'];
+    var lines = ['• Fiche : **' + (ev ? 'statistiques d’évaluation' : 'statistiques de fin du mois') + '**', '• École : **' + d.ecole + '**', '• Circonscription : **' + d.circ + '**', '• Classe : **' + d.classe + '**', '• Directeur : **' + (d.directeur || '—') + '**', '• Enseignant : **' + nameLabel() + '**'];
     if(ev) lines.push('• ' + d.type + ' — seuil **' + d.seuil[0] + ' sur ' + d.seuil[1] + '**', '• Inscrits : **' + d.ins[0] + ' G / ' + d.ins[1] + ' F**', '• Ont composé : **' + d.comp[0] + ' G / ' + d.comp[1] + ' F**', '• Ont atteint le seuil : **' + d.att[0] + ' G / ' + d.att[1] + ' F**');
     else lines.push('• Mois : **' + d.mois + '** — **' + d.dj + '** demi-journées', '• Inscrits : **' + d.ins[0] + ' G / ' + d.ins[1] + ' F**', '• Absences : **' + d.abs[0] + ' G / ' + d.abs[1] + ' F**');
     if(err){ say(lines.join('\n') + '\n\n⚠️ ' + err + '\nCorrige en recommençant.', { chips:[ { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return; }
@@ -918,7 +956,7 @@ AUTO.planification = {
       var g = d['g_' + sj.k];
       subj.push('   – ' + sj.name + ' : ' + (g && g !== 'projet' ? '**' + mpGroupLabel(sj.k, g) + '** (puis les séquences suivantes, semaine après semaine)' : 'comme le projet (semaine **' + (d.debut + 1) + '**)'));
     });
-    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '** (' + k + ' semaine' + (k > 1 ? 's' : '') + ')', '• Titulaire : **' + accountName() + '**', '• Français, semaine par semaine :'].concat(lines, ['• Où tu en es dans les autres matières :'], subj), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
+    recapSay(['• Classe : **' + d.classe + '**', '• École : **' + d.ecole + '**', '• Mois : **' + MP_MONTHS[d.mois] + ' ' + yr + '** (' + k + ' semaine' + (k > 1 ? 's' : '') + ')', '• Titulaire : **' + nameLabel() + '**', '• Français, semaine par semaine :'].concat(lines, ['• Où tu en es dans les autres matières :'], subj), 'Si tout est bon, je prépare le PDF : **1 accès sera décompté**.');
   },
   run: async function(){
     var d = T.data, c = d.classe, nm = accountName();
@@ -973,7 +1011,7 @@ AUTO.demarchesDl = {
   ],
   recap: function(){
     var w = T.data.which;
-    recapSay(['• Démarche : **' + (w === 'all' ? 'toutes les démarches (recueil avec page de garde)' : demLabel(w)) + '**', '• Nom sur le PDF : **' + accountName() + '**'], 'Si tout est bon, je prépare le PDF.');
+    recapSay(['• Démarche : **' + (w === 'all' ? 'toutes les démarches (recueil avec page de garde)' : demLabel(w)) + '**', '• Nom sur le PDF : **' + nameLabel() + '**'], 'Si tout est bon, je prépare le PDF.');
   },
   run: async function(){
     var w = T.data.which; busy(true);
@@ -1013,7 +1051,7 @@ AUTO.resumesDl = {
   ],
   recap: function(){
     var d = T.data, r = (resumesCache || []).filter(function(x){ return x.id === d.rid; })[0];
-    recapSay(['• Classe : **' + d.classe + '**', '• Matière : **' + d.matiere + '**', '• Résumé : **' + (r ? r.titre : '') + '**', '• Nom sur le PDF : **' + accountName() + '**'], 'Si tout est bon, je prépare le PDF.');
+    recapSay(['• Classe : **' + d.classe + '**', '• Matière : **' + d.matiere + '**', '• Résumé : **' + (r ? r.titre : '') + '**', '• Nom sur le PDF : **' + nameLabel() + '**'], 'Si tout est bon, je prépare le PDF.');
   },
   run: async function(){
     var d = T.data, id = d.rid, r = (resumesCache || []).filter(function(x){ return x.id === id; })[0]; busy(true);
@@ -1045,11 +1083,56 @@ AUTO.resumesDl = {
 function resGroups(){ var g = window.RESOURCE_GROUPS || {}; return Object.keys(g).map(function(k){ return { key:k, label:g[k].label || k }; }); }
 function resItems(group){ return getResourcesCatalog().filter(function(r){ return !group || r.group === group; }); }
 function resLabel(r){ return r.title + (r.niveau ? ' — ' + r.niveau : ''); }
+/* « Je veux le calcul mental CE2 » : le type et le niveau cités dans la phrase sont repris, Mr KINVOS ne les redemande pas. */
+function resParse(q){
+  var out = {}, t = ' ' + norm(q) + ' ';
+  if(!t.trim()) return out;
+  var gs = resGroups().filter(function(g){ var gl = norm(g.label), gk = norm(g.key); return t.indexOf(' ' + gl + ' ') >= 0 || t.indexOf(' ' + gk + ' ') >= 0; });
+  if(gs.length !== 1) return out;
+  out.group = gs[0].key;
+  var cl = classOf(q), items = resItems(out.group), pick = null;
+  if(cl){
+    var ex = items.filter(function(r){ return norm(r.niveau) === norm(cl); });
+    if(ex.length === 1) pick = ex[0];
+    else if(!ex.length){ var inc = items.filter(function(r){ return (r.classes || []).indexOf(cl) >= 0; }); if(inc.length === 1) pick = inc[0]; }
+  }
+  if(pick) out.res = pick.id;
+  return out;
+}
+function startResSame(group){
+  var A = AUTO.ressourcesDl;
+  if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  T = { feat:'ressourcesDl', i:0, phase:'ask', data:{ group:group }, pre:{ group:true }, preList:null };
+  say('D’accord' + hi() + ', un autre niveau du même type de ressource.');
+  var st = A.steps; while(T.i < st.length && stepSkipped(st[T.i])) T.i++;
+  if(T.i >= st.length){ T.phase = 'recap'; recap(); } else askStep();
+}
+/* Téléchargement offert déjà utilisé : le paiement se fait ici même (même fonction que l'écran), au lieu de renvoyer vers les formules. */
+function resPayOffer(id){
+  var r = getResourcesCatalog().filter(function(x){ return x.id === id; })[0];
+  T = null; syncInput(); RES_PAY = id;
+  say('Ton téléchargement offert est déjà utilisé : **' + (r ? resLabel(r) : 'cette ressource') + '** est **payante** (un document : ' + RESOURCE_PRICE_LABEL_ONE + ' · tous les niveaux du même type : ' + RESOURCE_PRICE_LABEL_GROUP + '). Je peux lancer le paiement sécurisé ici même.',
+    { chips:[ { l:'💳 Ce document — ' + RESOURCE_PRICE_LABEL_ONE, a:'rp:one' }, { l:'💳 Tous les niveaux — ' + RESOURCE_PRICE_LABEL_GROUP, a:'rp:group' }, { l:'Annuler', a:'cancel' } ] });
+}
+var RES_PAY = null;
+function startResPay(scope){
+  var id = RES_PAY, r = id && getResourcesCatalog().filter(function(x){ return x.id === id; })[0];
+  if(!r){ say('Je ne retrouve plus cette ressource. Redemande-la moi.', { chips:[ { l:'📚 Télécharger une ressource', a:'again:ressourcesDl' } ] }); return; }
+  var A = AUTO.paiement;
+  if(!A.ready()){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  T = { feat:'paiement', i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  try{ A.init(T, ''); }catch(e){ console.error(e); }
+  T.data.quoi = 'ressources'; T.data.group = r.group; T.data.rscope = scope === 'group' ? 'group' : 'resource'; T.data.res = id;
+  T.pre.quoi = T.pre.group = T.pre.rscope = T.pre.res = true;
+  say('D’accord' + hi() + ', je m’occupe **de l’achat de la ressource**. Je te montre le prix, puis j’ouvre le paiement sécurisé (FedaPay, Mobile Money).');
+  var st = A.steps; while(T.i < st.length && stepSkipped(st[T.i])) T.i++;
+  if(T.i >= st.length){ T.phase = 'recap'; recap(); } else askStep();
+}
 AUTO.ressourcesDl = {
   gated:false, kind:'ressource', label:'ta ressource didactique en PDF', generic:true,
   ready: function(){ return typeof getResourcesCatalog === 'function' && typeof claimResourceDownload === 'function' && typeof stampResourcePdf === 'function'; },
   intro: ' Je te demande le type de ressource puis le niveau, et je t’envoie le PDF avec ton nom. Les règles de téléchargement des ressources de ton compte s’appliquent (le décompte se fait au téléchargement).',
-  init: function(){},
+  init: function(t, q){ try{ var p = resParse(q); if(p.group){ t.data.group = p.group; t.pre.group = true; } if(p.res){ t.data.res = p.res; t.pre.res = true; } }catch(e){ console.error(e); } },
   steps: [
     { k:'group', q:'Quel **type de ressource** ? Choisis ci-dessous ou écris son nom.',
       noMatch:'Je n’ai pas trouvé ce type de ressource. Choisis-en un ci-dessous.',
@@ -1065,21 +1148,21 @@ AUTO.ressourcesDl = {
   ],
   recap: function(){
     var r = getResourcesCatalog().filter(function(x){ return x.id === T.data.res; })[0];
-    recapSay(['• Ressource : **' + (r ? resLabel(r) : T.data.res) + '**', '• Nom sur le PDF : **' + accountName() + '**'], 'Si tout est bon, je prépare le PDF.');
+    recapSay(['• Ressource : **' + (r ? resLabel(r) : T.data.res) + '**', '• Nom sur le PDF : **' + nameLabel() + '**'], 'Si tout est bon, je prépare le PDF.');
   },
   run: async function(){
     var id = T.data.res, nm = accountName(), cr = getResourcesCatalog().filter(function(x){ return x.id === id; })[0]; busy(true);
     var claim; try{ claim = await claimResourceDownload(id); }catch(e){ claim = { ok:false }; }
     if(!claim || !claim.ok){
       busy(false);
-      if(claim && claim.reason === 'payment_required'){ T = null; syncInput(); say('Ton téléchargement offert est déjà utilisé : cette ressource est payante. Je t’ouvre les formules.'); try{ showCreditPacks(id); }catch(e){ console.error(e); } return; }
+      if(claim && claim.reason === 'payment_required'){ T = null; syncInput(); resPayOffer(id); return; }
       T.phase = 'recap'; say('Je n’arrive pas à vérifier ton téléchargement (réseau ?). Rien n’a été décompté.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); return;
     }
     var got = null;
     try{
       var idn = dlIdentity();
       var pr = await fetch('/api/get-resource-pdf?id=' + encodeURIComponent(id) + '&phone=' + encodeURIComponent(idn.phone) + '&code=' + encodeURIComponent(idn.code) + '&deviceId=' + encodeURIComponent(idn.deviceId));
-      if(pr.status === 402){ busy(false); T = null; syncInput(); say('Cette ressource est payante. Je t’ouvre les formules.'); try{ showCreditPacks(id); }catch(e){} return; }
+      if(pr.status === 402){ busy(false); resPayOffer(id); return; }
       if(!pr.ok) throw new Error('indisponible');
       var base = await pr.arrayBuffer(), out = base, rmeta = null;
       try{ var mr = await fetch('/api/get-resource-meta?id=' + encodeURIComponent(id)); if(mr.ok) rmeta = await mr.json(); }catch(e){}
@@ -1087,8 +1170,62 @@ AUTO.ressourcesDl = {
       var fname = ((cr && cr.custom ? cr.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() : '') || id) + '.pdf';
       got = { blob: new Blob([out], { type:'application/pdf' }), filename: fname };
     }catch(e){ console.error(e); }
-    await deliver(got, { feat:'ressourcesDl', kind:'ressource', label:(cr && cr.title) || id, ref:id, classe:'', gated:false,
+    await deliver(got, { feat:'ressourcesDl', kind:'ressource', label:(cr && cr.title) || id, ref:id, classe:'', gated:false, chips:(cr && cr.group && !cr.custom) ? [ { l:'📚 Un autre niveau', a:'res-same:' + cr.group } ] : [],
       fail:'Je n’ai pas réussi à récupérer ce document (il n’est peut-être pas encore disponible). Réessaie dans un instant.' });
+  }
+};
+
+/* ---------------- Fiches prêtes dans Mr KINVOS : COMPTE PROPRIÉTAIRE UNIQUEMENT (11/12/2026) ---------------- */
+/* Même téléchargement que l'écran « Fiches prêtes » (downloadReadyFiche) : gratuit pour le propriétaire, aucun décompte, filigrane selon son profil. */
+function isOwnerNow(){ try{ return (typeof isOwnerAccount === 'function') && isOwnerAccount(); }catch(e){ return false; } }
+function pretesWordForced(classe){ try{ return READY_WORD_ONLY_CLASSES.indexOf(classe) >= 0; }catch(e){ return false; } }
+function startPretesSame(classe){
+  var A = AUTO.pretes;
+  if(!isOwnerNow() || !A.ready()){ say('Cette tâche n’est pas disponible.'); return; }
+  T = { feat:'pretes', i:0, phase:'ask', data:{ pclasse:classe }, pre:{ pclasse:true }, preList:null };
+  say('D’accord' + hi() + ', une autre matière de la classe **' + classe + '**.');
+  var st = A.steps; while(T.i < st.length && stepSkipped(st[T.i])) T.i++;
+  if(T.i >= st.length){ T.phase = 'recap'; recap(); } else askStep();
+}
+AUTO.pretes = {
+  gated:false, kind:'fiche-prete', label:'tes fiches prêtes', generic:true, owner:true,
+  ready: function(){ return isOwnerNow() && typeof downloadReadyFiche === 'function' && typeof loadReadyFichesData === 'function' && typeof READY_CLASSES !== 'undefined'; },
+  intro: ' Je te demande la classe, la matière et le format, puis je t’envoie le document. C’est gratuit et sans décompte pour le compte propriétaire.',
+  init: function(){},
+  steps: [
+    { k:'pclasse', q:'Pour quelle **classe** ?',
+      pre: function(){ return Promise.all([ loadReadyFichesData(), loadReadyDocxList() ].map(function(p){ return Promise.resolve(p).catch(function(){}); })); },
+      noMatch:'Choisis la classe ci-dessous.',
+      chipsFn: function(){ return READY_CLASSES.filter(function(c){ return readyKeys(c.key).length; }).map(function(c){ return { l:c.label, v:c.key }; }); },
+      resolve: function(q){ var t = norm(q), ex = READY_CLASSES.filter(function(c){ return norm(c.key) === t || norm(c.label) === t; })[0]; return (ex && readyKeys(ex.key).length) ? ex.key : null; } },
+    { k:'pmat', q:'Quelle **matière** ?',
+      noMatch:'Je n’ai pas trouvé cette matière. Choisis ci-dessous.',
+      chipsFn: function(q){ var c = T.data.pclasse, ks = readyKeys(c); if(q) ks = ranked(ks, q, function(k){ return readyMatLabel(c, k); }); return ks.slice(0, 18).map(function(k){ return { l:readyMatLabel(c, k), v:'k:' + k }; }); },
+      resolve: function(q){
+        var c = T.data.pclasse, ks = readyKeys(c), s = String(q || '').trim(), t = norm(q), m = /^k:(.+)$/.exec(s);
+        if(m) return ks.indexOf(m[1]) >= 0 ? m[1] : null;
+        var ex = ks.filter(function(k){ return norm(readyMatLabel(c, k)) === t; })[0]; if(ex) return ex;
+        var r = ranked(ks, q, function(k){ return readyMatLabel(c, k); }); return r.length === 1 ? r[0] : null; } },
+    { k:'pformat', skip: function(){ return pretesWordForced(T.data.pclasse) || !readyWordOk(T.data.pclasse, T.data.pmat); }, q:'Dans quel **format** ?',
+      noMatch:'Choisis PDF ou Word.',
+      chipsFn: function(){ return [ { l:'PDF', v:'pdf' }, { l:'Word (.docx)', v:'word' } ]; },
+      resolve: function(q){ var t = norm(q); return /word|docx/.test(t) ? 'word' : /pdf/.test(t) ? 'pdf' : null; } }
+  ],
+  recap: function(){
+    var d = T.data, wf = pretesWordForced(d.pclasse) ? 'word' : (d.pformat || 'pdf');
+    recapSay(['• Classe : **' + d.pclasse + '**', '• Matière : **' + readyMatLabel(d.pclasse, d.pmat) + '**', '• Format : **' + (wf === 'word' ? 'Word (.docx)' : 'PDF') + '**', '• Nom sur le document : **' + (nameLabel() || 'ton nom de profil') + '**' + (OWNER_NAME !== null ? ' (nom choisi)' : '')], 'Si tout est bon, je prépare le document (gratuit, compte propriétaire). Touche « Autre nom » pour mettre un autre nom.');
+  },
+  run: async function(){
+    var d = T.data, classe = d.pclasse, key = d.pmat;
+    if(!isOwnerNow()){ T = null; syncInput(); busy(false); say('Cette tâche est réservée au compte propriétaire.'); return; }
+    busy(true);
+    var prevFmt = null, prevName = '';
+    try{ prevFmt = readyFormat; prevName = readyTeacherName; readyTeacherName = (OWNER_NAME !== null) ? OWNER_NAME : ''; if(d.pformat) readyFormat = d.pformat; }catch(e){}
+    var cf = await captureFull(function(){ return downloadReadyFiche(classe, key, { batch:true }); }), got = cf.got;
+    try{ if(prevFmt) readyFormat = prevFmt; readyTeacherName = prevName; }catch(e){}
+    await deliver(got, { feat:'pretes', kind:'fiche-prete', label:readyMatLabel(classe, key) + ' ' + classe, ref:classe + '/' + key, classe:classe, gated:false, nolog:true,
+      chips:[ { l:'📦 Une autre matière', a:'pretes-same:' + classe } ],
+      fail: cf.alerts.length ? '⚠️ ' + cf.alerts.join(' ') : 'Je n’ai pas réussi à récupérer ce document (fichier absent ou réseau). Rien n’a été décompté. Réessaie dans un instant.' });
   }
 };
 
@@ -1278,7 +1415,7 @@ AUTO.integration = {
     var d = T.data, m = intMat(d.matiere), lines = ['• Classe : **' + d.classe + '**', '• Matière : **' + (m ? m.nom : d.matiere) + '**'];
     if(intIsEps()) lines.push('• Niveau : **' + ((window.INTEG && INTEG.levels && INTEG.levels[d.niveau]) || d.niveau) + '**'); else lines.push('• Programme : ' + avanceText(d.avance));
     lines.push('• Forme : **' + (d.sortie || 'Dactylographie') + '**');
-    lines.push('• Enseignant (« Par : » + filigrane) : **' + accountName() + '**');
+    lines.push('• Enseignant (« Par : » + filigrane) : **' + nameLabel() + '**');
     recapSay(lines, 'Si tout est bon, je rédige la fiche d’intégration (cela peut prendre une minute) : elle sera décomptée de tes fiches.');
   },
   run: async function(){
@@ -1479,7 +1616,14 @@ async function generateFiche(){
       : 'Voilà' + hi() + ', ta fiche de **' + subjShort + '** (' + classe + ') « ' + doneList[0].titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.')
     + left + warn + stopTxt + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
 }
+/* Propriétaire « sans nom » : pendant la création du document, l'application n'écrit aucun nom (même mécanisme que le choix « Télécharger sans nom » de l'écran). */
 async function generate(){
+  var noName = OWNER_NONAME && isOwnerNow(), prev = null;
+  if(noName){ try{ prev = adminDownloadName; adminDownloadName = ''; window.__fpbOwnerNoName = true; }catch(e){} }
+  try{ return await generateCore(); }
+  finally{ if(noName){ try{ adminDownloadName = prev; window.__fpbOwnerNoName = false; }catch(e){} } }
+}
+async function generateCore(){
   if(T && T.feat === 'fiches') return generateFiche();
   if(T && AUTO[T.feat] && AUTO[T.feat].run) return runGeneric();
   var feat = T.feat, kind = AUTO[feat].kind, s = S(), classe, label, filename;
@@ -2549,6 +2693,7 @@ async function showAccesses(){
   say('Voici l’état de tes accès :\n' + lines.join('\n') + '\n[[go:access]]');
 }
 async function runFeature(f, preList, rawQ){
+  if(f.owner && !isOwnerNow()){ say('Cette tâche n’est pas disponible pour ton compte.'); return; }   // fiches prêtes dans le chat : propriétaire seulement
   if(f.login){ startLogin(rawQ); return; }   // connexion : aucun accès à vérifier
   if(f.pay){ startPay(null, rawQ); return; }   // paiements : pas de vérification d'accès (création de compte possible sans connexion)
   if(f.key === 'assiste') f = featByKey('fiches');   // « Mode Assisté » = rédaction de fiche par Mr KINVOS
@@ -2612,6 +2757,32 @@ function runAction(a){
   if(a === 'pp-proof'){ if(T && (T.feat === 'papier' || T.feat === 'impression')) ppProof(); return; }
   if(a === 'rg-more'){ if(T && T.feat === 'regroup'){ T.phase = 'ask'; T.i = 1; askStep(); } return; }
   if(a === 'login'){ startLogin('autre'); return; }
+  if(a === 'rp:one' || a === 'rp:group'){ startResPay(a === 'rp:group' ? 'group' : 'one'); return; }
+  if(a.indexOf('res-same:') === 0){ startResSame(a.slice(9)); return; }
+  if(a === 'name' && isOwnerNow()){ NAME_ASK = true; say('Quel **nom** écrire sur ce document (« Par : » et filigrane) ? Écris-le, par exemple « Mme Dossou ». Tu peux aussi garder ton nom habituel.', { chips:[ { l:'Mon nom habituel', a:'name-reset' }, { l:'🚫 Sans nom', a:'name-none' }, { l:'Annuler', a:'name-cancel' } ] }); return; }
+  if(a === 'name-none' && isOwnerNow()){ OWNER_NONAME = true; OWNER_NAME = null; NAME_ASK = false; say('D’accord' + hi() + ', **aucun nom** ne sera écrit sur tes documents (ni « Par : », ni filigrane) jusqu’à ce que tu me dises « reprends mon nom ».'); if(T && T.phase === 'recap') recap(); return; }
+  if(a === 'name-reset'){ OWNER_NAME = null; OWNER_NONAME = false; NAME_ASK = false; say('D’accord' + hi() + ', j’écris de nouveau **ton nom habituel** sur tes documents.'); if(T && T.phase === 'recap') recap(); return; }
+  if(a === 'name-cancel'){ NAME_ASK = false; if(T && T.phase === 'recap') recap(); else say('D’accord, je ne change rien.'); return; }
+  if(a.indexOf('pretes-same:') === 0){ startPretesSame(a.slice(12)); return; }
+  if(a === 'rm-later'){ say('D’accord' + hi() + ', je te le rappellerai demain.'); return; }
+  if(a === 'mp'){ showPurchases(); return; }
+  if(a === 'mp-more'){ MP_PAGE++; mpPage(); return; }
+  if(a === 'mp-first'){ MP_PAGE = 0; mpPage(); return; }
+  if(a === 'dlh'){ showDlHistory(''); return; }
+  if(a.indexOf('dl-f:') === 0){ DH_KIND = a.slice(5); DH_OFF = 0; dhShow(); return; }
+  if(a === 'dl-more'){ DH_OFF += DH_PER; if(DH_OFF >= DH_LIST.length) DH_OFF = 0; dhShow(); return; }
+  if(a === 'dl-first'){ DH_OFF = 0; dhShow(); return; }
+  if(a.indexOf('dl-again:') === 0){ dhAgain(parseInt(a.slice(9), 10)); return; }
+  if(a === 'dl-del'){ say('Vider tout l’historique des téléchargements (**' + DH_ALL.length + '** entrée' + (DH_ALL.length > 1 ? 's' : '') + ') ? Tes achats et tes fiches ne sont pas touchés.', { chips:[ { l:'Oui, vider', a:'dl-del-yes' }, { l:'Non, garder', a:'dlh' } ] }); return; }
+  if(a === 'dl-del-yes'){ dhDelete(); return; }
+  if(a.indexOf('mp-dl:') === 0){ mpDownload(parseInt(a.slice(6), 10)); return; }
+  if(a === 'hf-all'){ HF_OFF = 0; showHistory(''); return; }
+  if(a === 'hf-back'){ if(HF.length) histShow(); else showHistory(''); return; }
+  if(a === 'hf-more'){ HF_OFF += HF_PER; if(HF_OFF >= HF.length) HF_OFF = 0; histShow(); return; }
+  if(a === 'hf-first'){ HF_OFF = 0; histShow(); return; }
+  if(a.indexOf('hf:') === 0){ histPick(parseInt(a.slice(3), 10)); return; }
+  if(a.indexOf('hf-open:') === 0){ histOpen(parseInt(a.slice(8), 10)); return; }
+  if(a.indexOf('hf-pdf:') === 0){ histPdf(parseInt(a.slice(7), 10)); return; }
   if(a === 'forgot'){ var ft = (T && T.data && T.data.tel) || (REC && REC.phone) || ''; startForgot(ft); return; }
   if(a === 'rec-resend'){ if(T && T.feat === 'codeOublie'){ delete T.data.sent; T.i = 1; T.phase = 'ask'; askStep(); } else startForgot(''); return; }
   if(a === 'rec-wa'){ if(T && T.data && T.data.tel) REC = { phone: T.data.tel }; recWhatsApp(); return; }
@@ -2740,17 +2911,290 @@ function looksLikeList(raw){
   return arr.length >= 3 ? arr : null;
 }
 
+/* ------------------------------------------------------------------ */
+/* Rappel d'expiration, « Mes achats » et « Historique des fiches » (10/12/2026)                              */
+/* ------------------------------------------------------------------ */
+var EXPIRY_RE = /(expir|date\s+d.?\s*(expiration|fin)|fin\s+de\s+(mon|ton|l.)\s*(abonnement|compte|acc[èe]s|code)|(abonnement|compte|code|acc[èe]s)[^.!?]{0,30}(fini|termin[ée]|valable|jusqu|encore\s+valide)|jusqu.?\s*quand|quand[^.!?]{0,30}(abonnement|compte|code)|(combien|nombre)\s+de\s+jours?|jours?\s+(restants?|qu.il\s+me\s+reste))/i;
+var PURCH_RE = /\bmes\s+achats?\b|\b(voir|afficher|montre[rz]?|retrouver|liste)\b[^.!?]{0,25}\bachats?\b|ce\s+que\s+j.?ai\s+(achet|pay)|(fiches?\s+pr[êe]tes?|r[ée]sum[ée]s?|ressources?)\s+(que\s+j.?ai\s+)?(achet|pay)[ée]/i;
+var HIST_RE = /historique(?!\s+(des\s+)?t[ée]l[ée]charg)|(retrouv|rouvr|ouvr|modifi|revoir|revoi|reprend|reprendre)\w*\s+(ma|mes|une|la|les|cette)\s+(derni[èe]res?\s+)?fiches?|(ma|mes)\s+derni[èe]res?\s+fiches?|fiches?\s+(que\s+j.?ai\s+)?(d[ée]j[àa]\s+)?(cr[ée]{2}s?|faites?|r[ée]dig[ée]es?|enregistr[ée]es?)/i;
+var DLH_RE = /historique\s+(?:de[s]?\s+|d['’]\s*)?(?:mes\s+)?t[ée]l[ée]chargements?|\bmes\s+t[ée]l[ée]chargements?\b|(?:ce|ceux|fichiers?|documents?)\s+(?:que\s+)?j.?ai\s+t[ée]l[ée]charg/i;
+function infoIntent(q){
+  q = String(q || ''); if(q.length > 160) return null;
+  if(DLH_RE.test(q)) return 'dlh';
+  var h = HIST_RE.test(q), p = PURCH_RE.test(q);
+  if(h && p) return null;   // « Où retrouver mes fiches et mes achats ? » : question d'aide, réponse du serveur
+  if(h) return 'history';
+  if(p) return 'purchases';
+  if(EXPIRY_RE.test(q) && /\b(mon|ma|mes|moi|me|m)\b/i.test(q) && !/(renouvel|r[ée]abonn|payer|pay[ée]e?\b)/i.test(q)) return 'expiry';
+  return null;
+}
+
+/* --- Rappel d'expiration de l'abonnement ---
+   Mr KINVOS prévient dans le chat 7 jours avant la fin (et après la fin), une fois par jour, avec un bouton « Renouveler ici ».
+   Une pastille rouge sur son bouton signale le rappel avant même d'ouvrir le chat. Sur demande (« Quand expire mon abonnement ? ») il donne la date. */
+var REMIND_DAYS = 7, REMIND_KEY = 'fpb_mk_remind_v1';
+function expiryInfo(){
+  var s = null; try{ s = getSession(); }catch(e){}
+  if(!s || !s.phone) return null;
+  if(s.unlimited && !s.ambassador) return { unlimited:true, s:s };
+  var ts = Number(s.expiryTs) || 0; if(!ts) return null;
+  var t = Date.now();
+  return { s:s, ts:ts, days: Math.ceil((ts - t) / 86400000), expired: ts <= t, ambassador: !!s.ambassador };
+}
+function remindStamp(x){ return Math.floor(x.ts / 86400000) + '|' + new Date().toISOString().slice(0, 10); }
+function remindDue(){
+  try{
+    var x = expiryInfo(); if(!x || x.unlimited) return false;
+    if(!x.expired && x.days > REMIND_DAYS) return false;
+    return localStorage.getItem(REMIND_KEY + '_' + clean(x.s.phone)) !== remindStamp(x);
+  }catch(e){ return false; }
+}
+function expiryWhat(x){ return x.ambassador ? 'Ton code ambassadeur' : 'Ton abonnement'; }
+function expiryQuota(x){
+  var s = x.s;
+  if(x.ambassador || !(s.quotaTotal > 0)) return '';
+  var rest = s.quotaTotal - (s.quotaUsed || 0);
+  return '\nFiches de l’abonnement : **' + Math.max(0, rest) + ' restante' + (rest > 1 ? 's' : '') + '** sur ' + s.quotaTotal + '.';
+}
+function expiryMessage(x, remind){
+  var what = expiryWhat(x), pl = x.s.planLabel ? ' (' + x.s.planLabel + ')' : '';
+  if(x.expired) return '⛔ **' + what + ' a expiré** le **' + dateFr(x.ts) + '**' + pl + '. Renouvelle-le pour continuer à créer des fiches. Tes fiches déjà faites restent disponibles dans ton historique.';
+  var jours = x.days <= 1 ? '**demain**' : 'dans **' + x.days + ' jours**';
+  if(x.days <= REMIND_DAYS) return (remind ? '⏰ **Rappel** : ' : '⏰ ') + what + pl + ' expire ' + jours + ', le **' + dateFr(x.ts) + '**.' + expiryQuota(x) + '\nRenouvelle-le dès maintenant pour ne pas être interrompu(e) en pleine préparation.';
+  return '📅 ' + what + pl + ' est valable jusqu’au **' + dateFr(x.ts) + '** (**' + x.days + ' jours** restants).' + expiryQuota(x);
+}
+function expiryChips(x){
+  var c = [];
+  if(x.expired) c.push({ l:'💳 Renouveler ici', a:'pay:compte' });
+  else if(x.days <= REMIND_DAYS) c.push({ l:'💳 Renouveler ici', a:'pay:compte' }, { l:'Plus tard', a:'rm-later' });
+  else c.push({ l:'💳 Prolonger mon abonnement', a:'pay:compte' });
+  return c;
+}
+function showExpiry(){
+  var x = expiryInfo();
+  if(!x){
+    if(!logged()){ say('Pour voir la date de fin de ton abonnement, connecte-toi à ton compte.\n[[go:login]]'); return; }
+    say('Je ne trouve pas de date de fin pour ton compte. Ouvre ton profil pour voir ton abonnement.\n[[go:profile]]'); return;
+  }
+  if(x.unlimited){ say('Ton compte a **tous les accès, sans limite** : il n’expire pas.'); return; }
+  say(expiryMessage(x, false) + '\n[[go:access]]', { chips: expiryChips(x) });
+}
+function remind(){
+  try{
+    if(T || !remindDue()) return false;
+    var x = expiryInfo(); if(!x || x.unlimited) return false;
+    localStorage.setItem(REMIND_KEY + '_' + clean(x.s.phone), remindStamp(x));
+    say(expiryMessage(x, true), { chips: expiryChips(x) });
+    return true;
+  }catch(e){ return false; }
+}
+
+/* --- Mes achats --- */
+var MP_ROWS = [];
+function shortTxt(t, n){ t = clean(String(t || '').replace(/^↳\s*/, '')); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+var MP_DL = [], MP_PAGE = 0, MP_PER = 8;
+async function showPurchases(){
+  if(typeof fpbPurchasesForChat !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  busy(true);
+  var rows;
+  try{ rows = await fpbPurchasesForChat(); }
+  catch(e){ console.error(e); busy(false); say('Je n’arrive pas à charger tes achats pour le moment (réseau ?).\n[[go:purchases]]', { chips:[ { l:'Réessayer', a:'mp' } ] }); return; }
+  busy(false);
+  MP_ROWS = rows || [];
+  if(!MP_ROWS.length){
+    say('Je ne trouve **aucun achat** pour le moment' + (logged() ? '.' : ' sur cet appareil. Si tu as acheté avec un compte, connecte-toi pour les retrouver.') + ' Tes fiches prêtes, résumés et ressources payés apparaîtront ici, avec leur bouton de téléchargement.\n[[go:purchases]]');
+    return;
+  }
+  var out = [], sec = null;
+  MP_DL = [];
+  MP_ROWS.forEach(function(r, i){
+    if(r.sec !== sec){ sec = r.sec; out.push('\n**' + sec + '**'); }
+    var sub = /^↳/.test(r.title);
+    out.push((sub ? '   ◦ ' : '• ') + clean(String(r.title).replace(/^↳\s*/, '')) + ' : ' + (r.ok ? '✓ ' : '') + clean(r.status));
+    if(r.btn && r.act) MP_DL.push(i);
+  });
+  var lines = out.length > 40 ? out.slice(0, 40).concat([ '\n… et d’autres achats dans l’écran.' ]) : out;
+  MP_PAGE = 0;
+  var chips = mpChips();
+  say('Voici tes achats (**' + MP_ROWS.length + '**) :' + lines.join('\n') + '\n' + (MP_DL.length ? '\nTouche un bouton pour télécharger' + (MP_DL.length > MP_PER ? ' (' + MP_DL.length + ' à télécharger, par groupes de ' + MP_PER + ').' : '.') : '\nTout est déjà téléchargé ✓') + '\n[[go:purchases]]', chips.length ? { chips:chips } : undefined);
+}
+function mpChips(){
+  var from = MP_PAGE * MP_PER, c = MP_DL.slice(from, from + MP_PER).map(function(i){
+    var r = MP_ROWS[i], grp = /^extra:group:/.test(r.key || '');
+    return { l:(grp ? '📚 ' : '⬇️ ') + shortTxt(r.title, 26), a:'mp-dl:' + i };
+  });
+  if(MP_DL.length > from + MP_PER) c.push({ l:'Autres achats →', a:'mp-more' });
+  else if(MP_PAGE > 0) c.push({ l:'← Premiers achats', a:'mp-first' });
+  return c;
+}
+function mpPage(){
+  var from = MP_PAGE * MP_PER, part = MP_DL.slice(from, from + MP_PER);
+  say('Achats à télécharger (' + (from + 1) + ' à ' + (from + part.length) + ' sur **' + MP_DL.length + '**) :\n' + part.map(function(i){ return '• ' + shortTxt(MP_ROWS[i].title, 70) + ' : ' + clean(MP_ROWS[i].status); }).join('\n') + '\n[[go:purchases]]', { chips:mpChips() });
+}
+async function mpDownload(i){
+  var r = MP_ROWS[i];
+  if(!r || !r.act){ say('Je ne retrouve plus cet achat. Demande-moi à nouveau **Mes achats**.', { chips:[ { l:'🧾 Mes achats', a:'mp' } ] }); return; }
+  if(/^extra:group:/.test(r.key || '')){ startResSame(r.key.slice(12)); return; }   // « Tous les niveaux » : on choisit le niveau à télécharger
+  busy(true);
+  var cf = await captureFull(function(){ return r.act(); }), got = cf.got;
+  busy(false);
+  var back = [ { l:'🧾 Mes achats', a:'mp' } ];
+  if(got){
+    var id = 'p' + Date.now(); PDFS[id] = got;
+    say('Voilà' + hi() + ', ton achat est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger.', { pdfId:id, chips:back });
+  } else if(cf.alerts.length){
+    say('⚠️ ' + cf.alerts.join(' ') + '\n[[go:purchases]]', { chips:[ { l:'Réessayer', a:'mp-dl:' + i } ].concat(back) });
+  } else {
+    say('Je n’ai pas pu récupérer « ' + shortTxt(r.title, 60) + ' » dans le chat. Ouvre l’écran « Mes achats » : le même bouton s’y trouve.\n[[go:purchases]]', { chips:[ { l:'Réessayer', a:'mp-dl:' + i } ].concat(back) });
+  }
+}
+
+/* --- Historique des téléchargements (autres fichiers que les fiches) --- */
+var DH_ALL = [], DH_LIST = [], DH_KIND = '', DH_OFF = 0, DH_PER = 6;
+function dhType(k){ try{ return FPB_DLH_TYPES[k] || { icon:'📄', label:'Document' }; }catch(e){ return { icon:'📄', label:'Document' }; } }
+async function showDlHistory(kind){
+  if(typeof fpbLoadDlHistory !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
+  busy(true); try{ await fpbLoadDlHistory(); }catch(e){} busy(false);
+  DH_ALL = Array.isArray(fpbDlHistory) ? fpbDlHistory.slice() : [];
+  DH_KIND = kind || ''; DH_OFF = 0; dhShow();
+}
+function dhAllowed(it){ try{ return !!fpbDlHistoryAgainAction(it) && fpbDlIsLatest(it) && (isOwnerNow() || fpbDlCountOf(it) < FPB_DL_MAX); }catch(e){ return false; } }
+function dhShow(){
+  if(!DH_ALL.length){ say('Ton historique des téléchargements est **vide** pour le moment. Tout ce que tu télécharges (démarches, ressources, résumés, épreuves, cahiers, planifications, listes, points d’exécution, statistiques, fiches d’intégration) apparaît ici.\n[[go:dlhistory]]'); return; }
+  DH_LIST = DH_KIND ? DH_ALL.filter(function(it){ return it.kind === DH_KIND; }) : DH_ALL;
+  if(!DH_LIST.length){ DH_KIND = ''; DH_LIST = DH_ALL; }
+  var page = DH_LIST.slice(DH_OFF, DH_OFF + DH_PER);
+  var lines = page.map(function(it, k){
+    var t = dhType(it.kind), n = 0; try{ n = fpbDlCountOf(it); }catch(e){}
+    return (DH_OFF + k + 1) + '. ' + t.icon + ' **' + shortTxt(it.label, 70) + '**\n   ' + t.label + ' · ' + (function(){ try{ return fpbDlHistoryDate(it.ts); }catch(e){ return ''; } })() + (dhAllowed(it) ? ' · ⬇️ refaisable' : (n >= 2 && !isOwnerNow() ? ' · limite atteinte' : ''));
+  });
+  var chips = [];
+  page.forEach(function(it, k){ if(dhAllowed(it)) chips.push({ l:'⬇️ ' + (DH_OFF + k + 1) + ' · ' + shortTxt(it.label, 22), a:'dl-again:' + (DH_OFF + k) }); });
+  if(DH_OFF + DH_PER < DH_LIST.length) chips.push({ l:'Plus anciens →', a:'dl-more' });
+  else if(DH_OFF > 0) chips.push({ l:'← Plus récents', a:'dl-first' });
+  var counts = {}; DH_ALL.forEach(function(it){ counts[it.kind] = (counts[it.kind] || 0) + 1; });
+  if(DH_KIND) chips.push({ l:'Tout voir', a:'dl-f:' });
+  else Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, 3).forEach(function(k){ chips.push({ l:dhType(k).icon + ' ' + dhType(k).label + ' (' + counts[k] + ')', a:'dl-f:' + k }); });
+  chips.push({ l:'🗑 Vider l’historique', a:'dl-del' });
+  say('Ton historique des téléchargements' + (DH_KIND ? ' (' + dhType(DH_KIND).label + ')' : '') + ' — ' + (DH_OFF + 1) + ' à ' + (DH_OFF + page.length) + ' sur **' + DH_LIST.length + '** :\n' + lines.join('\n') + '\n\nLes fiches sont dans « Historique des fiches ». Chaque document se télécharge à nouveau ' + (isOwnerNow() ? 'sans limite (compte propriétaire).' : FPB_DL_MAX + ' fois au maximum.') + '\n[[go:dlhistory]]', { chips:chips });
+}
+async function dhAgain(i){
+  var it = DH_LIST[i], act = it && (function(){ try{ return fpbDlHistoryAgainAction(it); }catch(e){ return null; } })();
+  var back = [ { l:'🕘 Historique', a:'dlh' } ];
+  if(!act){ say('Ce document ne peut pas être retéléchargé tel quel : refais-le depuis sa fonction.', { chips:back }); return; }
+  if(!isOwnerNow() && fpbDlCountOf(it) >= FPB_DL_MAX){ say('Ce document a déjà été téléchargé **' + FPB_DL_MAX + ' fois** : c’est le maximum pour les autres fichiers.', { chips:back }); return; }
+  busy(true);
+  var cf = await captureFull(function(){ return act(); }), got = cf.got;
+  busy(false);
+  if(got){
+    try{ fpbLogDownload(it.kind, it.label, it.ref, it.classe || ''); }catch(e){}   // le mode « capture » n'enregistre pas : on le fait ici (le compteur de 2 téléchargements reste exact)
+    var id = 'p' + Date.now(); PDFS[id] = got;
+    say('Voilà' + hi() + ', ton document est prêt : **' + got.filename + '**. Appuie sur le bouton pour le télécharger.', { pdfId:id, chips:back });
+  } else say(cf.alerts.length ? '⚠️ ' + cf.alerts.join(' ') : 'Je n’ai pas réussi à récupérer ce document. Réessaie dans un instant.', { chips:[ { l:'Réessayer', a:'dl-again:' + i } ].concat(back) });
+}
+async function dhDelete(){
+  busy(true);
+  try{ await fetch(PAYMENT_API_BASE + '/api/delete-download-history', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(Object.assign({}, dlIdentity(), { all:true })) }); }catch(e){}
+  try{ localStorage.removeItem(FPB_DL_LOG_KEY); }catch(e){}
+  try{ fpbDlHistory = []; }catch(e){}
+  DH_ALL = []; DH_LIST = []; busy(false);
+  say('C’est fait : l’historique des téléchargements est **vidé**. Tes achats et tes fiches ne sont pas touchés.');
+}
+
+/* --- Historique des fiches --- */
+var HF = [], HF_OFF = 0, HF_PER = 6;
+function ficheStamp(f){ try{ return fpbFicheStamp(f); }catch(e){ return Number(f && (f.updatedAt || f.exportedAt)) || 0; } }
+function ficheInfo(f){ var h = f.header || {}; return { titre: clean(h.titre) || 'Sans titre', matiere: clean(h.matiere), classe: clean(h.cours) }; }
+var HF_STOP = ' le la les un une des de du mes mon ma ses fiche fiches historique voir afficher montre montrer retrouver retrouve rouvrir ouvrir ouvre modifier modifie revoir reprendre derniere dernieres deja cree crees creee faites faite fait redigee redigees enregistree enregistrees que ai jai j je veux peux pouvoir et en ';
+function histTerms(q){ return norm(q).split(' ').filter(function(w){ return w.length > 1 && HF_STOP.indexOf(' ' + w + ' ') < 0; }); }
+function histBuild(q){
+  var list = [];
+  try{ list = (typeof fiches !== 'undefined' && fiches) ? fiches.slice() : []; }catch(e){}
+  list.sort(function(a, b){ return ficheStamp(b) - ficheStamp(a); });
+  var terms = histTerms(q), total = list.length;
+  if(terms.length) list = list.filter(function(f){ var i = ficheInfo(f), t = ' ' + norm(i.titre + ' ' + i.matiere + ' ' + i.classe) + ' '; return terms.every(function(w){ return t.indexOf(w) >= 0; }); });
+  return { list:list, total:total, terms:terms };
+}
+function histShow(){
+  var page = HF.slice(HF_OFF, HF_OFF + HF_PER);
+  var lines = page.map(function(f, k){
+    var i = ficheInfo(f), d = ficheStamp(f) > 1 ? dateFr(ficheStamp(f)) : '';
+    return (HF_OFF + k + 1) + '. **' + i.titre + '**\n   ' + [i.matiere, i.classe, d].filter(Boolean).join(' · ') + (f.locked ? ' · 🔒 PDF généré' : ' · ✏️ modifiable');
+  });
+  var chips = page.map(function(f, k){ return { l: (HF_OFF + k + 1) + ' · ' + shortTxt(ficheInfo(f).titre, 24), a:'hf:' + (HF_OFF + k) }; });
+  if(HF_OFF + HF_PER < HF.length) chips.push({ l:'Fiches plus anciennes', a:'hf-more' });
+  if(HF_OFF > 0) chips.push({ l:'Les plus récentes', a:'hf-first' });
+  say('Voici tes fiches, des plus récentes aux plus anciennes (' + (HF_OFF + 1) + ' à ' + (HF_OFF + page.length) + ' sur **' + HF.length + '**) :\n' + lines.join('\n') + '\n\nTouche une fiche pour l’ouvrir ou récupérer son PDF.\n[[go:history]]', { chips:chips });
+}
+function showHistory(q){
+  var r = histBuild(q);
+  if(!r.total){ say('Tu n’as **aucune fiche** enregistrée pour le moment. Dis « Je veux créer une fiche » et je la rédige avec toi.', { chips:[ { l:'✍️ Rédiger une fiche', a:'ask:Je veux créer une fiche' } ] }); return; }
+  if(!r.list.length){ say('Je ne trouve aucune fiche qui correspond à « ' + clean(r.terms.join(' ')) + ' ». Tu as **' + r.total + '** fiche' + (r.total > 1 ? 's' : '') + ' en tout.\n[[go:history]]', { chips:[ { l:'Voir mes dernières fiches', a:'hf-all' } ] }); return; }
+  HF = r.list; HF_OFF = 0; histShow();
+}
+function histPick(i){
+  var f = HF[i]; if(!f){ say('Je ne retrouve plus cette fiche. Redemande-moi l’historique des fiches.', { chips:[ { l:'🗂️ Historique des fiches', a:'hf-all' } ] }); return; }
+  var n = ficheInfo(f);
+  say('Fiche **« ' + n.titre + ' »**' + (n.matiere ? ' (' + n.matiere + (n.classe ? ', ' + n.classe : '') + ')' : '') + (f.locked ? ' : le PDF a déjà été généré, elle se consulte sans modification.' : '') + '\nQue veux-tu faire ?',
+    { chips:[ { l: f.locked ? '👁️ La consulter' : '✏️ L’ouvrir et la modifier', a:'hf-open:' + i }, { l:'📄 Son PDF', a:'hf-pdf:' + i }, { l:'← Retour à la liste', a:'hf-back' } ] });
+}
+function histOpen(i){
+  var f = HF[i]; if(!f){ say('Je ne retrouve plus cette fiche.'); return; }
+  var id = f.id;
+  try{ fpbHelpClose(true); fpbLayerDone('help', function(){ openFiche(id); }); }
+  catch(e){ try{ openFiche(id); }catch(_){} }
+}
+async function histPdf(i){
+  var f = HF[i]; if(!f){ say('Je ne retrouve plus cette fiche.'); return; }
+  if(typeof html2pdf === 'undefined' || typeof PDFLib === 'undefined'){ say('La bibliothèque PDF n’est pas chargée (pas de connexion ?). Ouvre la fiche pour la télécharger.', { chips:[ { l:'Ouvrir la fiche', a:'hf-open:' + i } ] }); return; }
+  busy(true);
+  var blob = null;
+  try{ blob = await buildFichesMergedPdf([f.id]); }catch(e){ console.error(e); }
+  busy(false);
+  if(!blob){ say('Je n’ai pas réussi à créer le PDF de cette fiche. Ouvre-la pour le télécharger.', { chips:[ { l:'Ouvrir la fiche', a:'hf-open:' + i }, { l:'Réessayer', a:'hf-pdf:' + i } ] }); return; }
+  var n = ficheInfo(f), id = 'p' + Date.now();
+  PDFS[id] = { blob:blob, filename: ('Fiche_' + (n.classe ? n.classe + '_' : '') + n.titre).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 80) + '.pdf' };
+  say('Voilà' + hi() + ', le PDF de ta fiche **« ' + n.titre + ' »** est prêt. Appuie sur le bouton pour le télécharger. Aucun accès n’est décompté.', { pdfId:id, chips:[ { l:'← Retour à la liste', a:'hf-back' } ] });
+}
+
 window.MKT = {
+  remind: remind,
+  remindDue: remindDue,
   payBoot: function(retId){ setTimeout(function(){ cpResume(retId); }, 1200); },
   /* Renvoie true quand Mr KINVOS a traité le message lui-même (sinon, la question part au serveur d'aide). */
   tryHandle: async function(rawQ){
     var raw = String(rawQ == null ? '' : rawQ), q = clean(raw);
     var rawStep = !!(T && T.phase === 'ask' && curStep().raw);   // message ou adresse : texte libre, jamais pris pour une autre demande
     if(isForgot(q) && !rawStep && !isListStep() && !isTextStep()){ user(q); startForgot(q); return true; }
+    /* Propriétaire : autre nom sur les documents (« Je veux le calcul mental CE2 au nom de Mme Dossou », « Mets le nom Mme Dossou », bouton « Autre nom »). */
+    if(NAME_ASK){
+      user(q);
+      if(CANCEL_RE.test(q) && q.length < 30){ runAction('name-cancel'); return true; }
+      if(NAME_RESET_RE.test(q) || /^(mon nom|moi|habituel|normal)$/i.test(q)){ runAction('name-reset'); return true; }
+      if(NAME_NONE_RE.test(q) || /^(aucun|sans|rien)$/i.test(q)){ runAction('name-none'); return true; }
+      if(q.length < 2){ say('Écris le nom à mettre sur le document (au moins 2 lettres).'); return true; }
+      OWNER_NAME = q.slice(0, 60); OWNER_NONAME = false; NAME_ASK = false;
+      say('D’accord' + hi() + ', j’écris **' + OWNER_NAME + '** sur tes documents jusqu’à ce que tu me dises « reprends mon nom ».');
+      if(T && T.phase === 'recap') recap();
+      return true;
+    }
+    if(isOwnerNow() && !rawStep && !isListStep() && !isTextStep() && !(T && T.phase === 'ask')){
+      var on = ownerNameFrom(raw);
+      if(on){
+        if(on.reset){ OWNER_NAME = null; OWNER_NONAME = false; } else if(on.noname){ OWNER_NONAME = true; OWNER_NAME = null; } else { OWNER_NAME = on.name; OWNER_NONAME = false; }
+        raw = on.rest; q = clean(raw);
+        if(q.length < 4){
+          user(clean(rawQ));
+          say(on.reset ? 'D’accord, j’écris de nouveau **ton nom habituel** sur tes documents.' : on.noname ? 'D’accord, **aucun nom** ne sera écrit sur tes documents (ni « Par : », ni filigrane) jusqu’à ce que tu me dises « reprends mon nom ».' : 'D’accord' + hi() + ', j’écris **' + OWNER_NAME + '** sur tes documents jusqu’à ce que tu me dises « reprends mon nom ».');
+          if(T && T.phase === 'recap') recap();
+          return true;
+        }
+      }
+    }
     if(T && T.phase !== 'ask' && T.phase !== 'work'){
       /* Récapitulatif ou paiement en attente : une nouvelle demande remplace la tâche ; une question va au serveur ; sinon on rappelle les boutons. */
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
-      if(detectFeature(q) || ACCESS_RE.test(q) || trackIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))) T = null;
+      if(detectFeature(q) || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
       else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion' || T.feat === 'ambassadeur' || T.feat === 'ambSuivi' || T.feat === 'papSuivi'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
@@ -2758,7 +3202,7 @@ window.MKT = {
        (sauf quand on attend une liste, un texte ou un titre de leçon). */
     if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre' && !curStep().free){
       var nf = detectFeature(q);
-      if(nf || ACCESS_RE.test(q) || trackIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))){ T = null; syncInput(); }
+      if(nf || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))){ T = null; syncInput(); }
       else {
         var cs = curStep(), words = q.split(' ').length;
         if(words >= 4 && !/\d/.test(q) && (cs.parse || cs.resolve) && !(cs.parse ? cs.parse(q) : cs.resolve(q))) return false;   // phrase libre : on discute
@@ -2779,6 +3223,9 @@ window.MKT = {
     /* Suivi d'une demande d'Ambassadeur ou d'une commande papier : peut se dire sous forme de question (« Où en est ma commande ? »). */
     var ti = trackIntent(q);
     if(ti){ user(q); if(ti === 'amb') startAmbTrack(q); else startPaperTrack(q); return true; }
+    /* Abonnement (date de fin), achats, historique des fiches : réponses directes, y compris sous forme de question. */
+    var ii = T ? null : infoIntent(q);
+    if(ii){ user(q); if(ii === 'expiry') showExpiry(); else if(ii === 'purchases') await showPurchases(); else if(ii === 'dlh') await showDlHistory(''); else showHistory(q); return true; }
     var arr = looksLikeList(raw);
     if(arr){
       PL = arr.map(function(e){ return { n: clean(e.n), f: !!e.f }; });
