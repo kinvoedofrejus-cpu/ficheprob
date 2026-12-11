@@ -1,3 +1,21 @@
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : FICHE EN MODE MANUEL
+  « Je veux creer une fiche en mode manuel », « Fais une fiche manuelle de grammaire CM1 » ou bouton « 📝 Fiche en mode manuel » du menu.
+  Mr KINVOS demande classe / matiere (ou domaine + composante en Maternelle) / titre, puis cree une fiche VIERGE (en-tete rempli : classe, titre, nom du compte),
+  sans redaction automatique (meme creation que « Nouvelle fiche » en Mode Manuel), l'enregistre dans l'historique et propose « La remplir maintenant »
+  (ouvre l'editeur de la fiche). Decompte : 1 acces « Fiches » par fiche, PAS d'acces « Mode Assisté ». Jusqu'a 5 titres a la fois.
+  Les etapes « forme de la fiche » et « texte du chant/poesie/conte » ne sont pas posees en mode manuel.
+  Fichiers : mr-kinvos-taches.js, index.html (menu), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt (service-worker.js : cache v210 deja pris par la mise a jour profil).
+
+MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : MODIFIER SON PROFIL (sauf le nom)
+  « Je veux modifier mon profil », « Change mon ecole », « Mets a jour ma classe », « Modifie mon e-mail » ou bouton « ✏️ Modifier mon profil » du menu.
+  Mr KINVOS demande le champ (ecole, circonscription, classe tenue, nom du Directeur, fonction, ville, presentation, e-mail, WhatsApp), puis la valeur
+  (« Effacer ce champ » vide le champ), affiche le recapitulatif et enregistre avec /api/profile-update (meme serveur que « Mes informations »).
+  Le NOM et le prenom restent non modifiables dans le chat (message d'explication + contact WhatsApp de l'equipe) ; le serveur les refuse aussi.
+  Apres l'enregistrement, la copie locale du profil est mise a jour : ecole, circonscription, classe et Directeur s'ecrivent sur les PDF.
+  Photos du profil : pas dans cette version (bouton « Mes informations »).
+  Fichiers : mr-kinvos-taches.js, index.html (menu), service-worker.js (cache v210), functions/api/_support-kb.js, LISEZMOI-MISE-A-JOUR.txt.
+  Base de donnees : rien a lancer.
+
 MISE A JOUR FICHEPROBOT (11/12/2026) - Mr KINVOS : Mes achats corrige, « sans nom » proprietaire, Historique des telechargements
   1) MES ACHATS corrige : (a) un achat « Tous les niveaux » ouvre maintenant le choix du niveau (avant : bouton qui changeait l'ecran de l'appli) ;
      (b) les messages d'erreur de l'application (fichier absent, Word indisponible, forfait...) s'affichent dans le chat avec « Reessayer » au lieu d'une

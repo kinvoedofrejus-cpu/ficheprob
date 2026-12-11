@@ -103,7 +103,7 @@ var FEATS = [
   { key:'pretes',        label:'Fiches prêtes',                 go:'ready',      auto:true, owner:true, not:/pay|ach[eè]t|regroup|prix|combien|tarif|abonn/i, re:/fiches?\s+pr[êe]tes?/i },
   { key:'listeAlpha',     label:'Liste de la classe',            go:'liste',      auto:true, re:/liste\s+(alphab[ée]tique|de\s+(la\s+)?classe|des\s+[ée]l[èe]ves)|liste\s+de\s+classe/i },
   { key:'integration',    label:'Fiche d’intégration',           go:'integration',auto:true, re:/int[ée]gration/i },
-  { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(maternelle|grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|conte|dessin|eps|est|histoire|g[ée]ographie|morale|civisme))|fiche\b[^.!?]{0,40}\bmaternelle|fiche\s+(du\s+)?domaine\s*[1-5])/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
+  { key:'fiches',         label:'Création de fiches',            go:'new',        auto:true, re:/((nouvelle|une)\s+fiche\b|fiche\s+(p[ée]dagogique|de\s+pr[ée]paration|de\s+(maternelle|grammaire|conjugaison|orthographe|lecture|maths?|math[ée]matiques?|vocabulaire|communication|po[ée]sie|chant|conte|dessin|eps|est|histoire|g[ée]ographie|morale|civisme))|fiche\b[^.!?]{0,40}\bmaternelle|fiche\s+(du\s+)?domaine\s*[1-5]|fiche\b[^.!?]{0,30}\bmanuel(?:le)?\b|mode\s+manuel)/i, not:/int[ée]gration|pr[êe]te|liste|d.?[ée]preuve/i },
   { key:'assiste',        label:'Mode Assisté',                  go:'new',        re:/mode\s+assist[ée]/i },
   { key:'planification',  label:'Planification mensuelle',       go:'planif',     auto:true, re:/planification/i },
   { key:'pointExecution', label:'Point d’exécution du programme', go:'execution',  auto:true, re:/point\s+d.?ex[ée]cution|ex[ée]cution\s+du\s+programme/i },
@@ -114,6 +114,8 @@ var FEATS = [
   { key:'ressourcesDl',   label:'Téléchargement des ressources', go:'resources',  auto:true, re:/ressources?|exercices?\s+structuraux|calcul\s+mental|concr[ée]tisation|emploi\s+du\s+temps|fournitures?\s+scolaires?|sch[ée]ma\s*\/?\s*support/i, not:/[ée]preuve/i },
   { key:'epreuve',        label:'Épreuves',                      go:'epreuves',   auto:true, re:/[ée]preuves?/i },
 ];
+/* Fiche en MODE MANUEL (11/12/2026) : fiche vierge dont l'en-tête est rempli ; l'enseignant écrit lui-même le contenu dans l'éditeur. */
+function isManuelReq(q){ q = String(q || ''); return /\bmanuel(?:le)?s?\b/i.test(q) && !/assist/i.test(q); }
 var LABELS = {}; FEATS.forEach(function(f){ LABELS[f.key] = f.label; });
 
 var ACTION_RE = /(connect|connex|loguer|login|pa[yi]e|ach[eè]t|abonn|renouvel|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte|fais|fait|faire|pr[ée]par|g[ée]n[èe]r|cr[ée]e|cr[ée]er|donne|envoie|t[ée]l[ée]charg|je\s+veux|je\s+voudrais|j.aimerais|aide[- ]moi|besoin|il\s+me\s+faut|peux[- ]tu|pouvez|ouvre|imprim|monte|r[ée]dige)/i;
@@ -433,10 +435,10 @@ AUTO.fiches = {
     { k:'theme',   q:'Quel est le **thème** ? (exemple : Mon cadre scolaire) Tu peux passer.', optional:true, skip: notMat },
     { k:'duree',   q:'Quelle est la **durée** de la séance ?', quick:['20 min','25 min','30 min'], optional:true, skip: notMat },
     /* Chant, poésie, conte : le texte vient de l'enseignant, jamais de l'IA. */
-    { k:'texte', q:'', skip: function(){ return !(T && T.data && TEXTE_MAT[T.data.matiere]); } },
+    { k:'texte', q:'', skip: function(){ return !(T && T.data && TEXTE_MAT[T.data.matiere]) || !!(T && T.data && T.data.mode === 'manual'); } },
     /* Forme de la fiche (comme l'écran « Quelle forme de fiche ? ») : Maternelle et CE1 à CM2 — le format manuscrit n'existe pas pour CI et CP. */
     { k:'sortie',  q:'Tu veux ta fiche en **Dactylographie** (fiche tapée, prête à imprimer) ou **Manuscrite** (fiche à écrire à la main, sur papier à carreaux) ?',
-      choices: ['Dactylographie','Manuscrite'], skip: function(){ var c = T && T.data && T.data.classe; return isCicp(c); } }
+      choices: ['Dactylographie','Manuscrite'], skip: function(){ var c = T && T.data && T.data.classe; return isCicp(c) || !!(T && T.data && T.data.mode === 'manual'); } }
     /* Le nom (« Par : » + filigrane) est celui du compte : il n'est plus demandé. */
   ]
 };
@@ -461,7 +463,7 @@ function ownerNameFrom(raw){
   var nm = clean(m[1]).replace(/^[:\-–\s]+/, ''); if(nm.length < 2) return null;
   return { name: nm.slice(0, 60), rest: t.slice(0, m.index).replace(/\s+/g, ' ').trim() };
 }
-var NO_NAME_FEATS = ['paiement','regroup','papier','impression','suggestion','ambassadeur','ambSuivi','papSuivi','connexion'];
+var NO_NAME_FEATS = ['paiement','regroup','papier','impression','suggestion','profil','ambassadeur','ambSuivi','papSuivi','connexion'];
 function accountName(){
   if(isOwnerNow()){ if(OWNER_NONAME) return ''; if(OWNER_NAME !== null) return OWNER_NAME; }
   try{ var se = getSession(); var nm = se ? clean((se.prenom || '') + ' ' + (se.nom || '')) : ''; if(nm.length >= 2) return nm; }catch(e){}
@@ -583,6 +585,11 @@ function counts(){
 }
 function recap(){
   if(AUTO[T.feat] && AUTO[T.feat].recap){ AUTO[T.feat].recap(); return; }
+  if(T.feat === 'fiches' && T.data.mode === 'manual'){
+    say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + (T.data.titres ? '\n• Titres (' + T.data.titres.length + ' fiches) :\n' + T.data.titres.map(function(x, i){ return '   ' + (i + 1) + '. **' + x + '**'; }).join('\n') : '\n• Titre : **' + T.data.titre + '**') + (isMat(T.data.classe) ? matRecapEnd() : '') + '\n• Nom sur la fiche : **' + nameLabel() + '**\n\nSi tout est bon, je crée ta fiche **vierge** en **Mode Manuel** (en-tête rempli, contenu à écrire par toi) : **' + (T.data.titres ? T.data.titres.length + ' accès « Fiches » seront décomptés (un par fiche)' : '1 accès « Fiches » sera décompté') + '**, sans accès « Mode Assisté ».',
+      { chips:[ { l:'Créer ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+    return;
+  }
   if(T.feat === 'fiches'){
     say('Voici ce que j’ai reçu :\n• Classe : **' + T.data.classe + '**\n• ' + (isMat(T.data.classe) ? 'Domaine' : 'Matière') + ' : **' + subjectLabel(T.data.matiere) + '**' + (isMat(T.data.classe) ? matRecap() : '') + (T.data.titres ? '\n• Titres (' + T.data.titres.length + ' fiches) :\n' + T.data.titres.map(function(x, i){ return '   ' + (i + 1) + '. **' + x + '**'; }).join('\n') : '\n• Titre : **' + T.data.titre + '**') + (isMat(T.data.classe) ? matRecapEnd() : '') + (TEXTE_MAT[T.data.matiere] && T.data.texte ? '\n• Texte : **reçu** (' + T.data.texte.split('\n').length + ' ligne(s))' : '') + '\n• Nom sur la fiche : **' + nameLabel() + '**' + (isCicp(T.data.classe) ? '' : '\n• Forme : **' + (T.data.sortie || 'Dactylographie') + '**') + '\n\nSi tout est bon, je rédige ta fiche en **Mode Assisté** (cela peut prendre un moment) : **' + (T.data.titres ? T.data.titres.length + ' accès « Fiches » et ' + T.data.titres.length + ' accès « Mode Assisté » seront décomptés (un par fiche)' : '1 accès « Fiches » et 1 accès « Mode Assisté » seront décomptés') + '**.',
       { chips:[ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
@@ -1467,6 +1474,7 @@ AUTO.integration = {
 
 /* Génération : accès (et paiement éventuel du cahier) vérifiés AVANT de décompter. */
 async function generateFiche(){
+  if(T && T.data && T.data.mode === 'manual') return generateFicheManuelle();
   var d = T.data, key = d.matiere, classe = d.classe, label = subjectLabel(key);
   var titres = (d.titres && d.titres.length > 1) ? d.titres.slice(0, MAX_FICHES) : [d.titre];
   var multi = titres.length > 1;
@@ -1615,6 +1623,81 @@ async function generateFiche(){
       ? 'Voilà' + hi() + ', tes **' + nbDone + ' fiches** de **' + subjShort + '** (' + classe + ') sont prêtes, dans un seul PDF :\n' + titresTxt + '\nAppuie sur le bouton pour télécharger le PDF. Elles sont aussi dans ton **historique des fiches** : tu peux les y ouvrir pour les modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés (un par fiche).'
       : 'Voilà' + hi() + ', ta fiche de **' + subjShort + '** (' + classe + ') « ' + doneList[0].titre + ' » est prête. Appuie sur le bouton pour télécharger le PDF. Elle est aussi dans ton **historique des fiches** : tu peux l’y ouvrir pour la modifier (n° de fiche, matériel, etc.). Les accès « Fiches » et « Mode Assisté » ont été décomptés.')
     + left + warn + stopTxt + '\n[[go:history]]\n[[go:access]]', { pdfId: id, chips:[ again ] });
+}
+/* Fiche en MODE MANUEL : même création que l'écran « Nouvelle fiche » en Mode Manuel (fiche vierge, en-tête rempli, aucune rédaction automatique).
+   1 accès « Fiches » par fiche (pas d'accès « Mode Assisté »). La fiche est enregistrée dans l'historique et s'ouvre dans l'éditeur. */
+async function generateFicheManuelle(){
+  var d = T.data, key = d.matiere, classe = d.classe, label = subjectLabel(key);
+  var titres = (d.titres && d.titres.length > 1) ? d.titres.slice(0, MAX_FICHES) : [d.titre];
+  var multi = titres.length > 1;
+  var subjShort = isMat(classe) ? (matCompOf() || shortSubject(label)) : shortSubject(label);
+  var retry = { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] };
+  if(typeof blankFiche !== 'function' || typeof fpbTierFicheGate !== 'function' || !ficheSubjects(classe).some(function(m){ return m.key === key; })){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.', retry); return; }
+  try{ if(typeof canCreateFiche === 'function' && !canCreateFiche()){ say('Tu n’as plus de fiches disponibles pour le moment. Aucun accès n’a été décompté.\n[[go:access]]' + (tiersEnabled ? '\n[[go:subscribe]]' : '')); T = null; syncInput(); return; } }catch(e){}
+  if(!T.done) T.done = [];   // fiches déjà créées (un « Réessayer » reprend où on s'est arrêté, sans redécompter)
+  /* Plusieurs fiches : pas plus que les accès « Fiches » restants. */
+  if(multi && !T.done.length){
+    try{
+      var se0 = getSession();
+      if(se0 && !(se0.unlimited && !se0.ambassador)){
+        var lm = statusOf('fiches').left;
+        if(isFinite(lm) && lm >= 1 && lm < titres.length){ titres = titres.slice(0, lm); say('Il ne te reste que **' + lm + ' accès** : je crée seulement les **' + lm + ' premières fiches**.'); multi = titres.length > 1; }
+      }
+    }catch(e){}
+  }
+  T.phase = 'work'; busy(true);
+  var stopMsg = '';
+  for(var n = T.done.length; n < titres.length; n++){
+    var titre = titres[n];
+    var okGate = true;
+    try{ okGate = await fpbTierFicheGate('manual', false, true); }catch(e){ console.error(e); }
+    if(!okGate){
+      busy(false);
+      var gi = (typeof fpbLastGateInfo !== 'undefined') ? fpbLastGateInfo : null;
+      if(!gi || !gi.feature){
+        if(!T.done.length){ T.phase = 'recap'; say('Une autre création de fiche est déjà en cours. Réessaie dans un instant.', retry); return; }
+        stopMsg = 'Je me suis arrêté après ' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + ' : une autre création de fiche était en cours.'; break;
+      }
+      var ri = gi.info || {}, ac = { state: (ri.reason === 'not_in_tier' || ri.limit === 0) ? 'none' : 'out', lim: ri.limit || 0, perDay: (typeof tierFeatureMeta === 'function' && tierFeatureMeta(gi.feature).unit === 'jour') };
+      var nt = notifyText(FEATS.filter(function(f){ return f.key === gi.feature; })[0] || featByKey('fiches'), ac);
+      if(!T.done.length){ T = null; syncInput(); say(nt); return; }
+      stopMsg = 'Je me suis arrêté après **' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + '** (accès épuisés).\n' + nt.replace(/^Je ne peux pas faire cette tâche : /, ''); break;
+    }
+    busy(true);
+    var f = null;
+    try{
+      f = blankFiche(key, classe);
+      if(!isMat(classe)) f.header.cours = classe;
+      if(f.format === 'freeTable' && !('titre' in f.header)) f.header.theme = titre; else f.header.titre = titre;
+      f.mode = 'manual'; f.sortie = 'dactylo';
+      if(isCicp(classe)){ try{ if(typeof cicpPrepare === 'function') cicpPrepare(f); }catch(e){} }
+      else if(isMat(classe)) matPrepare(f, d);
+      try{ if(key === 'conjugaison' && window.applyConjugaisonOrale) window.applyConjugaisonOrale(f); }catch(e){}   // démarche fixe de la « Conjugaison orale », comme à l'écran
+      if(String(f.header.enseignant || '').trim().length < 2){ var nm0 = accountName(); if(nm0) f.header.enseignant = nm0; }   // nom du compte (« Par : » + filigrane)
+      try{ if(typeof fixTitrePlaceholder === 'function') fixTitrePlaceholder(f); }catch(e){}
+      f.updatedAt = Date.now();
+      if(fiches.some(function(z){ return z.id === f.id; })) f.id += '_' + (n + 1);   // plusieurs fiches dans la même milliseconde : identifiants toujours distincts
+      fiches.push(f); saveFiches(fiches);
+      try{ await recordFicheCreated(); }catch(e){}
+    }catch(e){
+      console.error(e); busy(false); T.phase = 'recap';
+      say(T.done.length ? 'J’ai créé **' + T.done.length + ' fiche' + (T.done.length > 1 ? 's' : '') + ' sur ' + titres.length + '** et je n’ai pas réussi la suivante (« ' + titre + ' »). Touche **Réessayer** : je reprends à cette fiche, sans redécompter les précédentes.' : 'Je n’ai pas réussi à créer la fiche. Ton accès a peut-être déjà été décompté : réessaie, ou crée-la depuis l’écran « Nouvelle fiche ».', retry);
+      return;
+    }
+    T.done.push({ id: f.id, titre: titre });
+  }
+  var done = T.done.slice(), left = '';
+  busy(false);
+  try{ await tierRefreshStatus(); }catch(e){}
+  try{ var se = getSession(); if(se && !(se.unlimited && !se.ambassador)){ var x = statusOf('fiches'); left = x.lim < 0 ? ' Tes accès aux fiches sont illimités.' : ' Il te reste **' + x.left + ' accès** aux fiches.'; } }catch(e){}
+  T = null; syncInput();
+  var chips = done.slice(0, 5).map(function(x){ return { l: done.length > 1 ? '✏️ ' + clean(x.titre).slice(0, 26) : '✏️ La remplir maintenant', a:'fm-open:' + x.id }; });
+  chips.push({ l:'Faire une autre fiche manuelle', a:'again-fiche-m' });
+  var stopTxt = stopMsg ? '\n\n' + stopMsg : '';
+  say((done.length > 1
+      ? 'Voilà' + hi() + ', tes **' + done.length + ' fiches vierges** de **' + subjShort + '** (' + classe + ') sont créées en **Mode Manuel** :\n' + done.map(function(x, i){ return (i + 1) + '. ' + x.titre; }).join('\n') + '\nL’en-tête est rempli ; touche une fiche pour l’ouvrir et écrire son contenu.'
+      : 'Voilà' + hi() + ', ta fiche **vierge** de **' + subjShort + '** (' + classe + ') « ' + done[0].titre + ' » est créée en **Mode Manuel**. L’en-tête est rempli (classe, titre, nom) ; touche le bouton pour l’ouvrir et écrire le contenu, puis télécharger ton PDF.')
+    + ' Elle est dans ton **historique des fiches**. Un accès « Fiches » a été décompté par fiche (aucun accès « Mode Assisté »).' + left + stopTxt + '\n[[go:history]]', { chips: chips });
 }
 /* Propriétaire « sans nom » : pendant la création du document, l'application n'écrit aucun nom (même mécanisme que le choix « Télécharger sans nom » de l'écran). */
 async function generate(){
@@ -2136,6 +2219,110 @@ AUTO.suggestion = {
       busy(false); if(T !== task) return; T = null; syncInput();
       say('Ton message est envoyé à l’équipe ✅ Merci' + hi() + ' !' + (j.numero ? ' Référence : **' + j.numero + '**.' : ''));
     }catch(e){ console.error(e); busy(false); if(T !== task) return; T.phase = 'recap'; say((e.message || 'L’envoi n’a pas abouti.') + ' Ton message est conservé.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] }); }
+  }
+};
+
+/* ---------------- Modifier son profil (sauf le nom), entièrement dans le chat (11/12/2026) ----------------
+   Même enregistrement que le bouton « Mes informations » : POST /api/profile-update (un seul champ à la fois).
+   Le nom et le prénom ne sont JAMAIS modifiables ici (ils figurent sur les fiches) : le serveur les refuse aussi. */
+var PROFIL_FIELDS = [
+  { key:'ecole',     label:'École',                    max:120, re:/\becole\b/,                            ask:'Quel est le nom de ton **école** ?' },
+  { key:'circ',      label:'Circonscription scolaire', max:80,  re:/circonscription|\bcirc\b/,             ask:'Quelle est ta **circonscription scolaire** ?' },
+  { key:'classe',    label:'Classe tenue',             max:20,  re:/\bclasse\b/,                           ask:'Quelle **classe** tiens-tu cette année ?' },
+  { key:'directeur', label:'Nom du Directeur',         max:80,  re:/directeur|directrice/,                 ask:'Quel est le **nom du Directeur** (ou de la Directrice) ?' },
+  { key:'fonction',  label:'Fonction',                 max:80,  re:/fonction|\bposte\b/,                   ask:'Quelle est ta **fonction** ? (exemple : Instituteur, Directeur)' },
+  { key:'ville',     label:'Ville',                    max:80,  re:/\bville\b|commune|localite/,           ask:'Dans quelle **ville** travailles-tu ?' },
+  { key:'bio',       label:'Présentation',             max:500, re:/presentation|\bbio\b|description/,     ask:'Écris ta **présentation** (500 caractères au maximum).' },
+  { key:'email',     label:'E-mail',                   max:120, re:/e.?mail|courriel|\bmail\b/,            ask:'Quelle est ton **adresse e-mail** ?' },
+  { key:'whatsapp',  label:'WhatsApp',                 max:30,  re:/whatsapp/,                             ask:'Quel est ton **numéro WhatsApp** ? (exemple : 0197001234 ou +33612345678)' }
+];
+var PROFIL_BY = {}; PROFIL_FIELDS.forEach(function(f){ PROFIL_BY[f.key] = f; });
+var PROFIL_CLASSES = ['Maternelle','CI','CP','CE1','CE2','CM1','CM2'];
+var PROFIL_RE = /(modifi|chang|mett|\bmets?\b|mise?\s+[àa]\s+jour|actualis|corrig|compl[ée]t|renseign|enregistr)[^.!?]{0,40}(\bprofil\b|[ée]cole|circonscription|\bma\s+classe\b|\bclasse\s+(?:tenue|que\s+je\s+tiens)|directeur|directrice|\bville\b|\bfonction\b|pr[ée]sentation|e-?mail|\bmail\b|whatsapp)/i;
+var PROFIL_NOT = /fiche|planif|statistique|liste|[ée]preuve|cahier|r[ée]sum|d[ée]marche|ressource|int[ée]gration|point\s+d.?ex[ée]cution/i;
+var PROFIL_NOM_RE = /(modifi|chang|corrig)[^.!?]{0,30}\b(mon\s+nom|mon\s+pr[ée]nom|mes\s+nom|nom\s+et\s+pr[ée]nom)/i;
+function profilIntent(q){ q = String(q || ''); return q.length < 160 && !QUESTION_RE.test(q) && PROFIL_RE.test(q) && !PROFIL_NOT.test(q); }
+function profilFieldOf(q){
+  var t = norm(q); if(!t) return null;
+  var ex = PROFIL_FIELDS.filter(function(f){ return f.key === t || norm(f.label) === t; })[0];
+  if(ex) return ex;
+  return PROFIL_FIELDS.filter(function(f){ return f.re.test(t); })[0] || null;
+}
+function profilErr(j){
+  var r = j && (j.reason || j.error);
+  if(r === 'invalid' || r === 'inactive') return 'Ta session n’est plus valide : déconnecte-toi puis reconnecte-toi.';
+  return (j && j.error) || 'La mise à jour n’a pas abouti.';
+}
+function startProfil(rawQ){
+  var se = null; try{ se = getSession(); }catch(e){}
+  if(!se || !se.phone || !se.code){ say('Pour modifier ton profil, il faut être connecté.\n[[go:login]]'); return; }
+  T = { feat:'profil', i:0, phase:'ask', data:{}, pre:{}, preList:null };
+  var f = profilFieldOf(rawQ); if(f){ T.data.pchamp = f.key; T.pre.pchamp = true; }
+  say('D’accord' + hi() + ', on met à jour ton profil ici même. Ton **nom** ne change pas : c’est celui de ton inscription.');
+  var st = AUTO.profil.steps; while(T.i < st.length && stepSkipped(st[T.i])) T.i++;
+  askStep();
+}
+AUTO.profil = {
+  gated:false, kind:'profil', label:'la mise à jour de ton profil', generic:true,
+  ready: function(){ return true; },
+  steps: [
+    { k:'pchamp', q:'Que veux-tu modifier dans ton profil ?', noMatch:'Je n’ai pas compris. Choisis ci-dessous (le nom ne peut pas être modifié ici).',
+      chipsFn: function(){ return PROFIL_FIELDS.map(function(x){ return { l:x.label, v:x.key }; }); },
+      resolve: function(q){ var x = profilFieldOf(q); return x ? x.key : null; } },
+    { k:'pval', free:true, raw:true,
+      qFn: function(){
+        var f = PROFIL_BY[T.data.pchamp] || {}, cur = '';
+        try{ if(typeof fpbPI === 'function' && ['ecole','circ','classe','directeur','fonction','ville'].indexOf(f.key) >= 0) cur = fpbPI(f.key); }catch(e){}
+        return (f.ask || 'Écris la nouvelle valeur.') + (cur ? '\nActuellement : **' + cur + '**.' : '');
+      },
+      chipsFn: function(){
+        var f = PROFIL_BY[T.data.pchamp] || {};
+        if(f.key === 'classe') return PROFIL_CLASSES.map(function(c){ return { l:c, v:c }; });
+        return [ { l:'Effacer ce champ', v:'effacer' } ];
+      },
+      err: function(){
+        var k = T.data.pchamp;
+        return k === 'classe' ? 'Choisis une classe : Maternelle, CI, CP, CE1, CE2, CM1 ou CM2.'
+          : k === 'email' ? 'Cette adresse e-mail n’est pas valide. Exemple : nom@exemple.com'
+          : k === 'whatsapp' ? 'Numéro WhatsApp invalide. Exemple : 0197001234 ou +33612345678'
+          : 'C’est trop court. Écris au moins 2 caractères, ou touche « Effacer ce champ ».';
+      },
+      parse: function(q){
+        var f = PROFIL_BY[T.data.pchamp]; if(!f) return null;
+        var t = f.key === 'bio' ? String(q || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim() : clean(q);
+        if(/^(effacer|effacer ce champ|vider|supprimer|retirer|aucun|aucune|vide)$/i.test(t)) return '-';
+        if(f.key === 'classe') return classOf(t.toUpperCase()) || null;
+        if(f.key === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t) ? t.slice(0, f.max) : null;
+        if(f.key === 'whatsapp') return (/^\+?[\d\s.\-()]{8,25}$/.test(t) && t.replace(/\D/g, '').length >= 8) ? t.slice(0, f.max) : null;
+        return t.length >= 2 ? t.slice(0, f.max) : null;
+      } }
+  ],
+  recap: function(){
+    var d = T.data, f = PROFIL_BY[d.pchamp] || { label:'Champ' };
+    say('Voici la modification :\n• ' + f.label + ' : **' + (d.pval === '-' ? '(vide)' : d.pval) + '**\n\nTon nom ne change pas. Si tout est bon, j’enregistre.',
+      { chips:[ { l:'✅ Enregistrer', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] });
+  },
+  run: async function(){
+    var task = T, d = T.data, s = null, f = PROFIL_BY[d.pchamp];
+    try{ s = getSession(); }catch(e){}
+    if(!s || !s.phone || !s.code){ T = null; syncInput(); say('Ta session a expiré. Reconnecte-toi pour modifier ton profil.\n[[go:login]]'); return; }
+    busy(true);
+    try{
+      var body = { phone: s.phone, code: s.code };
+      body[f.key] = d.pval === '-' ? '' : d.pval;
+      var res = await fetch(PAYMENT_API_BASE + '/api/profile-update', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+      var j = await res.json().catch(function(){ return {}; });
+      if(!res.ok || !j.ok) throw new Error(profilErr(j));
+      busy(false); if(T !== task) return; T = null; syncInput();
+      /* Même mise à jour locale que le bouton « Mes informations » : l'école, la circonscription, la classe et le Directeur s'écrivent ensuite sur les PDF. */
+      try{ if(typeof fpbProfInfoStore === 'function') fpbProfInfoStore(j.profile); }catch(e){}
+      try{ if(typeof fpbProf !== 'undefined') fpbProf = j.profile; }catch(e){}
+      say('Ton profil est à jour ✅ **' + f.label + '** : ' + (d.pval === '-' ? '(vide)' : '**' + d.pval + '**') + '.' + (['ecole','circ','classe','directeur'].indexOf(f.key) >= 0 ? ' Cette information s’écrira désormais toute seule sur tes documents.' : ''),
+        { chips:[ { l:'✏️ Modifier autre chose', a:'prof-again' } ] });
+    }catch(e){
+      console.error(e); busy(false); if(T !== task) return; T.phase = 'recap';
+      say((e.message || 'La mise à jour n’a pas abouti.') + ' Ta modification est conservée.', { chips:[ { l:'Réessayer', a:'go' }, { l:'Annuler', a:'cancel' } ] });
+    }
   }
 };
 
@@ -2700,7 +2887,7 @@ async function runFeature(f, preList, rawQ){
   busy(true);
   var a;
   try{ a = await accessOf(f.key); }catch(e){ a = { state:'ok', left:Infinity }; }
-  if(f.key === 'fiches' && (a.state === 'ok')){   // la rédaction en Mode Assisté demande aussi l'accès « Mode Assisté »
+  if(f.key === 'fiches' && (a.state === 'ok') && !isManuelReq(rawQ)){   // la rédaction en Mode Assisté demande aussi l'accès « Mode Assisté » (pas le Mode Manuel)
     var a2 = null; try{ a2 = await accessOf('assiste'); }catch(e){}
     if(a2 && (a2.state === 'none' || a2.state === 'out')){ busy(false); say(notifyText(featByKey('assiste'), a2)); return; }
   }
@@ -2723,8 +2910,10 @@ async function runFeature(f, preList, rawQ){
     if(f.key === 'fiches'){
       if(typeof SUBJECTS === 'undefined' || typeof ASSISTED_GENERATORS === 'undefined' || typeof blankFiche !== 'function'){ say('Cette tâche n’est pas encore chargée. Réessaie dans un instant.'); return; }
       T = { feat:'fiches', i:0, phase:'ask', data:{}, preList:null };
+      var manuel = isManuelReq(rawQ); if(manuel) T.data.mode = 'manual';
       prefillFiche(T, rawQ);
-      say('C’est d’accord, je rédige ta **fiche en Mode Assisté**. ' + leftText(a) + ' Je te demande quelques informations (classe, matière, titre), puis je te l’envoie en PDF. Elle sera aussi dans ton historique de fiches.');
+      if(manuel) say('C’est d’accord, on crée ta **fiche en Mode Manuel**. ' + leftText(a) + ' Je te demande la classe, la matière et le titre : je prépare la fiche **vierge** avec son en-tête rempli, puis je t’ouvre l’éditeur pour que tu écrives toi-même le contenu. Elle sera aussi dans ton historique de fiches.');
+      else say('C’est d’accord, je rédige ta **fiche en Mode Assisté**. ' + leftText(a) + ' Je te demande quelques informations (classe, matière, titre), puis je te l’envoie en PDF. Elle sera aussi dans ton historique de fiches.');
       if(T.i >= AUTO.fiches.steps.length){ T.phase = 'recap'; recap(); } else askStep();
       return;
     }
@@ -2740,6 +2929,9 @@ function featByKey(k){ return FEATS.filter(function(f){ return f.key === k; })[0
 function detectAndRun(q){ var f = detectFeature(q); if(f) runFeature(f, null, q); }
 function runAction(a){
   if(a === 'cancel'){ T = null; syncInput(); say('D’accord, j’arrête là. Dis-moi si tu as besoin d’autre chose.'); return; }
+  if(a === 'prof-again'){ startProfil(''); return; }
+  if(a === 'again-fiche-m'){ runFeature(featByKey('fiches'), null, 'fiche en mode manuel'); return; }
+  if(a.indexOf('fm-open:') === 0){ var fmid = a.slice(8); try{ fpbHelpClose(true); fpbLayerDone('help', function(){ openFiche(fmid); }); }catch(e){ try{ openFiche(fmid); }catch(_){} } return; }
   if(a === 'pl-liste'){ runFeature(featByKey('listeAlpha'), PL); return; }
   if(a === 'pl-ee'){ runFeature(featByKey('expression'), PL); return; }
   if(a === 'other-ee'){ runFeature(featByKey('expression'), PL); return; }
@@ -2803,7 +2995,7 @@ function runAction(a){
   }
   else if(a === 'edit'){ T.i = AUTO[T.feat].steps.length - 1; T.phase = 'ask'; say('D’accord, renvoie-moi la liste complète (un élève par ligne).', { chips:[{ l:'Annuler', a:'cancel' }], fileBtn:true }); }
   else if(a === 'chclasse'){ T.noProfClasse = true; T.fromProfile = false; delete T.data.classe; delete T.data.matiere; delete T.data.composante; if(T.pre) delete T.pre.classe; T.i = 0; T.phase = 'ask'; askStep(); }
-  else if(a === 'restart'){ T.i = 0; T.phase = 'ask'; T.data = {}; T.done = []; T.pre = {}; if(AUTO[T.feat] && AUTO[T.feat].init){ try{ AUTO[T.feat].init(T, ''); }catch(e){} } say('On reprend depuis le début.'); askStep(); }
+  else if(a === 'restart'){ T.i = 0; T.phase = 'ask'; T.data = (T.data && T.data.mode) ? { mode: T.data.mode } : {}; T.done = []; T.pre = {}; if(AUTO[T.feat] && AUTO[T.feat].init){ try{ AUTO[T.feat].init(T, ''); }catch(e){} } say('On reprend depuis le début.'); askStep(); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -3194,15 +3386,15 @@ window.MKT = {
     if(T && T.phase !== 'ask' && T.phase !== 'work'){
       /* Récapitulatif ou paiement en attente : une nouvelle demande remplace la tâche ; une question va au serveur ; sinon on rappelle les boutons. */
       if(CANCEL_RE.test(q) && q.length < 30){ user(q); runAction('cancel'); return true; }
-      if(detectFeature(q) || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))) T = null;
+      if(detectFeature(q) || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q)) || profilIntent(q)) T = null;
       else if(QUESTION_RE.test(q) || /\?\s*$/.test(q)) return false;
-      else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion' || T.feat === 'ambassadeur' || T.feat === 'ambSuivi' || T.feat === 'papSuivi'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
+      else { user(q); if(T.feat === 'paiement' || T.feat === 'regroup' || T.feat === 'papier' || T.feat === 'impression' || T.feat === 'suggestion' || T.feat === 'profil' || T.feat === 'ambassadeur' || T.feat === 'ambSuivi' || T.feat === 'papSuivi'){ recap(); return true; } say('Touche une des options ci-dessous, ou écris « annuler ».', { chips: AUTO[T.feat] && AUTO[T.feat].generic ? recapChips() : T.feat === 'fiches' ? [ { l:'Rédiger ma fiche', a:'go' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] : T.phase === 'pay' ? [ { l:'Payer 500 FCFA', a:'pay' }, { l:'Page vierge (gratuit)', a:'blank' }, { l:'Annuler', a:'cancel' } ] : [ { l:T.feat === 'expression' ? 'Créer mon cahier' : 'Créer mon PDF', a:'go' }, { l:'Corriger la liste', a:'edit' }, { l:'Recommencer', a:'restart' }, { l:'Annuler', a:'cancel' } ] }); return true; }
     }
     /* Liberté pendant une tâche : une nouvelle demande la remplace, sans devoir écrire « annuler »
        (sauf quand on attend une liste, un texte ou un titre de leçon). */
     if(T && T.phase === 'ask' && !isListStep() && !isTextStep() && curStep().k !== 'titre' && !curStep().free){
       var nf = detectFeature(q);
-      if(nf || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q))){ T = null; syncInput(); }
+      if(nf || ACCESS_RE.test(q) || trackIntent(q) || infoIntent(q) || (AMB_RE.test(q) && !QUESTION_RE.test(q)) || profilIntent(q)){ T = null; syncInput(); }
       else {
         var cs = curStep(), words = q.split(' ').length;
         if(words >= 4 && !/\d/.test(q) && (cs.parse || cs.resolve) && !(cs.parse ? cs.parse(q) : cs.resolve(q))) return false;   // phrase libre : on discute
@@ -3235,6 +3427,8 @@ window.MKT = {
       return true;
     }
     if(q.length < 160 && !QUESTION_RE.test(q)){
+      if(PROFIL_NOM_RE.test(q) && !isOwnerNow()){ user(q); say('Ton **nom** ne peut pas être modifié ici : c’est celui de ton inscription, il figure sur tes fiches. Pour le changer, contacte l’équipe FicheProBot sur WhatsApp.\n\nJe peux en revanche mettre à jour le reste de ton profil : école, circonscription, classe, Directeur, ville, fonction, présentation, e-mail et WhatsApp.', { chips:[ { l:'✏️ Modifier mon profil', a:'prof-again' } ] }); return true; }
+      if(profilIntent(q)){ user(q); startProfil(q); return true; }
       if(AMB_RE.test(q)){ user(q); startTask('ambassadeur', 'D’accord' + hi() + ', on prépare ta demande d’Ambassadeur ici même. Je te pose quelques questions, puis j’envoie ta demande à l’équipe.'); return true; }
       if(SUG_RE.test(q)){ user(q); startTask('suggestion', 'D’accord' + hi() + ', je transmets ton message à l’équipe.'); return true; }
       if(PRINT_RE.test(q) && !/t[ée]l[ée]charg/i.test(q)){ user(q); startPay('impression', q); return true; }
