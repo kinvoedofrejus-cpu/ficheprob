@@ -21574,5 +21574,21 @@ if(ADMIN_BRIDGE){
   };
 }
 </script>
+<script>
+/* Retour depuis la page « Cartes scolaires » : /?aller=… ouvre la rubrique demandée. */
+window.addEventListener('load', function(){
+  var c = new URLSearchParams(location.search).get('aller');
+  if(!c) return;
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+  var actions = {
+    menu:function(){ openHomeMenu(); }, annonces:function(){ showAnnouncements(); }, profil:function(){ openProfileFromHeader(); },
+    ressources:function(){ openResources(); }, resumes:function(){ state={view:'resumes'}; render(); }, epreuves:function(){ openEpreuves(); },
+    historique:function(){ historyTab='fiches'; state={view:'history'}; render(); }, nouvelle:function(){ createFiche(); },
+    installer:function(){ showInstallOptions(); }, contact:function(){ contactWhatsApp(); },
+    mentions:function(){ state={view:'legal'}; render(); }, confidentialite:function(){ state={view:'privacy'}; render(); }
+  };
+  if(actions[c]) setTimeout(actions[c], 400);
+});
+</script>
 </body>
 </html>
