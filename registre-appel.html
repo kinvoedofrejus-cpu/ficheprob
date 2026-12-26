@@ -1,0 +1,66 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registre d’appel – FicheProBot</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3fd;color:#0b1b52;font:13px Poppins,system-ui,sans-serif}main{max-width:600px;margin:auto;padding:0 12px 30px}
+header{margin:0 -12px 10px;padding:14px;background:#0650d8;color:#fff;border-radius:0 0 20px 20px;font-size:17px;font-weight:700}header a{color:#fff;text-decoration:none;margin-right:10px}
+nav{display:flex;gap:4px;background:#fff;padding:4px;border-radius:12px;margin-bottom:10px}nav button{flex:1;background:none;color:#0b1b52;padding:8px 2px}nav button.on{background:#0650d8;color:#fff}
+section,.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px}
+input,textarea,select{width:100%;padding:8px;border:1px solid #cdd8f3;border-radius:9px;font:inherit;margin:4px 0 8px}
+button{border:0;border-radius:9px;background:#0650d8;color:#fff;padding:9px 12px;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}
+.r{display:flex;gap:6px;align-items:center;border-top:1px solid #e3ecfd;padding:7px 0}.r span{flex:1}.r button{background:#e3ecfd;color:#0b1b52;min-width:38px;padding:7px}.r button.abs{background:#d32f2f;color:#fff}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #cdd8f3;padding:6px;text-align:center}td:first-child{text-align:left}.warn{background:#fff3cd;padding:8px;border-radius:8px}
+</style></head><body><main>
+<header><a href="/" aria-label="Retour">←</a>Registre d’appel</header>
+<nav><button data-v="eleves">Élèves</button><button data-v="appel">Appel</button><button data-v="feries">Fériés</button><button data-v="stats">Statistiques</button></nav>
+<div id="v"></div></main><script>
+const K='fpb_registre_v1',MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+let D={eleves:[],jours:{},feries:{}},vue='appel';
+const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}};
+D=lire(K)||D;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(_){alert('Sauvegarde impossible : mémoire pleine.')}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const date=s=>new Date(s+'T12:00:00'),auj=iso(new Date());let jour=auj,mois=auj.slice(0,7);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 2 demi-journées, sauf mercredi (1) ; week-end et fériés : 0 */
+const demis=s=>{const j=date(s).getDay();return D.feries[s]||j==0||j==6?0:j==3?1:2};
+const tri=()=>D.eleves.sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+function ajouter(n,f){n=n.trim().replace(/\s+/g,' ');if(n&&!D.eleves.some(e=>e.n.toLowerCase()==n.toLowerCase()))D.eleves.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,f:!!f})}
+function calcul(m){const [a,mm]=m.split('-').map(Number),jours=[];for(let d=1;d<=new Date(a,mm,0).getDate();d++){const s=m+'-'+String(d).padStart(2,'0');if(demis(s))jours.push(s)}
+const dj=jours.reduce((t,s)=>t+demis(s),0),ins=[0,0],abs=[0,0],par={};D.eleves.forEach(e=>ins[+e.f]++);
+for(const s of jours)for(const e of D.eleves){const x=D.jours[s]&&D.jours[s][e.id];if(!x)continue;const n=(x[0]?1:0)+(x[1]&&demis(s)>1?1:0);abs[+e.f]+=n;par[e.id]=(par[e.id]||0)+n}
+return{dj,ins,abs,par,manque:jours.filter(s=>s<=auj&&!D.jours[s])}}
+const pc=(a,b)=>b?(a*100/b).toFixed(2).replace('.',',')+' %':'–';
+const infos=()=>{const o=lire('fpb_stats_classe_v1')||{},l=lire('fpb_liste_classe_v1')||{},r={};['ecole','circ','classe','directeur','enseignant'].forEach(k=>r[k]=(o.info&&o.info[k])||l[k]||'');return r};
+const champs=()=>{const i=infos();return [['ecole','École'],['circ','Circonscription scolaire'],['classe','Classe'],['directeur','Directeur'],['enseignant','Enseignant(e)']].map(([k,t])=>`<label>${t}</label><input data-info="${k}" value="${esc(i[k])}">`).join('')};
+const V={
+eleves(){return `<section><label>Ajouter des élèves (un par ligne ; terminer par « ; F » pour une fille)</label><textarea id="liste" rows="4"></textarea><button id="add">Ajouter</button> <button id="imp">Reprendre « Liste de la classe »</button><p><b>${D.eleves.length} élève(s)</b></p>${tri().map(e=>`<div class="r"><span>${esc(e.n)}</span><button data-sx="${e.id}">${e.f?'F':'G'}</button><button data-del="${e.id}">✕</button></div>`).join('')}</section>`},
+appel(){const n=demis(jour),r=D.jours[jour]||{};let h=`<section><label>Date</label><input type="date" id="jour" value="${jour}">`;
+if(!D.eleves.length)return h+'<p>Ajoutez d’abord vos élèves dans l’onglet « Élèves ».</p></section>';
+if(!n)return h+`<p class="warn">Pas de classe ce jour${D.feries[jour]?' : '+esc(D.feries[jour]):' (week-end)'}.</p></section>`;
+h+=`<p>Touchez ${n>1?'« Matin » ou « Soir »':'« Matin »'} pour marquer un <b>absent</b>.</p>`+tri().map(e=>`<div class="r"><span>${esc(e.n)}</span>${[0,1].slice(0,n).map(i=>`<button class="${r[e.id]&&r[e.id][i]?'abs':''}" data-abs="${e.id}" data-i="${i}">${i?'Soir':'Matin'}</button>`).join('')}</div>`).join('');
+return h+`<p><button id="ok">${D.jours[jour]?'✓ Appel enregistré':'Valider l’appel (enregistrer)'}</button></p></section>`},
+feries(){return `<section><p>Jours fériés et congés : ils ne sont pas comptés.</p><label>Du</label><input type="date" id="du"><label>Au (facultatif)</label><input type="date" id="au"><label>Motif</label><input id="motif" placeholder="Ex. Congés de Noël"><button id="fer">Ajouter</button>${Object.keys(D.feries).sort().map(s=>`<div class="r"><span>${date(s).toLocaleDateString('fr-FR')} – ${esc(D.feries[s])}</span><button data-fer="${s}">✕</button></div>`).join('')}</section>`},
+stats(){const c=calcul(mois),l=[['Inscrits',i=>c.ins[i]],['Présence possible',i=>c.ins[i]*c.dj],['Absences',i=>c.abs[i]],['Présence effective',i=>c.ins[i]*c.dj-c.abs[i]]];
+const tot=i=>i<2?i:2,val=(f,i)=>i<2?f(i):f(0)+f(1),P=[0,1,2];
+return `<section><label>Mois</label><input type="month" id="mois" value="${mois}"><p>Demi-journées du mois : <b>${c.dj}</b></p>${c.manque.length?`<p class="warn">Appel non fait pour ${c.manque.length} jour(s) : ${c.manque.map(s=>+s.slice(8)).join(', ')}. Ces jours comptent sans absence.</p>`:''}
+<table><tr><th></th><th>G</th><th>F</th><th>Total</th></tr>${l.map(([t,f])=>`<tr><td>${t}</td>${P.map(i=>`<td>${val(f,i)}</td>`).join('')}</tr>`).join('')}
+${[['% d’absence',l[2][1]],['% de présence',l[3][1]]].map(([t,f])=>`<tr><td>${t}</td>${P.map(i=>`<td>${pc(val(f,i),val(l[1][1],i))}</td>`).join('')}</tr>`).join('')}</table>
+${champs()}<p><button id="env" style="width:100%;padding:14px">⬇️ Télécharger la statistique du mois</button></p><h3>Absences par élève (demi-journées)</h3>${tri().filter(e=>c.par[e.id]).map(e=>`<div class="r"><span>${esc(e.n)}</span><b>${c.par[e.id]}</b></div>`).join('')||'<p>Aucune absence.</p>'}</section>`}};
+const $=i=>document.getElementById(i);
+function rendre(){$('v').innerHTML=V[vue]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==vue))}
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='jour'&&t.value){jour=t.value;rendre()}if(t.id=='mois'&&t.value){mois=t.value;rendre()}if(t.dataset.info){const o=lire('fpb_stats_classe_v1')||{};o.info={...infos(),...o.info,[t.dataset.info]:t.value.trim()};localStorage.setItem('fpb_stats_classe_v1',JSON.stringify(o))}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+if(d.v){vue=d.v;return rendre()}
+if(t.id=='add')$('liste').value.split('\n').forEach(l=>{const [n,s]=l.split(/[;\t]/);ajouter(n||'',/^\s*(f|fille)/i.test(s||''))});
+else if(t.id=='imp'){const l=lire('fpb_liste_classe_v1');if(!l||!(l.eleves||[]).length)return alert('La liste de la classe est vide.');l.eleves.forEach(x=>ajouter(x.n,x.f))}
+else if(d.sx){const x=D.eleves.find(x=>x.id==d.sx);x.f=!x.f}
+else if(d.del){if(!confirm('Retirer cet élève et ses absences ?'))return;D.eleves=D.eleves.filter(x=>x.id!=d.del)}
+else if(d.abs){const r=D.jours[jour]||(D.jours[jour]={}),a=r[d.abs]||(r[d.abs]=[0,0]);a[d.i]=a[d.i]?0:1}
+else if(t.id=='ok')D.jours[jour]=D.jours[jour]||{};
+else if(t.id=='fer'){const a=$('du').value,b=$('au').value||a;if(!a||b<a)return alert('Vérifiez les dates.');for(const x=date(a);iso(x)<=b;x.setDate(x.getDate()+1))D.feries[iso(x)]=$('motif').value.trim()||'Férié'}
+else if(d.fer)delete D.feries[d.fer];
+else if(t.id=='env'){const c=calcul(mois),i=infos();if(!D.eleves.length)return alert('Ajoutez d’abord vos élèves.');if(!i.ecole||!i.circ||!i.classe)return alert('Renseignez l’école, la circonscription et la classe.');if(!MOIS[+mois.slice(5)-1]||mois.slice(5)=='08')return alert('Choisissez un mois de l’année scolaire.');
+if(c.manque.length&&!confirm('L’appel n’a pas été fait pour '+c.manque.length+' jour(s). Ils compteront sans absence. Télécharger quand même ?'))return;const o=lire('fpb_stats_classe_v1')||{};o.info={...i};o.mo={mois:MOIS[+mois.slice(5)-1],dj:String(c.dj),ins:c.ins.map(String),abs:c.abs.map(String)};
+ localStorage.setItem('fpb_stats_classe_v1',JSON.stringify(o));location.href='/#stats-pdf';return}
+else return;save();rendre()});
+rendre();
+</script></body></html>

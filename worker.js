@@ -33,6 +33,8 @@ import * as getResumes from './functions/api/get-resumes.js';
 import * as createResumePayment from './functions/api/create-resume-payment.js';
 import * as recordResumeDownload from './functions/api/record-resume-download.js';
 import * as createPayment from './functions/api/create-payment.js';
+import * as cartesQuota from './functions/api/cartes-quota.js';
+import * as createCartesPayment from './functions/api/create-cartes-payment.js';
 import * as adminListHiddenMatieres from './functions/api/admin-list-hidden-matieres.js';
 import * as adminToggleHiddenMatiere from './functions/api/admin-toggle-hidden-matiere.js';
 import * as adminUploadResumeImage from './functions/api/admin-upload-resume-image.js';
@@ -130,6 +132,8 @@ import * as adminNotify from './functions/api/admin-notify.js';
 import { runReminders } from './functions/api/_reminders.js';
 
 const routes = {
+  '/api/cartes-quota': cartesQuota,
+  '/api/create-cartes-payment': createCartesPayment,
   '/api/admin-login': adminLogin,
   '/api/admin-generate-code': adminGenerateCode,
   '/api/admin-list-users': adminListUsers,
