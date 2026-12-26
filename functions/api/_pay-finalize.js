@@ -1,5 +1,6 @@
 import { PLANS, normalizePhone, json, getUser, upsertUser, getTx, upsertTx, generateUniqueCode, addResumePurchase, addReadyFichePurchase, addResourcePurchase, ensureDownloadTables, addCredits, MIN_PLAN_INDEX, getMinPlanBonus, GRATUIT_PLAN_INDEX, getEffectivePlans } from './_shared.js';
 import { applyPaperPayment } from './_paper.js';
+import { creditCartes } from './_cartes.js';
 
 /* Traitement d'une transaction FedaPay APPROUVÉE (abonnement, résumés, ressources, commande papier, Fiche Prête).
    Utilisé par le webhook ET par la vérification active de /api/payment-status (quand le webhook tarde ou n'arrive pas).
@@ -12,6 +13,13 @@ export async function processApprovedTransaction(db, tx) {
 
       // Déjà traité ? (FedaPay peut renvoyer le même webhook plusieurs fois)
       const already = await getTx(db, tx.id);
+
+      // Option « carte scolaire » (seule ou avec un abonnement) : active la commande si elle existe.
+      await creditCartes(db, tx.id);
+      if (already && already.type === 'cartes') {
+        if (already.status !== 'paid') await upsertTx(db, tx.id, { ...already, status: 'paid', paidAt: Date.now() });
+        return json({ received: true });
+      }
 
       // Réservation de type "résumés" (achat d'une matière complète via
       // create-resume-payment.js) : traitement dédié, distinct de l'abonnement.

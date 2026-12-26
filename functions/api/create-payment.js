@@ -5,6 +5,7 @@
 
 import { FEDAPAY_SECRET_KEY_HARDCODED, PLANS, planIndexFor, getPlanAmounts, getTiersEnabled, pickCallbackUrl, upsertTx, normalizePhone, getUser } from './_shared.js';
 
+import { addOrder, CARTES_PRIX } from './_cartes.js';
 import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken } from './_verify.js';
 
 const FEDAPAY_API_BASE = 'https://api.fedapay.com/v1';
@@ -25,7 +26,7 @@ export async function onRequestPost(context) {
     return json({ error: 'Requête invalide.' }, 400);
   }
 
-  const { days, tier, firstname, lastname, phone, email, callbackUrl, verifyToken } = body || {};
+  const { days, tier, firstname, lastname, phone, email, callbackUrl, verifyToken, cartes } = body || {};
 
   // Montant calculé côté serveur à partir de la formule (jamais reçu du
   // client, pour éviter toute manipulation) — prix courants éventuellement
@@ -67,7 +68,7 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify({
         description: `Abonnement FicheProBot ${({ manuel: 'Manuel', assiste: 'Assisté', base: 'Base', standard: 'Standard', premium: 'Premium' })[PLANS[planIndex].tier] || ''} - ${days} jours`,
-        amount,
+        amount: amount + (cartes ? CARTES_PRIX : 0),
         currency: { iso: 'XOF' },
         callback_url: pickCallbackUrl(callbackUrl, request),
         customer
@@ -95,12 +96,14 @@ export async function onRequestPost(context) {
       return json({ error: tokenData.message || 'Erreur lors de la génération du lien de paiement.' }, 502);
     }
 
+    if (cartes) await addOrder(db, transactionId, phone);
+
     // Réservation AVANT la redirection : le webhook (ou la vérification active de /api/payment-status) retrouve ainsi
     // la formule et le compte même si le prix a été modifié depuis, et l'application peut suivre le paiement tout de suite.
     try {
       await upsertTx(db, transactionId, {
         type: 'subscription', status: 'pending', planIndex, phone: normalizePhone(phone),
-        nom: String(lastname), prenom: String(firstname), amount, createdAt: Date.now()
+        nom: String(lastname), prenom: String(firstname), amount: amount + (cartes ? CARTES_PRIX : 0), createdAt: Date.now()
       });
     } catch (e) { /* le webhook sait aussi retrouver la formule par le montant */ }
 
