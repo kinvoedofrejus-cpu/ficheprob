@@ -2,6 +2,7 @@ import {
   normalizePhone, json, getUser, upsertUser, generateUniqueCode,
   GRATUIT_PLAN_INDEX, GRATUIT_PLAN_LABEL
 } from './_shared.js';
+import { saveContact, normalizeWhatsApp } from './_notify.js';
 import { requireVerifiedForNewAccount, saveAccountEmail, consumeToken, ensureVerifTables, cleanEmail } from './_verify.js';
 
 /* Cloudflare Function — /api/register-account   (niveaux de compte, novembre 2026)
@@ -60,6 +61,13 @@ export async function onRequestPost(context) {
       try { await ensureVerifTables(db); await saveAccountEmail(db, phoneDigits, cleanEmail(email)); } catch (e) { console.error(e); }
     }
     if (gate.token) { if (gate.email) await saveAccountEmail(db, phoneDigits, gate.email); await consumeToken(db, env, verifyToken); }
+    /* Notifications : le numéro et l'email du compte sont utilisés automatiquement. */
+    try {
+      const contact = { source: 'inscription', whatsapp: normalizeWhatsApp(phoneDigits) };
+      const mail = cleanEmail(gate.email || email);
+      if (mail) contact.email = mail;
+      await saveContact(db, phoneDigits, contact);
+    } catch (e) { console.error(e); }
     return json({ ok: true, phone: phoneDigits, code });
   } catch (err) {
     return json({ error: "Erreur lors de la création du compte : " + err.message }, 500);

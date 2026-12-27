@@ -30,7 +30,15 @@ export async function onRequestPost(context) {
     }
 
     const has = ['email', 'whatsapp', 'optEmail', 'optWhatsapp', 'optPush'].some(k => body[k] !== undefined);
-    if (!has) return json({ ok: true, contact: view(await getContact(db, phone)) });
+    if (!has) {
+      /* Champs vides : on propose le numéro et l'email du compte. */
+      const c = view(await getContact(db, phone));
+      if (!c.whatsapp) c.whatsapp = normalizeWhatsApp(phone);
+      if (!c.email) {
+        try { const r = await db.prepare('SELECT email FROM account_emails WHERE phone = ?').bind(phone).first(); if (r) c.email = r.email; } catch (e) {}
+      }
+      return json({ ok: true, contact: c });
+    }
 
     const data = { source: String(body.source || 'app').slice(0, 20) };
     if (body.email !== undefined) {
