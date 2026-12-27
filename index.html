@@ -2535,6 +2535,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   #viewport .home-cta, #viewport .stat-card, #viewport .free-card{ border-radius:16px; box-shadow:0 4px 14px rgba(16,38,63,.10); }
   .hm-item{ border:1px solid #E3E9F2; border-radius:12px; margin-bottom:6px; min-height:56px; }
 </style>
+<style>.saison-t{font-weight:700;font-size:13px;margin:12px 2px 6px;color:#14233B}.saison{display:grid;grid-template-columns:1fr 1fr;gap:8px}.saison button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:52px;padding:8px 10px;border:1px solid #DCE3EE;border-radius:13px;background:#fff;color:#14233B;font:600 13px Poppins,system-ui,sans-serif;text-align:left;cursor:pointer}.saison i{font-style:normal;font-size:20px}</style>
 </head>
 <body>
 <div id="splash" style="position:fixed; inset:0; background:linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; transition:opacity .4s ease;">
@@ -7340,7 +7341,7 @@ function render(){
   else if(state.view==='resumeBuyStatus') renderResumeBuyStatus();
   else if(state.view==='epreuves') renderEpreuves();
   else if(state.view==='integration') renderIntegration();
-  else if(state.view==='resources') renderResourceCategories();
+  else if(state.view==='resources'){ renderResourceCategories(); viewport.insertAdjacentHTML('afterbegin', '<a href="/calendrier-scolaire" style="display:block;margin:0 0 12px;padding:14px;border-radius:14px;background:linear-gradient(110deg,#0650d8,#8a2be2);color:#fff;font-weight:700;text-decoration:none">📅 Calendrier scolaire 2026-2027 →</a>'); }
   else if(state.view==='resourceCategory') renderResourceList();
   else if(state.view==='resourceDetail') renderResourceDetail();
   else if(state.view==='monthlyPlan') renderMonthlyPlan();
@@ -8272,6 +8273,22 @@ function isFreeAccount(){
 function subscribeCardHtml(){
   return isFreeAccount() ? homeRow('vivid', ROW_ICONS.crown, "S'abonner", 'Passe à Premium : 1, 3 ou 9 mois', "fetchPromo(); selectedPlanTier='premium'; state={view:'subscribe'}; render();") : '';
 }
+/* Cartes « utiles en ce moment » : choisies selon la date (petites cartes sur 2 colonnes). */
+function saisonCards(now){
+  const d = now.getDate(), m = now.getMonth(), left = new Date(now.getFullYear(), m+1, 0).getDate() - d;
+  const iso = now.getFullYear()+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  const dans = (a,b) => iso >= a && iso <= b, out = [];
+  if(left <= 6) out.push(['🗓️','Planification mensuelle','openMonthlyPlan()']);
+  if(left <= 4) out.push(['📊','Statistiques de classe','openStatsClasse()'], ['✅','Point d’exécution','openExecution()']);
+  if(dans('2026-09-07','2026-09-30')) out.push(['📋','Liste de la classe','openListeClasse()']);
+  if(dans('2026-12-01','2026-12-18') || dans('2027-03-08','2027-03-24') || dans('2027-06-07','2027-06-25')) out.push(['🧾','Épreuves','openEpreuves()'], ['🧩','Fiche d’intégration','openIntegration()']);
+  if(dans('2026-12-11','2027-01-08') || dans('2027-02-12','2027-02-28') || dans('2027-03-17','2027-04-07') || dans('2027-04-29','2027-05-17')) out.push(['📅','Calendrier scolaire',"location.href='/calendrier-scolaire'"]);
+  return out;
+}
+function saisonCardsHtml(){
+  const c = saisonCards(new Date()); if(!c.length) return '';
+  return `<div class="saison-t">Utile en ce moment</div><div class="saison">${c.map(([i,t,a]) => `<button type="button" onclick="${a}"><span>${t}</span><i>${i}</i></button>`).join('')}</div>`;
+}
 function newFicheCtaHtml(){
   return `<button type="button" class="home-cta" onclick="createFiche()"><span class="hc-plus">+</span><span class="hc-tx"><span class="hc-t">Nouvelle fiche</span><span class="hc-s">Mode assisté ou manuel</span></span><span class="hc-go">›</span></button>`;
 }
@@ -8358,7 +8375,7 @@ function renderList(){
         ${memberCardTabsHtml(session)}
       </div>
 
-      ${newFicheCtaHtml()}
+      ${saisonCardsHtml()}
       <div class="home-col">
         ${homeRow('sage','📋','Registre d’appel','Absences et statistiques du mois',"openRegistre()")}
         ${homeRow('sand','🪪','Cartes scolaires','Recto verso, 8 par page A4',"openCartesScolaires()")}
@@ -8383,7 +8400,7 @@ function renderList(){
       ${visitorCardTabsHtml()}
     </div>
 
-    ${newFicheCtaHtml()}
+    ${saisonCardsHtml()}
     <div class="home-col">
       ${visitorAccountCardsHtml()}
       ${homeRow('sage','📋','Registre d’appel','Absences et statistiques du mois',"openRegistre()")}
@@ -13842,7 +13859,10 @@ var FPB_HELP_GROUPS = [
     ['📊', 'Statistiques de classe', 'Je veux mes statistiques de classe'],
     ['📋', 'Liste de la classe', 'Fais ma liste de classe'],
     ['🧾', 'Épreuves', 'Je veux une épreuve'],
-    ['🔔', 'Mes rappels du mois', 'Mes rappels'] ] },
+    ['🔔', 'Mes rappels du mois', 'Mes rappels'],
+    ['🙋', 'Registre d’appel', 'Je veux faire l’appel'],
+    ['🪪', 'Cartes scolaires', 'Je veux les cartes scolaires'],
+    ['📅', 'Calendrier scolaire', 'Je veux le calendrier scolaire'] ] },
   { t:'Documents à télécharger', items:[
     ['📄', 'Démarches pédagogiques', 'Je veux télécharger les démarches'],
     ['📝', 'Résumés', 'Je veux télécharger les résumés'],
@@ -13894,6 +13914,7 @@ var FPB_HELP_GO = {
   new:['Créer une fiche', () => createFiche()], ready:['Fiches prêtes', () => { if(fichePreteVisible()) openReadyWithoutAccount(); }],
   integration:["Fiche d'intégration", () => openIntegration()], planif:['Planification mensuelle', () => openMonthlyPlan()], demarches:['Démarches pédagogiques', () => openDemarches()],
   execution:["Point d'exécution", () => openExecution()], expression:['Expression écrite', () => openExpressionEcrite()], liste:['Liste de la classe', () => openListeClasse()],
+  registre:['Registre d’appel', () => openRegistre()], cartes:['Cartes scolaires', () => openCartesScolaires()], calendrier:['Calendrier scolaire', () => { location.href = '/calendrier-scolaire'; }],
   stats:['Statistiques de classe', () => openStatsClasse()], resumes:['Résumés', () => { state = { view:'resumes' }; render(); }], resources:['Ressources', () => openResources()],
   epreuves:['Épreuves', () => openEpreuves()], history:['Historique des fiches', () => { historyTab = 'fiches'; state = { view:'history' }; render(); }],
   purchases:['Mes achats', () => openPurchases()], dlhistory:['Historique des téléchargements', () => openDlHistory()], paper:['Commander les fiches', () => openPaperOrder()],
@@ -14170,7 +14191,7 @@ function fpbHelpExtraHtml(m, i){
     h += `<div style="margin-top:8px;min-width:200px;">
       ${b.types.length > 1 ? sel('type', 'Type de compte', b.types) : ''}
       ${sel('cclasse', 'Classe', [{ v:'', l:'Choisis la classe' }, { v:'maternelle', l:'Maternelle' }, { v:'ci-cp', l:'CI – CP' }, { v:'ce1-cm2', l:'CE1 – CM2' }])}
-      ${inp('nom', 'Nom', 'text')}${inp('prenom', 'Prénom', 'text')}${inp('tel', 'Numéro de téléphone', 'tel')}${inp('email', 'Email (pour retrouver ton code)', 'email')}
+      ${inp('nom', 'Nom', 'text')}${inp('prenom', 'Prénom', 'text')}${inp('tel', 'Numéro (WhatsApp en priorité)', 'tel')}${inp('email', 'Email (pour retrouver ton code)', 'email')}<div style="font-size:12px;margin-top:6px;">Ce numéro et cet email recevront tes notifications. Tu peux les arrêter à tout moment.</div>
       ${b.err ? `<div style="color:var(--danger);font-size:12.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
       <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.signSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Création…' : 'Créer mon compte'}</button></div>
     </div>`;
@@ -14575,15 +14596,16 @@ function renderSubscribe(){
           <input id="profPrenom" value="${escapeHtml(profile.prenom)}" oninput="updateProfileField('prenom', this.value)">
         </div>
         <div class="field full">
-          <label>Numéro de téléphone</label>
+          <label>Numéro de téléphone (WhatsApp en priorité)</label>
           <input id="profTel" value="${escapeHtml(profile.telephone)}" oninput="updateProfileField('telephone', this.value)">
         </div>
         <div class="field">
           <label>Email (facultatif)</label>
           <input id="profEmail" type="email" inputmode="email" placeholder="exemple@gmail.com" value="${escapeHtml(profile.email || '')}" oninput="updateProfileField('email', this.value)">
+          <small>Ce numéro et cet email recevront tes notifications. Tu peux les arrêter à tout moment.</small>
         </div>
         <div class="field">
-          <label>WhatsApp (facultatif)</label>
+          <label>Autre numéro WhatsApp (seulement si différent)</label>
           <input id="profWa" inputmode="tel" placeholder="Même numéro ou autre" value="${escapeHtml(profile.whatsapp || '')}" oninput="updateProfileField('whatsapp', this.value)">
         </div>
         <p class="full" style="font-size:11.5px; color:var(--ink-soft); margin:0;">Tu recevras les nouveautés et rappels de FicheProBot. Désinscription possible à tout moment.</p>

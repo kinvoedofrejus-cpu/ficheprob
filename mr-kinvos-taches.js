@@ -98,6 +98,9 @@ function clean(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim()
 /* Fonctionnalités reconnues                                            */
 /* ------------------------------------------------------------------ */
 var FEATS = [
+  { key:'registreAppel',  label:'Registre d’appel',              go:'registre',   auto:true, re:/registre|faire\s+l.?appel|l.appel\b/i },
+  { key:'cartesScolaires',label:'Cartes scolaires',              go:'cartes',     auto:true, re:/cartes?\s+scolaires?/i },
+  { key:'calendrier',     label:'Calendrier scolaire',           go:'calendrier', auto:true, re:/calendrier|cong[ée]s\s+scolaires|jours?\s+f[ée]ri[ée]s?/i },
   { key:'connexion',      label:'Connexion',                     go:'login',      auto:true, login:true, not:/arrive\s+pas|oubli|perdu|impossible|probl[èe]me|pourquoi|comment|d[ée]connect|cr[ée]e/i, re:/(?:me|se|te|nous)\s+connecter|connecte[- ]?moi|\bconnexion\b|\bme\s+loguer|\blogin\b/i },
   { key:'paiement',       label:'Paiements',                     go:'purchases',  auto:true, pay:true, not:/\bfiches?\s+(?:p[ée]dagogiques?|de\s+(?!pr[êe]))|[ée]preuve|int[ée]gration|planification|statistique|liste\s+de/i, re:/(\bpa[yi]e[rsz]?\b|\bpaiements?\b|\bach[eè]te[rsz]?\b|\bachats?\b|r[ée]abonn|renouvel|\babonnement|m.abonner|passer\s+(?:à|a|au)\s+(?:premium|un\s+niveau)|cr[ée]e[rz]?\s+(?:un\s+|mon\s+)?compte)/i },
   { key:'pretes',        label:'Fiches prêtes',                 go:'ready',      auto:true, owner:true, not:/pay|ach[eè]t|regroup|prix|combien|tarif|abonn/i, re:/fiches?\s+pr[êe]tes?/i },
@@ -1920,7 +1923,7 @@ AUTO.paiement = {
       resolve: function(q){ var t = norm(q); if(/mater/.test(t)) return 'maternelle'; if(/ci|cp/.test(t) && !/ce|cm/.test(t)) return 'ci-cp'; if(/ce|cm/.test(t)) return 'ce1-cm2'; return null; } },
     { k:'nom', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **nom** de famille ?', err: function(){ return 'Écris ton nom de famille.'; }, parse: textOk },
     { k:'prenom', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **prénom** ?', err: function(){ return 'Écris ton prénom.'; }, parse: textOk },
-    { k:'tel', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **numéro de téléphone** (il servira à te connecter, exemple : 0166181906) ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk },
+    { k:'tel', skip: function(){ return !payIs('compte') || logged(); }, q:'Ton **numéro de téléphone, WhatsApp en priorité** (il servira à te connecter et à recevoir tes notifications, exemple : 0166181906) ?', err: function(){ return 'Numéro invalide : écris au moins 8 chiffres.'; }, parse: digitsOk },
     /* ---- Fiches prêtes ---- */
     { k:'rclasse', skip: function(){ return !payIs('ready'); }, q:'Pour quelle **classe** sont les fiches prêtes ?',
       pre: function(){ return Promise.all([ loadReadyFichesData(), loadReadyPrices(), loadReadyDocxList() ].map(function(p){ return Promise.resolve(p).catch(function(){}); })); },
