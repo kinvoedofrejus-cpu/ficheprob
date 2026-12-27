@@ -20,8 +20,12 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(_){alert('Sa
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const date=s=>new Date(s+'T12:00:00'),auj=iso(new Date());let jour=auj,mois=auj.slice(0,7);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* 2 demi-journées, sauf mercredi (1) ; week-end et fériés : 0 */
-const demis=s=>{const j=date(s).getDay();return D.feries[s]||j==0||j==6?0:j==3?1:2};
+/* Calendrier scolaire officiel 2026-2027 (Bénin) : [du, au, motif] sans classe */
+const CAL=[['2026-09-07','2026-09-11','Pré-rentrée scolaire'],['2026-12-19','2027-01-03','Congés de fin du 1er trimestre'],['2027-01-07','2027-01-08','Fête des cultes et traditions du Bénin'],['2027-02-20','2027-02-28','Congés de détente'],['2027-03-25','2027-04-07','Congés de fin du 2e trimestre'],['2027-05-06','2027-05-06','Fête de l’Ascension'],['2027-05-17','2027-05-17','Lundi de Pentecôte'],['2027-06-26','2027-09-12','Grandes vacances']];
+const officiel=s=>(CAL.find(c=>s>=c[0]&&s<=c[1])||[])[2];
+const motif=s=>officiel(s)||D.feries[s];
+/* 2 demi-journées, sauf mercredi (1) ; week-end, congés et fériés : 0 */
+const demis=s=>{const j=date(s).getDay();return motif(s)||j==0||j==6?0:j==3?1:2};
 const tri=()=>D.eleves.sort((a,b)=>a.n.localeCompare(b.n,'fr'));
 function ajouter(n,f){n=n.trim().replace(/\s+/g,' ');if(n&&!D.eleves.some(e=>e.n.toLowerCase()==n.toLowerCase()))D.eleves.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,f:!!f})}
 function calcul(m){const [a,mm]=m.split('-').map(Number),jours=[];for(let d=1;d<=new Date(a,mm,0).getDate();d++){const s=m+'-'+String(d).padStart(2,'0');if(demis(s))jours.push(s)}
@@ -35,10 +39,10 @@ const V={
 eleves(){return `<section><label>Ajouter des élèves (un par ligne ; terminer par « ; F » pour une fille)</label><textarea id="liste" rows="4"></textarea><button id="add">Ajouter</button> <button id="imp">Reprendre « Liste de la classe »</button><p><b>${D.eleves.length} élève(s)</b></p>${tri().map(e=>`<div class="r"><span>${esc(e.n)}</span><button data-sx="${e.id}">${e.f?'F':'G'}</button><button data-del="${e.id}">✕</button></div>`).join('')}</section>`},
 appel(){const n=demis(jour),r=D.jours[jour]||{};let h=`<section><label>Date</label><input type="date" id="jour" value="${jour}">`;
 if(!D.eleves.length)return h+'<p>Ajoutez d’abord vos élèves dans l’onglet « Élèves ».</p></section>';
-if(!n)return h+`<p class="warn">Pas de classe ce jour${D.feries[jour]?' : '+esc(D.feries[jour]):' (week-end)'}.</p></section>`;
+if(!n)return h+`<p class="warn">Pas de classe ce jour${motif(jour)?' : '+esc(motif(jour)):' (week-end)'}.</p></section>`;
 h+=`<p>Touchez ${n>1?'« Matin » ou « Soir »':'« Matin »'} pour marquer un <b>absent</b>.</p>`+tri().map(e=>`<div class="r"><span>${esc(e.n)}</span>${[0,1].slice(0,n).map(i=>`<button class="${r[e.id]&&r[e.id][i]?'abs':''}" data-abs="${e.id}" data-i="${i}">${i?'Soir':'Matin'}</button>`).join('')}</div>`).join('');
 return h+`<p><button id="ok">${D.jours[jour]?'✓ Appel enregistré':'Valider l’appel (enregistrer)'}</button></p></section>`},
-feries(){return `<section><p>Jours fériés et congés : ils ne sont pas comptés.</p><label>Du</label><input type="date" id="du"><label>Au (facultatif)</label><input type="date" id="au"><label>Motif</label><input id="motif" placeholder="Ex. Congés de Noël"><button id="fer">Ajouter</button>${Object.keys(D.feries).sort().map(s=>`<div class="r"><span>${date(s).toLocaleDateString('fr-FR')} – ${esc(D.feries[s])}</span><button data-fer="${s}">✕</button></div>`).join('')}</section>`},
+feries(){return `<section><h3>Calendrier scolaire 2026-2027</h3>${CAL.map(([a,b,m])=>`<div class="r"><span><b>${esc(m)}</b><br>${a==b?'':'du '}${date(a).toLocaleDateString('fr-FR')}${a==b?'':' au '+date(b).toLocaleDateString('fr-FR')}</span></div>`).join('')}</section><section><p>Autres jours fériés ou congés : ajoutez-les ici, ils ne sont pas comptés.</p><label>Du</label><input type="date" id="du"><label>Au (facultatif)</label><input type="date" id="au"><label>Motif</label><input id="motif" placeholder="Ex. Congés de Noël"><button id="fer">Ajouter</button>${Object.keys(D.feries).sort().map(s=>`<div class="r"><span>${date(s).toLocaleDateString('fr-FR')} – ${esc(D.feries[s])}</span><button data-fer="${s}">✕</button></div>`).join('')}</section>`},
 stats(){const c=calcul(mois),l=[['Inscrits',i=>c.ins[i]],['Présence possible',i=>c.ins[i]*c.dj],['Absences',i=>c.abs[i]],['Présence effective',i=>c.ins[i]*c.dj-c.abs[i]]];
 const tot=i=>i<2?i:2,val=(f,i)=>i<2?f(i):f(0)+f(1),P=[0,1,2];
 return `<section><label>Mois</label><input type="month" id="mois" value="${mois}"><p>Demi-journées du mois : <b>${c.dj}</b></p>${c.manque.length?`<p class="warn">Appel non fait pour ${c.manque.length} jour(s) : ${c.manque.map(s=>+s.slice(8)).join(', ')}. Ces jours comptent sans absence.</p>`:''}
