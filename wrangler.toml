@@ -1,4 +1,4 @@
-name = "ficheprobot-site"
+name = "ficheprob"
 main = "worker.js"
 compatibility_date = "2026-07-21"
 
