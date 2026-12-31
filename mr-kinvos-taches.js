@@ -315,6 +315,7 @@ function profileFicheClasse(list){
   try{ var c = typeof fpbPI === 'function' ? clean(fpbPI('classe')) : ''; return (c && list.indexOf(c) >= 0) ? c : ''; }catch(e){ return ''; }
 }
 function useProfileClasse(list){
+  return false;   // toutes les classes sont ouvertes : on demande toujours
   if(!T || !T.data || T.data.classe || T.noProfClasse) return false;
   var c = profileFicheClasse(list); if(!c) return false;
   T.data.classe = c; T.fromProfile = true; return true;
@@ -1917,7 +1918,7 @@ AUTO.paiement = {
         if(/gratuit/.test(t) && !logged()) return 'gratuit:0';
         var m = /\b(1|3|9|un|trois|neuf)\b\s*mois/.exec(t); if(m){ var d = { '1':30, un:30, '3':90, trois:90, '9':270, neuf:270 }[m[1]]; var o = ts.filter(function(x){ return x.v === 'premium:' + d; })[0]; if(o) return o.v; }
         return null; } },
-    { k:'cclasse', skip: function(){ return !payIs('compte') || logged(); }, q:'Pour quelle **classe** est ton compte ?',
+    { k:'cclasse', skip: function(){ return true; }, q:'Pour quelle **classe** est ton compte ?',
       noMatch:'Choisis la classe ci-dessous.',
       chipsFn: function(){ return PAY_CLASSES.map(function(c){ return { l:c.l, v:c.k }; }); },
       resolve: function(q){ var t = norm(q); if(/mater/.test(t)) return 'maternelle'; if(/ci|cp/.test(t) && !/ce|cm/.test(t)) return 'ci-cp'; if(/ce|cm/.test(t)) return 'ce1-cm2'; return null; } },
@@ -1989,7 +1990,7 @@ AUTO.paiement = {
       var offert = !gr && currentPromo && currentPromo.active && currentPromo.freePlanIndex === pi;
       L.push('• ' + (logged() ? 'Abonnement' : 'Compte') + ' : **' + (gr ? (tiersEnabled ? accountTypeName('gratuit', 0) : 'Mon compte') : accountTypeName('premium', pl ? pl.days : 0)) + '**');
       L.push('• Prix : **' + (gr ? 'gratuit' : offert ? 'offert (promotion)' : (pl ? pl.price : '')) + '**');
-      if(!logged()){ var cl = PAY_CLASSES.filter(function(c){ return c.k === d.cclasse; })[0]; L.push('• Classe : **' + (cl ? cl.l : '') + '**', '• Nom : **' + d.nom + '**', '• Prénom : **' + d.prenom + '**', '• Téléphone : **' + d.tel + '**'); }
+      if(!logged()){ var cl = PAY_CLASSES.filter(function(c){ return c.k === d.cclasse; })[0]; L.push('• Nom : **' + d.nom + '**', '• Prénom : **' + d.prenom + '**', '• Téléphone : **' + d.tel + '**'); }
       if(gr || offert) btn = '✅ Créer mon compte';
     } else if(d.quoi === 'ready'){
       L.push('• Fiches prêtes : **' + (d.rquoi === '*' ? 'toute la classe ' + d.rclasse : readyMatLabel(d.rclasse, d.rquoi) + ' — ' + d.rclasse) + '**');
@@ -2833,7 +2834,7 @@ async function loginSubmit(){
       T = null;
       try{ if(typeof resetPayAttempts === 'function') resetPayAttempts(); }catch(e){}
       try{ if(typeof fpbSubResultClear === 'function') fpbSubResultClear(); }catch(e){}
-      try{ var pend = (typeof getPendingClasse === 'function') ? getPendingClasse() : null; if(pend && se.classe !== pend && !se.unlimited && typeof syncClasseToAccount === 'function') await syncClasseToAccount(pend); }catch(e){}
+      try{ var pend = null; if(pend && se.classe !== pend && !se.unlimited && typeof syncClasseToAccount === 'function') await syncClasseToAccount(pend); }catch(e){}
       /* La conversation continue sous le compte : on la place à la suite de l'historique déjà gardé pour ce compte, sans l'écraser. */
       try{
         var key = (typeof fpbHelpKey === 'function') ? fpbHelpKey() : '';
@@ -2879,7 +2880,7 @@ async function signSubmit(){
   if(!b || b.busy) return;
   if(!online()){ b.err = 'Pas de connexion internet : réessaie dès que le réseau revient.'; fpbHelpRender(); return; }
   var nom = textOk(b.nom), prenom = textOk(b.prenom), tel = digitsOk(b.tel), email = String(b.email || '').trim().toLowerCase();
-  b.err = !b.cclasse ? 'Choisis la classe.' : !nom ? 'Écris ton nom de famille.' : !prenom ? 'Écris ton prénom.' : !tel ? 'Numéro invalide : au moins 8 chiffres.' : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'Adresse email invalide.' : '';
+  b.err = !nom ? 'Écris ton nom de famille.' : !prenom ? 'Écris ton prénom.' : !tel ? 'Numéro invalide : au moins 8 chiffres.' : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'Adresse email invalide.' : '';
   if(b.err){ fpbHelpRender(); return; }
   if(tiersEnabled && String(b.type).indexOf('gratuit') !== 0){   // payant ou offert
     delete m.signBox;
@@ -2892,11 +2893,11 @@ async function signSubmit(){
   try{
     var p = getProfile() || {};
     p.nom = nom; p.prenom = prenom; p.telephone = tel; p.email = email; saveProfile(p);
-    selectedClasse = b.cclasse; setPendingClasse(b.cclasse);
+    selectedClasse = null;
     var vt = await fpbRequireVerification();
     if(vt === null){ b.busy = false; b.err = 'Vérification annulée : touche de nouveau « Créer mon compte ».'; fpbHelpRender(); return; }
     var res = await fetch(PAYMENT_API_BASE + '/api/register-account', { method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ nom:nom, prenom:prenom, phone:tel, classe:b.cclasse, email: email || undefined, verifyToken: vt || undefined }) });
+      body: JSON.stringify({ nom:nom, prenom:prenom, phone:tel, email: email || undefined, verifyToken: vt || undefined }) });
     var d = await res.json();
     b.busy = false;
     if(!res.ok || !d.ok){

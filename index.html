@@ -13398,15 +13398,10 @@ async function fpbRecoverCode(){
 
 async function claimFreePlan(){
   const p = getProfile();
-  if(!selectedClasse){
-    alert('Merci de choisir la classe (CI-CP ou CE1-CM2) avant de continuer.');
-    return;
-  }
   if(!p.nom || !p.prenom || !p.telephone){
     alert('Merci de renseigner ton nom, prénom et numéro de téléphone.');
     return;
   }
-  setPendingClasse(selectedClasse);
   const planIndex = selectedPlanIndex();
   const vt = await fpbRequireVerification();
   if(vt === null) return;
@@ -14190,7 +14185,7 @@ function fpbHelpExtraHtml(m, i){
     const inp = (k, label, type) => `<input type="${type}" placeholder="${label}" aria-label="${label}" style="${st}" value="${escapeHtml(b[k])}" oninput="fpbHelpSignSet('${k}', this.value)">`;
     h += `<div style="margin-top:8px;min-width:200px;">
       ${b.types.length > 1 ? sel('type', 'Type de compte', b.types) : ''}
-      ${sel('cclasse', 'Classe', [{ v:'', l:'Choisis la classe' }, { v:'maternelle', l:'Maternelle' }, { v:'ci-cp', l:'CI – CP' }, { v:'ce1-cm2', l:'CE1 – CM2' }])}
+      
       ${inp('nom', 'Nom', 'text')}${inp('prenom', 'Prénom', 'text')}${inp('tel', 'Numéro (WhatsApp en priorité)', 'tel')}${inp('email', 'Email (pour retrouver ton code)', 'email')}<div style="font-size:12px;margin-top:6px;">Ce numéro et cet email recevront tes notifications. Tu peux les arrêter à tout moment.</div>
       ${b.err ? `<div style="color:var(--danger);font-size:12.5px;margin-top:6px;">${escapeHtml(b.err)}</div>` : ''}
       <div class="hp-acts"><button type="button" class="hp-go hp-dl" onclick="MKT.signSubmit()" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Création…' : 'Créer mon compte'}</button></div>
@@ -14572,20 +14567,7 @@ function renderSubscribe(){
         <span><b>🪪 Carte scolaire : + 3 000 FCFA</b><br><small>Cartes recto verso pour 80 élèves</small></span>
       </label>
 
-      <h2>${tiersOff ? '1' : '2'}. Choisir la classe</h2>
-      <div class="plans plans--sm plans--3">
-        <div class="plancard ${selectedClasse==='maternelle'?'selected':''}" onclick="selectClasse('maternelle')">
-          <div class="days">Maternelle</div>
-        </div>
-        <div class="plancard ${selectedClasse==='ci-cp'?'selected':''}" onclick="selectClasse('ci-cp')">
-          <div class="days">CI – CP</div>
-        </div>
-        <div class="plancard ${selectedClasse==='ce1-cm2'?'selected':''}" onclick="selectClasse('ce1-cm2')">
-          <div class="days">CE1 – CM2</div>
-        </div>
-      </div>
-
-      <h2>${tiersOff ? '2' : '3'}. Tes informations</h2>
+      <h2>${tiersOff ? '1' : '2'}. Tes informations</h2>
       <div class="fieldgrid" style="margin-bottom:16px;">
         <div class="field">
           <label>Nom</label>
@@ -14718,10 +14700,6 @@ function resetPayAttempts(){
 
 async function payAutomatically(){
   const p = getProfile();
-  if(!selectedClasse){
-    alert('Merci de choisir la classe (CI-CP ou CE1-CM2) avant de payer.');
-    return;
-  }
   if(!p.nom || !p.prenom || !p.telephone){
     alert('Merci de renseigner ton nom, prénom et numéro de téléphone avant de payer.');
     return;
@@ -14735,7 +14713,6 @@ async function payAutomatically(){
 
   const vt = await fpbRequireVerification();
   if(vt === null) return;
-  setPendingClasse(selectedClasse);
   incPayAttempts();
 
   try{
@@ -14780,15 +14757,10 @@ function subBuyPriceLabel(){
 /* Création d'un compte du niveau Gratuit (sans paiement) : le code est affiché tout de suite, comme après un paiement. */
 async function registerFree(){
   const p = getProfile();
-  if(!selectedClasse){
-    alert('Merci de choisir la classe avant de continuer.');
-    return;
-  }
   if(!p.nom || !p.prenom || !p.telephone){
     alert('Merci de renseigner ton nom, prénom et numéro de téléphone.');
     return;
   }
-  setPendingClasse(selectedClasse);
   const vt = await fpbRequireVerification();
   if(vt === null) return;
   const btn = document.getElementById('registerFreeBtn');
@@ -14980,7 +14952,7 @@ async function tryLogin(){
   if(result.ok){
     resetPayAttempts();
     fpbSubResultClear();   // le code a servi : on n'en garde plus de copie sur l'appareil
-    const pending = getPendingClasse();
+    const pending = null;
     if(pending && result.session.classe !== pending && !result.session.unlimited){
       await syncClasseToAccount(pending);
     }
@@ -15419,6 +15391,7 @@ async function createFicheForSubject(subjectKey){
     ASSISTED_GENERATORS[subjectKey](f);
     await applyAiGeneratedFields(f);
   }
+  if(f.mode === 'assisted') f.autoKeys = Object.keys(f.header || {}).filter(k => !['titre','theme','cours'].includes(k) && String(f.header[k] || '').trim());
   fiches.push(f);
   saveFiches(fiches);
   await recordFicheCreated();
@@ -16416,7 +16389,7 @@ function renderForm(){
   if(fixTitrePlaceholder(f)){ f.updatedAt = Date.now(); saveFiches(fiches); }
   if(f.format === 'freeTable'){ renderFreeTableForm(f); return; }
 
-  const nameLocked = isPremium() && !isOwnerAccount();
+  const nameLocked = !!getSession() && !isOwnerAccount() && !isAmbassadorAccount() && !!(f.header.enseignant || '').trim();
   const subjForHeader = ALL_MATIERES[f.subjectKey];
   let fieldsDef = subjForHeader.headerVariant === 'maternelle' ? HEADER_FIELDS_MATERNELLE : HEADER_FIELDS;
   if(fieldsDef === HEADER_FIELDS_MATERNELLE && f.subjectKey !== 'domaine1' && f.subjectKey !== 'domaine3' && f.subjectKey !== 'domaine4' && f.subjectKey !== 'domaine5') fieldsDef = fieldsDef.filter(([key]) => key !== 'composante');
@@ -16444,6 +16417,9 @@ function renderForm(){
   }
   // Leçon reconnue dans le catalogue des fiches prêtes : les champs pédagogiques pré-remplis ne sont pas montrés à l'enseignant (ils figurent sur le PDF).
   hdSync(f);
+  exoSync(f);
+  const masques = champsAuto(f);
+  fieldsDef = fieldsDef.filter(([key]) => !masques.includes(key));
   if(f.prefill && Array.isArray(f.prefill.hidden) && f.prefill.hidden.length){
     fieldsDef = fieldsDef.filter(([key]) => !f.prefill.hidden.includes(key));
   }
@@ -16459,14 +16435,14 @@ function renderForm(){
         : `<input data-key="${key}" ${readOnly?'readonly':''} value="${escapeHtml(f.header[key])}" oninput="updateHeader('${key}',this.value)">`
       }
     </div>
-  `;}).join('');
+  `;}).join('') + (masques.length ? '<button type="button" class="exo-change" onclick="voirChampsAuto()">Voir les champs pré-remplis</button>' : '');
 
   const PHASE_TITRE_ENABLED = ['Exercice structural', 'Conjugaison orale'];
   const autoLabels = (f.mode === 'assisted' && ASSISTED_AUTO_ITEM_LABELS[f.subjectKey]) || [];
   const aiStatus = aiFieldStatus[f.id];
 
   // Un champ (consignes / résultats attendus / images), identique en saisie directe et dans « Contenu rédigé automatiquement ».
-  const itemHtml = (it, pi, ii, isGen) => `
+  const itemHtml = (it, pi, ii, isGen) => (f.mode === 'assisted' && it.label === 'Résumé' && resumeHintState(f, it).key.startsWith('auto:')) ? '' : `
         <div class="subsection">
           ${it.label ? `<div class="label">${escapeHtml(it.label)}${isGen && it._aiDeveloped ? '<span class="fm-tag">rédigé par l’application</span>' : ''}</div>` : ''}
           ${(f.integration && window.integLevelHtml) ? window.integLevelHtml(f, it) : ''}
@@ -16514,6 +16490,8 @@ function renderForm(){
     // réellement renseigner sont présentés — une étape sans champ à remplir ni
     // sélecteur (Exercice structural / Calcul mental) n'est pas affichée.
     const assistedLean = f.mode === 'assisted' && autoLabels.length > 0;
+    if(f.mode === 'assisted' && p.phase === 'Exercice structural' && p.exoId && !p.exoPicking)
+      return `<p class="fm-gen-note">✓ Exercice structural « ${escapeHtml(p.titre || '')} » ajouté au PDF.${canEdit ? ` <button type="button" class="exo-change" onclick="exoReopen(${pi})">Changer</button>` : ''}</p>`;
     const pickerHtml = renderExoPicker(f, p, pi) + renderCalculMentalPicker(f, p, pi);
     const imgOnlyLabels = (assistedLean && ASSISTED_IMAGE_ONLY_LABELS[f.subjectKey]) || [];
     const imgOnlyItems = all.filter(({it}) => imgOnlyLabels.includes(it.label));
@@ -16633,11 +16611,12 @@ function renderFreeTableForm(f){
   const isFrLectureCicp = subj.headerVariant === 'frLectureEcritureCICP';
   const isCommOraleCicp = subj.headerVariant === 'commOraleSystCICP';
   const isFrIntegrationCicp = subj.headerVariant === 'frIntegrationCICP';
-  const nameLocked = isPremium() && !isOwnerAccount();
+  const nameLocked = !!getSession() && !isOwnerAccount() && !isAmbassadorAccount() && !!(f.header.enseignant || '').trim();
   const cicpHide = cicpHideAuto(f);
   const cicpAuto = cicpHide ? cicpAutoRows(f) : new Set();
   const fieldsDef = isMathCicp ? HEADER_FIELDS_MATH_CICP : isMathSystCicp ? HEADER_FIELDS_MATH_SYST_CICP : isEduSocCicp ? HEADER_FIELDS_EDUSOC_CICP : isEduSciTechCicp ? HEADER_FIELDS_EDUSCITECH_CICP : isEpsCicp ? HEADER_FIELDS_EPS_CICP : isFrLectureCicp ? HEADER_FIELDS_FRLECTURE_CICP : isCommOraleCicp ? HEADER_FIELDS_COMMORALE_CICP : isFrIntegrationCicp ? HEADER_FIELDS_FRINTEGRATION_CICP : HEADER_FIELDS_FREE;
-  const headerHtml = fieldsDef.filter(d => !(cicpHide && /^(materiel|objectifs?)$/.test(d[0]))).map(([key,label,full])=>{
+  const masques = champsAuto(f);
+  const headerHtml = fieldsDef.filter(d => !masques.includes(d[0]) && !(cicpHide && /^(materiel|objectifs?)$/.test(d[0]))).map(([key,label,full])=>{
     const readOnly = (f.locked && !canEditLockedFiche()) || (key==='enseignant' && nameLocked);
     return `
     <div class="field ${full?'full':''}">
@@ -16647,7 +16626,7 @@ function renderFreeTableForm(f){
         : `<input data-key="${key}" ${readOnly?'readonly':''} value="${escapeHtml(f.header[key])}" oninput="updateHeader('${key}',this.value)">`
       }
     </div>
-  `;}).join('');
+  `;}).join('') + (masques.length ? '<button type="button" class="exo-change" onclick="voirChampsAuto()">Voir les champs pré-remplis</button>' : '');
 
   let planifHtml = '';
   if(isMathCicp){
@@ -17278,9 +17257,13 @@ const _exoCoursDebounce = {};
 function updateHeader(key, value){
   const f = findFiche(state.ficheId);
   if(f.locked && !canEditLockedFiche()) return;
-  if(key==='enseignant' && isPremium() && !isOwnerAccount()) return;
+  if(key==='enseignant' && getSession() && !isOwnerAccount() && !isAmbassadorAccount() && (f.header.enseignant || '').trim()) return;
   const _exoAvant = (key === 'cours' && window.EXERCICES_STRUCTURAUX) ? exoClasseDe(f) : null;
   f.header[key] = value;
+  if((key === 'theme' || key === 'cours') && f.mode === 'assisted'){
+    clearTimeout(_exoCoursDebounce['auto'+f.id]);
+    _exoCoursDebounce['auto'+f.id] = setTimeout(() => { if(state.ficheId === f.id && exoSync(f)) rerenderKeepingPosition(); }, 900);
+  }
   if(key === 'cours' && hdEligible(f) && hdSync(f)) rerenderKeepingPosition();   // autre classe : en-tête fixe de la nouvelle classe
   // Mathématique : classe / dossier / SA modifiés -> on rafraîchit la liste des calculs
   // mentaux (et on choisit automatiquement s'il n'y en a qu'un), après une courte pause de frappe.
@@ -17349,6 +17332,28 @@ function exoClasseDe(f){
   if(!E) return null;
   return E.detecterClasse(f.header && f.header.cours) || f.exoClasse || null;
 }
+/* Mode Assisté : exercice structural choisi d'après le numéro d'unité (CM1/CM2 : numéro de l'exercice = numéro de l'unité). */
+function exoSync(f){
+  const E = window.EXERCICES_STRUCTURAUX;
+  if(!E || !f || f.mode !== 'assisted' || f.locked) return false;
+  const p = (f.phases || []).find(x => x.phase === 'Exercice structural'); if(!p) return false;
+  const rempli = p.items.some(it => String(it.consignes || '').trim());
+  if(rempli && !(p.exoAuto && p.exoAuto === p.exoId)) return false;      // saisi ou choisi par l'enseignant
+  const n = parseInt((String((f.header && f.header.theme) || '').match(/\d+/) || [])[0], 10);
+  const classe = exoClasseDe(f); if(!n || !classe) return false;
+  const g = E.groupeDeClasse(classe), e = E.pourGroupe(g).find(x => g === 'CE' ? x.unite === n : x.numero === n);
+  if(!e || p.exoId === e.id) return false;
+  const t = { 'Phase introductive': e.intro, 'Phase de systématisation': e.syst, "Phase d'application": e.appli };
+  p.titre = e.titre; p.exoId = p.exoAuto = e.id; p.exoPicking = false;
+  p.items.forEach(it => { if(t[it.label]){ it.consignes = t[it.label]; it.resultats = 'A répondu aux consignes'; } });
+  f.updatedAt = Date.now(); saveFiches(fiches); return true;
+}
+/* Champs d'en-tête remplis à la création de la fiche : masqués en Mode Assisté. */
+function champsAuto(f){
+  if(f.mode !== 'assisted' || f.showAuto) return [];
+  return f.autoKeys || [];
+}
+function voirChampsAuto(){ const f = findFiche(state.ficheId); if(!f) return; f.showAuto = true; saveFiches(fiches); rerenderKeepingPosition(); }
 function renderExoPicker(f, p, pi){
   const E = window.EXERCICES_STRUCTURAUX;
   if(!E || p.phase !== 'Exercice structural') return '';
