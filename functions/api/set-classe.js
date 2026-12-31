@@ -23,15 +23,8 @@ export async function onRequestPost(context) {
     // Compte ambassadeur : accès à toutes les classes, on ne fixe jamais de classe.
     if (isAmbassadorUser(record)) return json({ ok: true, classe: null });
 
-    // On ne permet de fixer la classe qu'une seule fois par compte
-    // (pour éviter qu'un compte CI-CP ne bascule seul sur CE1-CM2, etc.).
-    if (!record.classe) {
-      record.classe = cleanClasse;
-      record.updatedAt = Date.now();
-      await upsertUser(db, record);
-    }
-
-    return json({ ok: true, classe: record.classe });
+    // La classe n'est plus liée au compte : chaque enseignant prépare les fiches de toutes les classes.
+    return json({ ok: true, classe: null });
   } catch (err) {
     return json({ error: 'Erreur : ' + err.message }, 500);
   }
