@@ -19419,7 +19419,7 @@ function loadFicheVector(){
   if(ficheVectorPromise) return ficheVectorPromise;
   ficheVectorPromise = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = '/fiche-vector.js?v=2';
+    sc.src = '/fiche-vector.js?v=3';
     sc.onload = () => resolve();
     sc.onerror = () => { ficheVectorPromise = null; reject(new Error('fiche-vector')); };
     document.head.appendChild(sc);
@@ -19450,7 +19450,6 @@ async function buildSingleFichePdfVector(f){
     const wmName = ((f.header && f.header.enseignant) || '').trim() || downloadNameToStamp();
     if(wmName && !skipFicheWatermark) stampFicheWatermark(pdf, wmName);
   }
-  stampFicheFooter(pdf, [{ start: 1, count: pdf.internal.getNumberOfPages() }]);
   return pdf;
 }
 
