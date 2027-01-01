@@ -293,6 +293,8 @@
       } };
     }
     function consignes(text, width){
+      var ex = String(text || '').match(/^([\s\S]*?)(?:^|\n)[ \t]*(?:✓[ \t]*)?Extrait proposé[ \t]*:\s*«\s*([\s\S]*?)\s*»[ \t]*(?=\n|$)([\s\S]*)$/);
+      if(ex) return (ex[1].trim() ? consignes(ex[1], width) : []).concat([textBox('Extrait proposé', '« ' + ex[2] + ' »', width)], ex[3].trim() ? consignes(ex[3], width) : []);
       var m = String(text || '').match(/^([\s\S]*?)(?:^|\n)[ \t]*(texte de départ|texte d[’']étude|extrait de texte)[ \t]*:?[ \t]*\n+([^\n•|]+)([\s\S]*)$/i);
       if(!m) return textAtoms(doc, text, ST.body, width);
       return textAtoms(doc, m[1], ST.body, width).concat([textBox(m[2], m[3], width)], consignes(m[4], width));

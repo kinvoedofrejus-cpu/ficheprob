@@ -170,6 +170,7 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   .installSheet{
     background:#fff; width:100%; max-width:420px; border-radius:18px 18px 0 0;
     padding:22px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(16,38,63,.2);
+    max-height:88vh; max-height:88dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
   }
   @media (min-width:480px){
     .installOverlay{ align-items:center; }
@@ -2534,6 +2535,13 @@ if (/\.workers\.dev$/.test(location.hostname)) { location.replace('https://www.f
   #viewport .home-row.hr--soldex{ background:#FFF9E0; border-color:#F2C200; }
   #viewport .home-cta, #viewport .stat-card, #viewport .free-card{ border-radius:16px; box-shadow:0 4px 14px rgba(16,38,63,.10); }
   .hm-item{ border:1px solid #E3E9F2; border-radius:12px; margin-bottom:6px; min-height:56px; }
+  #viewport .mp-twin{ display:grid; grid-template-columns:108px minmax(0,1fr); align-items:start; margin-top:10px; }
+  #viewport .mp-side{ display:flex; flex-direction:column; gap:6px; }
+  #viewport .mp-tab{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; min-height:54px; padding:8px 7px; text-align:left; font-size:12px; font-weight:700; line-height:1.2; color:var(--ink-soft); background:transparent; border:1.5px solid var(--line); border-right:0; border-radius:12px 0 0 12px; }
+  #viewport .mp-tab i{ font-style:normal; font-size:11px; font-weight:600; }
+  #viewport .mp-tab.on{ background:var(--mp); border-color:var(--mp); color:#fff; }
+  #viewport .mp-main{ min-width:0; min-height:354px; padding:10px; border:2px solid var(--mp); border-radius:0 12px 12px 12px; overflow-wrap:anywhere; }
+  #viewport .mp-main select, #viewport .mp-main textarea{ width:100%; max-width:100%; }
 </style>
 <style>.saison-t{font-weight:700;font-size:13px;margin:12px 2px 6px;color:#14233B}.saison{display:grid;grid-template-columns:1fr 1fr;gap:8px}.saison button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:52px;padding:8px 10px;border:1px solid #DCE3EE;border-radius:13px;background:#fff;color:#14233B;font:600 13px Poppins,system-ui,sans-serif;text-align:left;cursor:pointer}.saison i{font-style:normal;font-size:20px}</style>
 </head>
@@ -7871,10 +7879,7 @@ const MP_UI = { FRANCAIS:{ n:'Français', c:'#1D4ED8', s:['fr'] }, MATH:{ n:'Mat
   EA:{ n:'Éducation artistique', c:'#7E22CE', s:['ea'] }, ES:{ n:'Éducation sociale', c:'#0E7490', s:['morale','civisme','histoire','geographie','lm_cult'] }, EPS:{ n:'EPS', c:'#B91C1C', s:['eps'] } };
 let mpOpen = 'FRANCAIS', mpPick = false, mpHeadOpen = null;
 function mpSetSubj(k){ mpSubj = k; renderMonthlyPlan(true); }
-function mpToggleGroup(k){
-  mpOpen = mpOpen === k ? '' : k; mpPick = false; renderMonthlyPlan(true);
-  const el = document.getElementById('mp-g-' + k); if(el && mpOpen) el.scrollIntoView({ block:'start' });
-}
+function mpToggleGroup(k){ mpOpen = k; mpPick = false; renderMonthlyPlan(true); }
 function mpTogglePick(){ mpPick = !mpPick; renderMonthlyPlan(true); }
 function mpToggleHead(open){ mpHeadOpen = open; renderMonthlyPlan(true); }
 function mpCount(p, g, w){ const r = mpRows(g, p); return { n: r.filter(x => String(p.cells[x.id + '|' + w] || '').trim()).length, t: r.length }; }
@@ -7943,17 +7948,22 @@ function renderMonthlyPlan(keep){
       <span><b>${escapeHtml(p.mois)}${p.cours ? ', ' + escapeHtml(p.cours) : ''}</b><small>${escapeHtml(p.ecole || 'École non renseignée')}</small></span><i>Modifier</i>
     </button>`;
   const tabs = weeks.map((m, i) => `<button type="button" class="mp-wk ${mpWeek===i?'on':''}" aria-pressed="${mpWeek===i}" onclick="mpSetWeek(${i})"><b>S${i+1}</b><small>${m ? m.getDate() + '/' + (m.getMonth()+1) : 'libre'}</small><em id="mp-dot-${i}" class="${filled(i)?'on':''}"></em></button>`).join('');
-  const groups = MP_GROUPS.map(g => {
-    const ui = MP_UI[g.k], c = mpCount(p, g, mpWeek), open = mpOpen === g.k;
-    const fields = !open ? '' : `<div class="mp-pad">
-      <button type="button" class="mp-fill" aria-expanded="${mpPick}" onclick="mpTogglePick()">${mpPick ? 'Fermer le projet de planification' : 'Remplir avec le projet de planification'}</button>
-      ${mpPick ? mpAutoPanel(p, g.k) : ''}
-      ${mpRows(g, p).map(r => `<label class="amb-label" for="mp-t-${r.id}">${escapeHtml(r.fl || (r.l.length ? r.l.join(' / ') : g.k))}</label>
-        <textarea id="mp-t-${r.id}" class="amb-input mp-text" rows="${r.bullets ? 4 : 2}" ${r.bullets ? 'placeholder="Un titre de séquence par ligne"' : ''} oninput="mpType(this, '${r.id}', '${g.k}')">${escapeHtml(p.cells[r.id + '|' + mpWeek] || '')}</textarea>`).join('')}
-    </div>`;
-    return `<div class="mp-card" id="mp-g-${g.k}" style="--mp:${ui.c}">
-      <button type="button" class="mp-gh" aria-expanded="${open}" onclick="mpToggleGroup('${g.k}')"><span>${ui.n}</span><i id="mp-n-${g.k}" class="${c.n===c.t?'full':''}">${c.n}/${c.t}</i><s>${open ? '−' : '+'}</s></button>${fields}</div>`;
+  /* Colonnes jumelées : matières à gauche, Unité / SA de la matière choisie à droite. */
+  const cur = MP_GROUPS.find(g => g.k === mpOpen) || MP_GROUPS[0];
+  mpOpen = cur.k;
+  const manuel = !p.cours || !MP_FILES[p.cours];   // pas de remplissage automatique : les cases restent visibles
+  const voir = manuel || mpPick;
+  const side = MP_GROUPS.map(g => {
+    const ui = MP_UI[g.k], c = mpCount(p, g, mpWeek), on = g.k === cur.k;
+    return `<button type="button" class="mp-tab${on ? ' on' : ''}" aria-pressed="${on}" style="--mp:${ui.c}" onclick="mpToggleGroup('${g.k}')"><span>${ui.n}</span><i id="mp-n-${g.k}" class="${c.n===c.t?'full':''}">${c.n}/${c.t}</i></button>`;
   }).join('');
+  const cases = !voir ? '' : mpRows(cur, p).map(r => `<label class="amb-label" for="mp-t-${r.id}">${escapeHtml(r.fl || (r.l.length ? r.l.join(' / ') : cur.k))}</label>
+        <textarea id="mp-t-${r.id}" class="amb-input mp-text" rows="${r.bullets ? 4 : 2}" ${r.bullets ? 'placeholder="Un titre de séquence par ligne"' : ''} oninput="mpType(this, '${r.id}', '${cur.k}')">${escapeHtml(p.cells[r.id + '|' + mpWeek] || '')}</textarea>`).join('');
+  const groups = `<div class="mp-twin"><div class="mp-side">${side}</div><div class="mp-main" style="--mp:${MP_UI[cur.k].c}">
+      ${mpAutoPanel(p, cur.k)}
+      ${manuel ? '' : `<button type="button" class="mp-fill" aria-expanded="${voir}" onclick="mpTogglePick()">${voir ? 'Masquer les cases' : 'Voir et modifier les cases'}</button>`}
+      ${cases}
+    </div></div>`;
   document.getElementById('viewport').innerHTML = `
     <button class="backbtn" onclick="state={view:'list'}; render();">← Retour</button>
     <div class="masthead" style="border-bottom:none; margin-bottom:10px;"><div><h1>Planification <em>mensuelle</em></h1></div></div>
@@ -8145,6 +8155,7 @@ async function mpDoDownloadPdf(){
 
 /* Deux mini-boutons en bas de la carte « fiches restantes » : visiteur = S'abonner / Se connecter ; abonné = Renouveler / Se déconnecter */
 function cardActionsHtml(isMember){
+  const soldexBtn = isMember ? `<button type="button" class="fc-act fc-act--main" onclick="openSoldex()"><img src="soldex-logo.png" alt="" style="width:20px;height:20px;object-fit:contain;" onerror="this.remove()">My SolDex</button>` : '';
   const left = isMember
     ? { label: isFreeAccount() ? "S'abonner" : 'Renouveler', icon:ROW_ICONS.crown, act: isFreeAccount() ? "fetchPromo(); selectedPlanTier='premium'; state={view:'subscribe'}; render();" : "fetchPromo(); state={view:'subscribe'}; render();" }
     : { label:"S'abonner", icon:ROW_ICONS.crown, act:"fetchPromo(); state={view:'subscribe'}; render();" };
@@ -8152,11 +8163,13 @@ function cardActionsHtml(isMember){
     ? { label:'Se déconnecter', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H9"/><path d="M15 8l4 4-4 4M19 12H9.5"/></svg>', act:'doLogout()' }
     : { label:'Se connecter', icon:ROW_ICONS.user, act:"state={view:'login'}; render();" };
   if(!tiersEnabled || (isMember && isFreeAccount())) return `<div class="fc-acts">   <!-- compte Premium gratuit : « S'abonner » est une carte de la liste, il reste « Se déconnecter » -->
+    ${soldexBtn}
     <button type="button" class="fc-act fc-act--main" onclick="${right.act.replace(/\"/g,'&quot;')}">${right.icon}${right.label}</button>
   </div>`;
   return `<div class="fc-acts">
     <button type="button" class="fc-act fc-act--main" onclick="${left.act.replace(/\"/g,'&quot;')}">${left.icon}${left.label}</button>
-    <button type="button" class="fc-act fc-act--alt" onclick="${right.act.replace(/\"/g,'&quot;')}">${right.icon}${right.label}</button>
+    ${soldexBtn}
+    <button type="button" class="fc-act fc-act--alt" ${isMember ? 'style="grid-column:1/-1;"' : ''}" onclick="${right.act.replace(/\"/g,'&quot;')}">${right.icon}${right.label}</button>
   </div>`;
 }
 
@@ -8302,6 +8315,7 @@ function homeMenuItems(){
   const pend = fpbPendingPurchaseCount();
   return [
     ['🏠','Accueil','',"state={view:'list'}; render();"],
+    getSession() ? ['<img src="soldex-logo.png" alt="" style="width:100%;height:100%;object-fit:contain;">','My SolDex',"Achat d'articles à crédit","openSoldex()"] : null,
     isOwnerAccount() ? ['⚡','Générateur maternelle','Plusieurs thèmes → toutes les fiches',"openMatBatch()"] : null,
     isOwnerAccount() ? [ROW_ICONS.doc,'Fiches prêtes','Sans compte : choisis, télécharge',"openReadyWithoutAccount()"] : null,
     [ROW_ICONS.doc,"Fiche d'intégration",'CE1 à CM2',"openIntegration()"],
@@ -12895,6 +12909,11 @@ function maClasseBadge(key){
   return profilTranche() === key ? `<p style="font-size:11.5px; font-weight:700; color:var(--orange-dark); margin:6px 0 0;">Ma classe : ${escapeHtml(fpbPI('classe'))}</p>` : '';
 }
 function renderClassPicker(){
+  const cartes = [
+    ['Maternelle','maternelle','orange',PICKER_ICONS.maternelle,"chooseClasse('maternelle')"],
+    ['CI','ci-cp','blue',PICKER_ICONS.ciCp,"chooseCicpSub('CI')"],
+    ['CP','ci-cp','blue',PICKER_ICONS.ciCp,"chooseCicpSub('CP')"]
+  ].concat(['CE1','CE2','CM1','CM2'].map(c => [c,'ce1-cm2','green',PICKER_ICONS.ce1cm2,`chooseNiveau('${c}')`]));
   document.getElementById('viewport').innerHTML = `
     <button class="backbtn" onclick="backToList()">← Retour</button>
     <div class="masthead" style="border-bottom:none; margin-bottom:16px;">
@@ -12904,25 +12923,39 @@ function renderClassPicker(){
       </div>
     </div>
     <div class="grid grid--2 grid--cols2">
-      <div class="fichecard pc-nf picker-card picker-card--orange" onclick="chooseClasse('maternelle')">
-        <div class="picker-icon">${PICKER_ICONS.maternelle}</div>
-        <h3>Maternelle</h3>
-        ${maClasseBadge('maternelle')}
-        ${isAssistedDisabledFor('maternelle') ? '<p style="color:var(--ink-soft);">Bientôt en Mode Assisté</p>' : ''}
-      </div>
-      <div class="fichecard pc-nf picker-card picker-card--blue" onclick="chooseClasse('ci-cp')">
-        <div class="picker-icon">${PICKER_ICONS.ciCp}</div>
-        <h3>CI – CP</h3>
-        ${maClasseBadge('ci-cp')}
-        ${isAssistedDisabledFor('ci-cp') ? '<p style="color:var(--ink-soft);">Bientôt en Mode Assisté</p>' : ''}
-      </div>
-      <div class="fichecard pc-nf picker-card picker-card--green" onclick="chooseClasse('ce1-cm2')">
-        <div class="picker-icon">${PICKER_ICONS.ce1cm2}</div>
-        <h3>CE1 – CM2</h3>
-        ${maClasseBadge('ce1-cm2')}
-      </div>
+      ${cartes.map(([nom,groupe,couleur,icone,action]) => `
+      <div class="fichecard pc-nf picker-card picker-card--${couleur}" onclick="${action}">
+        <div class="picker-icon">${icone}</div>
+        <h3>${nom}</h3>
+        ${isAssistedDisabledFor(groupe) ? '<p style="color:var(--ink-soft);">Bientôt en Mode Assisté</p>' : ''}
+      </div>`).join('')}
     </div>
   `;
+}
+function chooseNiveau(classe){ state = { view:'picker', sousClasse: classe }; render(); }
+
+/* Mode Assisté : exercice structural et calcul mental choisis automatiquement d'après l'en-tête. */
+function fpbScoreTitre(a, b){
+  const mots = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(m => m.length > 3);
+  const ref = mots(b);
+  return mots(a).filter(m => ref.includes(m)).length;
+}
+function fpbMeilleur(liste, f){
+  if(!liste.length) return null;
+  const titre = f.header.titre || '';
+  const meilleurs = liste.map(e => [fpbScoreTitre(e.titre, titre), e]);
+  const max = Math.max(...meilleurs.map(x => x[0]));
+  const egaux = meilleurs.filter(x => x[0] === max).map(x => x[1]);
+  const seance = _cmEntier(f.header.seanceNumero) || 1;
+  return egaux[(seance - 1) % egaux.length];
+}
+function fpbAutoChoix(f){
+  if(!f || f.mode !== 'assisted' || (f.locked && !canEditLockedFiche())) return;
+  const c = cmContexte(f);
+  if(c && c.matches.length && cmRemplacable(f, c.p, true) && (!c.p.cmId || c.p.cmAuto)){
+    const e = fpbMeilleur(c.matches, f);
+    if(e && c.p.cmId !== e.id){ cmApply(f, c.p, e); c.p.cmAuto = true; }
+  }
 }
 
 function renderDomainPicker(){
@@ -15374,6 +15407,7 @@ async function createFicheForSubject(subjectKey){
   if(pendingFicheMode === 'assisted') ensureResumesLoaded();   // préchargement des résumés (non bloquant)
   const backCtx = { view: state.view, periode: state.periode, sousClasse: state.sousClasse, composante: '', domaine: state.domaine };
   const f = blankFiche(subjectKey, state.sousClasse);
+  if(state.view === 'picker' && state.sousClasse) f.header.cours = state.sousClasse;
   if(state.view === 'composantepicker' && state.composante){
     f.header.composante = state.composante;
     if(COMPOSANTES_D3_COMPETENCE[state.composante] && pendingFicheMode === 'assisted') f.header.competences = COMPOSANTES_D3_COMPETENCE[state.composante];
@@ -16480,7 +16514,8 @@ function renderForm(){
         </div>`;
 
   const phaseBlocks = f.phases.map((p,pi)=>{
-    const all = p.items.map((it,ii)=>({it,ii}));
+    if(f.mode === 'assisted' && ((p.phase === 'Exercice structural' && p.exoId) || (p.phase === 'Calcul mental' && p.cmId))) return null;
+    const all = p.items.map((it,ii)=>({it,ii})).filter(({it}) => !(f.mode === 'assisted' && it.label === 'Résumé' && (it.consignes||'').trim()));
     // Fiche d'intégration : les rubriques pré-remplies ne sont pas affichées (elles restent dans le PDF).
     const integHid = (f.integration && window.integHiddenLabels) ? window.integHiddenLabels(f) : [];
     const visibleItems = all.filter(({it}) => !autoLabels.includes(it.label) && !integHid.includes(it.label));
@@ -16899,7 +16934,7 @@ function updateRowValue(index, value){
 
 function backToList(){ state.view='list'; render(); }
 function backToClassPicker(){ state = { view:'classpicker' }; render(); }
-function backToCicpSub(){ state = { view:'cicpsub' }; render(); }
+function backToCicpSub(){ state = { view:'classpicker' }; render(); }
 function backToCicpPeriode(){ state = { view:'cicpperiod', sousClasse: state.sousClasse }; render(); }
 function backFromForm(){
   if(state.back){ state = { ...state.back }; }
@@ -17260,6 +17295,11 @@ function updateHeader(key, value){
   if(key==='enseignant' && getSession() && !isOwnerAccount() && !isAmbassadorAccount() && (f.header.enseignant || '').trim()) return;
   const _exoAvant = (key === 'cours' && window.EXERCICES_STRUCTURAUX) ? exoClasseDe(f) : null;
   f.header[key] = value;
+  if(['cours','theme','titre','dossier','saNumero','seanceNumero'].includes(key)) fpbAutoChoix(f);
+  if(key === 'theme' && f.mode === 'assisted' && findResumeItem(f)){
+    clearTimeout(_resumeDebounce[f.id]);
+    _resumeDebounce[f.id] = setTimeout(() => refreshResumeForFiche(f), 600);
+  }
   if((key === 'theme' || key === 'cours') && f.mode === 'assisted'){
     clearTimeout(_exoCoursDebounce['auto'+f.id]);
     _exoCoursDebounce['auto'+f.id] = setTimeout(() => { if(state.ficheId === f.id && exoSync(f)) rerenderKeepingPosition(); }, 900);
@@ -19053,8 +19093,17 @@ function integBoldLine(l){
   if(m) return `${escapeHtml(m[1])}<b>${escapeHtml(m[2])}</b>${escapeHtml(m[3])}`;
   return escapeHtml(l);
 }
+/* « Extrait proposé » : présenté dans un cadre aux bords arrondis. */
+const EXTRAIT_RE = /(?:^|\n)[ \t]*(?:✓[ \t]*)?Extrait proposé[ \t]*:\s*«\s*([\s\S]*?)\s*»[ \t]*(?=\n|$)/;
 function renderFicheFieldHtml(text, integ){
   const raw = String(text || '');
+  const ex = raw.match(EXTRAIT_RE);
+  if(ex){
+    const avant = raw.slice(0, ex.index), apres = raw.slice(ex.index + ex[0].length);
+    return (avant.trim() ? renderFicheFieldHtml(avant, integ) : '')
+      + `<div class="extrait-box" style="border:1.5px solid #0E7C86; border-radius:10px; background:#F1F9F9; padding:6px 10px; margin:5px 0;"><b>Extrait proposé</b><br><i>« ${escapeHtml(ex[1]).replace(/\n/g,'<br>')} »</i></div>`
+      + (apres.trim() ? renderFicheFieldHtml(apres, integ) : '');
+  }
   const lines = raw.split('\n');
   let html = '';
   let lineBuf = [];
@@ -19419,7 +19468,7 @@ function loadFicheVector(){
   if(ficheVectorPromise) return ficheVectorPromise;
   ficheVectorPromise = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = '/fiche-vector.js?v=3';
+    sc.src = '/fiche-vector.js?v=4';
     sc.onload = () => resolve();
     sc.onerror = () => { ficheVectorPromise = null; reject(new Error('fiche-vector')); };
     document.head.appendChild(sc);
